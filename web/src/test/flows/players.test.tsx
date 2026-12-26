@@ -158,28 +158,20 @@ describe("Joueurs", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Introuvable.");
   });
 
-  it("previews the Riot account in a dialog before saving the new player", async () => {
+  it("dit ce qui se passe pendant l'ajout, montre le rang et le cost trouvés, puis ouvre la fiche", async () => {
     let created: unknown;
-    const fetch = mockApi({
+    let repondre = () => {};
+    const riot = new Promise<void>((resolve) => (repondre = resolve));
+    mockApi({
       "GET /auth/me": user(),
       "GET /players": [player()],
       "GET /classements/5v5": { joueurs: [] },
-      "GET /players/riot-preview": (request) =>
-        new URL(request.url).searchParams.get("riotId") === "Faker#KR1"
-          ? json({
-              riotId: "Faker#KR1",
-              rankTier: "CHALLENGER",
-              rankDivision: null,
-              lp: 1200,
-              mainRole: "MIDDLE",
-              alreadyRegistered: false,
-            })
-          : problem(404, "Compte Riot introuvable."),
       "POST /players": async (request) => {
         created = await request.json();
-        return json({ id: 12, prenom: "Lee", riotId: "Faker#KR1", rankTier: "CHALLENGER", rankDivision: null, lp: 1200 });
+        await riot;
+        return json({ id: 12, prenom: "Lee", riotId: "Faker#KR1", rankTier: "CHALLENGER", rankDivision: null, lp: 1200, currentCost: 6 });
       },
-      "GET /players/12": player({ id: 12, prenom: "Lee", riotId: "Faker#KR1" }),
+      "GET /players/12": player({ id: 12, prenom: "Lee", riotId: "Faker#KR1", mainRole: null }),
     });
 
     const { router } = renderApp("/joueurs");
@@ -188,29 +180,25 @@ describe("Joueurs", () => {
     const dialog = await screen.findByRole("dialog", { name: "Ajouter un joueur" });
     await userEvent.type(within(dialog).getByLabelText("Prénom"), "Lee");
     await userEvent.type(within(dialog).getByLabelText("RiotId"), "Faker#KR1");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Vérifier le compte" }));
-
-    const preview = await within(dialog).findByRole("region", { name: "Compte Riot trouvé" });
-    expect(within(preview).getByText("Challenger · 1200 LP")).toBeInTheDocument();
-    expect(within(preview).getByText("Mid")).toBeInTheDocument();
-    expect(fetch.mock.calls.some(([r]) => r.method === "POST")).toBe(false);
-
     await userEvent.click(within(dialog).getByRole("button", { name: "Ajouter Lee" }));
 
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("On cherche Faker#KR1 chez Riot");
+    expect(within(dialog).queryByRole("button", { name: "Ajouter Lee" })).not.toBeInTheDocument();
     expect(created).toEqual({ prenom: "Lee", riotId: "Faker#KR1" });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/joueurs/12"));
+    repondre();
+
+    expect(await within(dialog).findByText("Challenger · 1200 LP")).toBeInTheDocument();
+    expect(within(dialog).getByText("SS · 6,0")).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/joueurs/12"), { timeout: 4000 });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("does not save an account that is already a player, nor an unknown account", async () => {
+  it("garde la saisie et dit pourquoi quand le joueur n'est pas ajouté", async () => {
     mockApi({
       "GET /auth/me": user(),
       "GET /players": [],
       "GET /classements/5v5": { joueurs: [] },
-      "GET /players/riot-preview": (request) =>
-        new URL(request.url).searchParams.get("riotId") === "Deja#EUW"
-          ? json({ riotId: "Deja#EUW", rankTier: null, rankDivision: null, lp: null, mainRole: null, alreadyRegistered: true })
-          : problem(404, "Compte Riot introuvable."),
+      "POST /players": problem(409, "Ce compte Riot est déjà un Joueur."),
     });
 
     renderApp("/joueurs");
@@ -219,17 +207,10 @@ describe("Joueurs", () => {
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Prénom"), "Déjà");
     await userEvent.type(within(dialog).getByLabelText("RiotId"), "Deja#EUW");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Vérifier le compte" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ajouter Déjà" }));
 
-    expect(await within(dialog).findByText("Ce compte Riot est déjà un Joueur.")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Ajouter Déjà" })).toBeDisabled();
-
-    await userEvent.clear(within(dialog).getByLabelText("RiotId"));
-    await userEvent.type(within(dialog).getByLabelText("RiotId"), "Personne#EUW");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Vérifier le compte" }));
-
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Compte Riot introuvable.");
-    expect(within(dialog).queryByRole("button", { name: "Ajouter Déjà" })).not.toBeInTheDocument();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Ce compte Riot est déjà un Joueur.");
+    expect(within(dialog).getByLabelText("RiotId")).toHaveValue("Deja#EUW");
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

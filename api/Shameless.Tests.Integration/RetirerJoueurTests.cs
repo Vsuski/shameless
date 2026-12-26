@@ -95,8 +95,6 @@ public class RetirerJoueurTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{id}/cost", new { cost = 5.5 }, Ct));
         (await admin.DeleteAsync($"/players/{id}", Ct)).EnsureSuccessStatusCode();
 
-        var apercu = await admin.GetFromJsonAsync<JsonElement>("/players/riot-preview?riotId=A2%23EUW", Ct);
-        Assert.False(apercu.GetProperty("alreadyRegistered").GetBoolean());
         var revenu = await ReadJsonAsync(await admin.PostAsJsonAsync("/players", new { prenom = "Alix", riotId = "A2#EUW" }, Ct));
 
         Assert.Equal(id, revenu.GetProperty("id").GetInt32());

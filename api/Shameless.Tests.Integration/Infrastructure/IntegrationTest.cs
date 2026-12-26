@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Shameless.Application.BackgroundJobs;
 
 namespace Shameless.Tests.Integration.Infrastructure;
 
@@ -33,6 +35,13 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         return ids.ToArray();
     }
 
+    /// <summary>Fait le travail du job : lit chez Riot le rôle, le champion et l'icône des joueurs ajoutés.</summary>
+    protected async Task CompleterLesJoueursAsync()
+    {
+        var job = ActivatorUtilities.CreateInstance<CompletionDesJoueursJob>(Factory.Services);
+        while (await job.CompleterLeSuivantAsync()) { }
+    }
+
     /// <summary>L'Utilisateur Discord <paramref name="discordId"/> se connecte et se lie à ce joueur.</summary>
     protected async Task LierADiscordAsync(int playerId, string discordId) =>
         await ReadJsonAsync(await Factory.CreateSignedInClient(discordId)
@@ -60,6 +69,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
             await OpenSoireeAsync(client);
 
         var ids = await CreatePlayersAsync(client, "A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "B4", "B5");
+        await CompleterLesJoueursAsync();
         int[] teamA = ids[..5], teamB = ids[5..];
         var serie = await ReadJsonAsync(await client.PostAsJsonAsync("/series",
             new { teamA, teamB, format, fearless }, Ct));

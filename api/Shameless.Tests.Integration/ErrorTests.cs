@@ -54,9 +54,9 @@ public class ErrorTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Previewing_an_unknown_riot_account_is_a_404_problem()
+    public async Task Adding_an_unknown_riot_account_is_a_404_problem()
     {
-        var response = await Factory.CreateSignedInClient().GetAsync("/players/riot-preview?riotId=Personne%23EUW", Ct);
+        var response = await Factory.CreateSignedInClient().PostAsJsonAsync("/players", new { prenom = "Personne", riotId = "Personne#EUW" }, Ct);
 
         await AssertProblemAsync(response, HttpStatusCode.NotFound);
         Assert.Contains("Compte Riot introuvable", await response.Content.ReadAsStringAsync(Ct));

@@ -68,23 +68,33 @@ public sealed class PlayersController : ControllerBase
         return fiche == null ? JoueurIntrouvable() : Ok(fiche);
     }
 
-    /// <summary>Le compte Riot tel qu'il serait enregistré, sans créer de Joueur.</summary>
-    [HttpGet("riot-preview")]
-    [ProducesResponseType<RiotAccountPreview>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> PreviewRiotAccount([FromQuery] string riotId)
-    {
-        var preview = await _playerService.PreviewRiotAccountAsync(riotId);
-        return preview == null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Compte Riot introuvable. Vérifie le RiotId (Pseudo#TAG).")
-            : Ok(preview);
-    }
-
+    /// <summary>
+    /// Ajoute un Joueur : son Compte Riot, ses rangs et son cost de départ. Son rôle, son champion et sa photo
+    /// arrivent ensuite, lus en arrière-plan.
+    /// </summary>
     [HttpPost]
     [ProducesResponseType<PlayerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     public async Task<IActionResult> CreatePlayer([FromBody] CreatePlayerRequest request)
     {
-        var player = await _playerService.CreatePlayerAsync(request.Prenom, request.RiotId);
-        return Ok(player);
+        try
+        {
+            var (resultat, player) = await _playerService.CreatePlayerAsync(request.Prenom, request.RiotId);
+            return resultat switch
+            {
+                AjouterJoueurResult.CompteRiotIntrouvable => Problem(statusCode: StatusCodes.Status404NotFound,
+                    detail: "Compte Riot introuvable. Vérifie le RiotId (Pseudo#TAG)."),
+                AjouterJoueurResult.DejaJoueur => Problem(statusCode: StatusCodes.Status409Conflict,
+                    detail: "Ce compte Riot est déjà un Joueur."),
+                _ => Ok(player),
+            };
+        }
+        catch (RiotException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status502BadGateway, detail: $"Riot n'a pas répondu, le joueur n'est pas ajouté : {ex.Message}.");
+        }
     }
 
     [HttpGet("me")]

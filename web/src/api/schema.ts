@@ -5385,6 +5385,33 @@ export interface paths {
                         "text/json": components["schemas"]["PlayerResponse"];
                     };
                 };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
                 /** @description Erreur */
                 default: {
                     headers: {
@@ -5621,54 +5648,6 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Erreur */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/riot-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    riotId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RiotAccountPreview"];
-                        "application/json": components["schemas"]["RiotAccountPreview"];
-                        "text/json": components["schemas"]["RiotAccountPreview"];
                     };
                 };
                 /** @description Erreur */
@@ -9442,6 +9421,8 @@ export interface components {
             rankDivision: null | number;
             /** Format: int32 */
             lp: null | number;
+            /** Format: double */
+            currentCost: number;
         };
         PointDeChronologieDto: {
             /** Format: int32 */
@@ -9713,16 +9694,6 @@ export interface components {
             aces: number;
             /** Format: int32 */
             dofd: number;
-        };
-        RiotAccountPreview: {
-            riotId: string;
-            rankTier: null | string;
-            /** Format: int32 */
-            rankDivision: null | number;
-            /** Format: int32 */
-            lp: null | number;
-            mainRole: null | string;
-            alreadyRegistered: boolean;
         };
         /** @enum {unknown} */
         Role: "Top" | "Jungle" | "Mid" | "Adc" | "Support" | null;

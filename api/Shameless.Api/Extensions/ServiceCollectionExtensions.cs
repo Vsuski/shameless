@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         // En premier : les jobs partent avec les réglages de la base.
         services.AddHostedService<Shameless.Api.Startup.ChargementDesReglages>();
         services.AddHostedService<RefreshRanksJob>();
+        services.AddHostedService<CompletionDesJoueursJob>();
         services.AddHostedService<FermetureAutomatiqueSoireeJob>();
         services.AddHostedService<PublicationWebhooksBotJob>();
         services.AddHostedService<Shameless.Api.Auth.ImportDesSuperadministrateursDeLaConfiguration>();

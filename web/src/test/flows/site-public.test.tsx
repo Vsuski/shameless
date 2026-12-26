@@ -65,10 +65,9 @@ describe("Nouveau joueur pendant le choix des dix", () => {
       "GET /auth/me": user(),
       "GET /soirees/open": { soiree: { id: 7, status: "Open", openedAt: "2026-10-16T19:00:00Z", closedAt: null, picker: null } },
       "GET /players": () => json(joueurs),
-      "GET /players/riot-preview": { riotId: "Bob#EUW", rankTier: "GOLD", rankDivision: 2, lp: 10, mainRole: "TOP", alreadyRegistered: false },
       "POST /players": () => {
         joueurs = [...joueurs, player({ id: 2, prenom: "Bob" })];
-        return json({ id: 2, prenom: "Bob", riotId: "Bob#EUW", rankTier: "GOLD", rankDivision: 2, lp: 10 });
+        return json({ id: 2, prenom: "Bob", riotId: "Bob#EUW", rankTier: "GOLD", rankDivision: 2, lp: 10, currentCost: 2 });
       },
     });
     const { router } = renderApp("/soiree/picker");
@@ -76,10 +75,9 @@ describe("Nouveau joueur pendant le choix des dix", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Nouveau joueur" }));
     await userEvent.type(screen.getByLabelText("Prénom"), "Bob");
     await userEvent.type(screen.getByLabelText("RiotId"), "Bob#EUW");
-    await userEvent.click(screen.getByRole("button", { name: "Vérifier le compte" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Ajouter Bob" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter Bob" }));
 
-    expect(await screen.findByRole("checkbox", { name: /Bob/ })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Bob/ })).toBeChecked(), { timeout: 4000 });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("1/10");
     expect(router.state.location.pathname).toBe("/soiree/picker");

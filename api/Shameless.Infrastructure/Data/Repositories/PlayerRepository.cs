@@ -192,6 +192,10 @@ public class PlayerRepository : IPlayerRepository
         await _db.SaveChangesAsync();
     }
 
+    public Task<List<int>> GetIdsSansIconeAsync() =>
+        _db.Players.Where(p => p.IconeRiot == null && p.RetireLe == null && p.PUUID != "")
+            .OrderByDescending(p => p.Id).Select(p => p.Id).ToListAsync();
+
     public async Task UpdateIconeRiotAsync(int id, int? icone)
     {
         var player = await _db.Players.FindAsync(id);

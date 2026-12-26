@@ -4,6 +4,8 @@ namespace Shameless.Application.Interfaces;
 
 public enum PeakResult { Updated, PlayerNotFound, InvalidSeason }
 
+public enum AjouterJoueurResult { Ajoute, CompteRiotIntrouvable, DejaJoueur }
+
 public enum ModifierJoueurResult { Modifie, PlayerNotFound, CompteRiotIntrouvable, CompteRiotDejaPris }
 
 public enum RetirerJoueurResult { Retire, PlayerNotFound, SerieEnCours }
@@ -14,8 +16,13 @@ public interface IPlayerService
 {
     Task<List<PlayerDto>> GetPlayersAsync();
     Task<PlayerDto?> GetPlayerAsync(int playerId);
-    Task<RiotAccountPreview?> PreviewRiotAccountAsync(string riotId);
-    Task<PlayerResponse> CreatePlayerAsync(string prenom, string riotId);
+    /// <summary>
+    /// Ajoute un Joueur avec son Compte Riot, ses rangs et son cost de départ, en deux appels à Riot. Son rôle, son
+    /// champion et son icône sont lus plus tard par <see cref="CompleterAsync"/>.
+    /// </summary>
+    Task<(AjouterJoueurResult Resultat, PlayerResponse? Joueur)> CreatePlayerAsync(string prenom, string riotId);
+    /// <summary>Lit le rôle, le champion et l'icône d'un nouveau Joueur ; un échec de Riot laisse ce qui manque vide.</summary>
+    Task CompleterAsync(int playerId);
     Task RefreshAllRanksAsync();
     Task<PlayerDto?> GetPlayerByDiscordIdAsync(string discordUserId);
     Task<LinkResult> LinkPlayerAsync(string discordUserId, int playerId, string? username, string? avatarUrl);

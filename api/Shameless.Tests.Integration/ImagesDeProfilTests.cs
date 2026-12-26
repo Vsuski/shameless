@@ -20,6 +20,7 @@ public class ImagesDeProfilTests(ApiFactory factory) : IntegrationTest(factory)
         await TestSession.CompleteLoginAsync(client, Factory.Discord.AddProfile("6003", "lou", "photo1", "ban1", null, TestSession.GuildId));
         Factory.Riot.AddAccount("Lou#EUW", "GOLD", "I", icone: icone);
         var id = (await ReadJsonAsync(await client.PostAsJsonAsync("/players", new { prenom = "Lou", riotId = "Lou#EUW" }, Ct))).GetProperty("id").GetInt32();
+        await CompleterLesJoueursAsync();
         await ReadJsonAsync(await client.PostAsJsonAsync("/players/link", new { playerId = id }, Ct));
         return (client, id);
     }

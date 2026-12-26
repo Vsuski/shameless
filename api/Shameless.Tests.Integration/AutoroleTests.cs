@@ -42,6 +42,7 @@ public class AutoroleTests(ApiFactory factory) : IntegrationTest(factory)
             var position = positions[i % 5];
             principaux[await CreatePlayerWithMainRoleAsync(client, $"J{i + 1}", position)] = RoleDeLaPosition[position];
         }
+        await CompleterLesJoueursAsync();
         return principaux;
     }
 

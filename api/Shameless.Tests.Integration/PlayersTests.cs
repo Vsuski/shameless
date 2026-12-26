@@ -228,6 +228,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         Factory.Riot.AddAccount("Caps#EUW", "MASTER", "I", lp: 300, mainRole: "MIDDLE");
         var client = Factory.CreateSignedInClient();
         var created = await ReadJsonAsync(await client.PostAsJsonAsync("/players", new { prenom = "Rasmus", riotId = "Caps#EUW" }, Ct));
+        await CompleterLesJoueursAsync();
 
         var player = await ReadJsonAsync(await client.GetAsync($"/players/{created.GetProperty("id").GetInt32()}", Ct));
 
@@ -240,20 +241,63 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task The_riot_preview_shows_the_account_rank_and_role_without_saving_a_player()
+    public async Task Ajouter_un_joueur_ne_demande_a_riot_que_son_compte_et_ses_rangs_puis_le_reste_arrive_apres()
     {
-        Factory.Riot.AddAccount("Faker#KR1", "CHALLENGER", "I", lp: 1200, mainRole: "MIDDLE");
+        Factory.Riot.AddAccount("Faker#KR1", "MASTER", "I", lp: 120, mainRole: "MIDDLE", champion: "Ahri", icone: 7);
         var client = Factory.CreateSignedInClient();
 
-        var preview = await ReadJsonAsync(await client.GetAsync("/players/riot-preview?riotId=Faker%23KR1", Ct));
+        var ajoute = await ReadJsonAsync(await client.PostAsJsonAsync("/players", new { prenom = " Lee ", riotId = " Faker#KR1 " }, Ct));
 
-        Assert.Equal("Faker#KR1", preview.GetProperty("riotId").GetString());
-        Assert.Equal("CHALLENGER", preview.GetProperty("rankTier").GetString());
-        Assert.Equal(JsonValueKind.Null, preview.GetProperty("rankDivision").ValueKind);
-        Assert.Equal(1200, preview.GetProperty("lp").GetInt32());
-        Assert.Equal("MIDDLE", preview.GetProperty("mainRole").GetString());
-        Assert.False(preview.GetProperty("alreadyRegistered").GetBoolean());
-        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/players", Ct)).EnumerateArray());
+        Assert.Equal(2, Factory.Riot.Requetes.Count);
+        Assert.Equal("Lee", ajoute.GetProperty("prenom").GetString());
+        Assert.Equal("MASTER", ajoute.GetProperty("rankTier").GetString());
+        Assert.Equal(5m, ajoute.GetProperty("currentCost").GetDecimal());
+        var url = $"/players/{ajoute.GetProperty("id").GetInt32()}";
+        Assert.Equal(JsonValueKind.Null, (await ReadJsonAsync(await client.GetAsync(url, Ct))).GetProperty("mainRole").ValueKind);
+
+        await CompleterLesJoueursAsync();
+
+        var complet = await ReadJsonAsync(await client.GetAsync(url, Ct));
+        Assert.Equal("MIDDLE", complet.GetProperty("mainRole").GetString());
+        Assert.Equal("Ahri", complet.GetProperty("championFavori").GetString());
+        Assert.EndsWith("/7.jpg", complet.GetProperty("avatarUrl").GetString());
+        Assert.Equal(5m, complet.GetProperty("currentCost").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Un_joueur_que_riot_ne_sait_pas_completer_n_est_essaye_qu_une_fois_et_ne_bloque_pas_les_autres()
+    {
+        var client = Factory.CreateSignedInClient();
+        await CreatePlayerAsync(client, "Ancien");
+        Factory.Riot.AddAccount("Panne#EUW", "GOLD", "II");
+        Factory.Riot.RolesIndisponibles.Add("Panne#EUW");
+        await ReadJsonAsync(await client.PostAsJsonAsync("/players", new { prenom = "Panne", riotId = "Panne#EUW" }, Ct));
+
+        await CompleterLesJoueursAsync(); // aucun des deux n'a d'icône : sans la limite d'un essai, ceci ne finirait pas
+
+        var roles = (await client.GetFromJsonAsync<JsonElement>("/players", Ct)).EnumerateArray()
+            .ToDictionary(p => p.GetProperty("prenom").GetString()!, p => p.GetProperty("mainRole").GetString());
+        Assert.Equal("MIDDLE", roles["Ancien"]);
+        Assert.Null(roles["Panne"]);
+    }
+
+    [Fact]
+    public async Task Riot_en_panne_ou_un_compte_deja_pris_n_ajoute_personne_et_dit_pourquoi()
+    {
+        var client = Factory.CreateSignedInClient();
+        await CreatePlayerAsync(client, "Deja");
+
+        var deja = await client.PostAsJsonAsync("/players", new { prenom = "Bis", riotId = "Deja#EUW" }, Ct);
+        Assert.Equal(HttpStatusCode.Conflict, deja.StatusCode);
+        var sansTag = await client.PostAsJsonAsync("/players", new { prenom = "Bis", riotId = "SansTag" }, Ct);
+        Assert.Equal(HttpStatusCode.NotFound, sansTag.StatusCode);
+        Factory.Riot.AddAccount("Neuf#EUW", "GOLD", "II");
+        (Factory.Riot.RangsIndisponibles, Factory.Riot.StatutRangs) = (true, HttpStatusCode.Forbidden);
+        var panne = await client.PostAsJsonAsync("/players", new { prenom = "Neuf", riotId = "Neuf#EUW" }, Ct);
+        Assert.Equal(HttpStatusCode.BadGateway, panne.StatusCode);
+        Assert.Contains("clé Riot refusée", (await panne.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString());
+
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/players", Ct)).EnumerateArray());
     }
 
     [Fact]
@@ -295,18 +339,5 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IPlayerService>().RefreshAllRanksAsync();
-    }
-
-    [Fact]
-    public async Task The_riot_preview_flags_an_account_that_is_already_a_player()
-    {
-        var client = Factory.CreateSignedInClient();
-        await CreatePlayerAsync(client, "Deja", "GOLD", "III");
-
-        var preview = await ReadJsonAsync(await client.GetAsync("/players/riot-preview?riotId=Deja%23EUW", Ct));
-
-        Assert.Equal("GOLD", preview.GetProperty("rankTier").GetString());
-        Assert.Equal(3, preview.GetProperty("rankDivision").GetInt32());
-        Assert.True(preview.GetProperty("alreadyRegistered").GetBoolean());
     }
 }

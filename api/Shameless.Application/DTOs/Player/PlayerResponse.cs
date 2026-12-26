@@ -8,4 +8,5 @@ public class PlayerResponse
     public string? RankTier { get; set; }
     public int? RankDivision { get; set; }
     public int? Lp { get; set; }
+    public decimal CurrentCost { get; set; }
 }

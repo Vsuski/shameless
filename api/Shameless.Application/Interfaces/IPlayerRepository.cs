@@ -35,6 +35,8 @@ public interface IPlayerRepository
     Task<Dictionary<long, decimal>> GetCostsParDiscordAsync();
     Task UpdatePeakAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task UpdateIconeRiotAsync(int id, int? icone);
+    /// <summary>Les Joueurs dont l'icône Riot n'a jamais été lue, du plus récent au plus ancien, sans les retirés.</summary>
+    Task<List<int>> GetIdsSansIconeAsync();
     Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil);
     Task<Player?> GetByIdAsync(int id);
 

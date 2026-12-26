@@ -42,8 +42,9 @@ public class OperationsTests(ApiFactory factory) : IntegrationTest(factory)
     [Fact]
     public async Task An_unexpected_error_returns_problem_details_without_technical_detail()
     {
-        // Compte Riot inconnu : le service lève une exception non gérée.
-        var response = await Factory.CreateSignedInClient().PostAsJsonAsync("/players", new { prenom = "X", riotId = "Inconnu#EUW" }, Ct);
+        // PostgreSQL refuse le caractère nul : l'enregistrement lève une exception non gérée.
+        Factory.Riot.AddAccount("X#EUW", "GOLD", "II");
+        var response = await Factory.CreateSignedInClient().PostAsJsonAsync("/players", new { prenom = "X\0Y", riotId = "X#EUW" }, Ct);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

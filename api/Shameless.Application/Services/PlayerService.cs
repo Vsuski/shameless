@@ -70,92 +70,71 @@ public class PlayerService : IPlayerService
     public Task<PlayerDto?> GetPlayerAsync(int playerId) =>
         _players.GetDtoByIdAsync(playerId);
 
-    public async Task<RiotAccountPreview?> PreviewRiotAccountAsync(string riotId)
+    public async Task<(AjouterJoueurResult Resultat, PlayerResponse? Joueur)> CreatePlayerAsync(string prenom, string riotId)
     {
-        if (string.IsNullOrWhiteSpace(riotId)) return null;
+        prenom = prenom.Trim();
+        riotId = riotId.Trim();
+        string? puuid;
+        try { puuid = await _riot.GetPuuidFromRiotIdAsync(riotId); }
+        catch (ArgumentException) { puuid = null; }
+        if (string.IsNullOrWhiteSpace(puuid)) return (AjouterJoueurResult.CompteRiotIntrouvable, null);
 
-        var puuid = await _riot.GetPuuidFromRiotIdAsync(riotId);
-        if (puuid == null) return null;
-
-        var rank = (await _riot.GetRanksFromPuuidAsync(puuid)).Solo;
-        var (tier, division) = NormalizeRank(rank);
-
-        return new RiotAccountPreview(
-            RiotId: riotId,
-            RankTier: tier,
-            RankDivision: division,
-            Lp: rank?.LP,
-            MainRole: (await ProfilSoloQOrNullAsync(puuid))?.Role,
-            AlreadyRegistered: (await _players.GetByPuuidsAsync([puuid])).Any(p => p.RetireLe is null));
-    }
-
-    public async Task<PlayerResponse> CreatePlayerAsync(string prenom, string riotId)
-    {
-        if (string.IsNullOrWhiteSpace(prenom) || string.IsNullOrWhiteSpace(riotId))
-            throw new ArgumentException("Invalid player data");
-        var puuid = await _riot.GetPuuidFromRiotIdAsync(riotId)
-                    ?? throw new InvalidOperationException("Riot account not found");
-        
         if ((await _players.GetByPuuidsAsync([puuid])).FirstOrDefault() is { } connu)
             return connu.RetireLe is null
-                ? throw new InvalidOperationException("Player already exists")
-                : await FaireRevenirAsync(connu, prenom, riotId);
+                ? (AjouterJoueurResult.DejaJoueur, null)
+                : (AjouterJoueurResult.Ajoute, await FaireRevenirAsync(connu, prenom, riotId));
 
+        // Seulement le compte et les rangs : le reste demande une vingtaine d'appels à Riot et vient après
+        // (CompletionDesJoueursJob).
         var ranks = await _riot.GetRanksFromPuuidAsync(puuid);
-        var rank = ranks.Solo;
-        var profil = await ProfilSoloQOrNullAsync(puuid);
-        var (tier, division) = NormalizeRank(rank);
+        var (tier, division) = NormalizeRank(ranks.Solo);
         var (flexTier, flexDivision) = NormalizeRank(ranks.Flex);
 
-        var player = new PlayerDto
+        return (AjouterJoueurResult.Ajoute, Reponse(await _players.AddAsync(new PlayerDto
         {
             Prenom = prenom,
             RiotId = riotId,
             Puuid = puuid,
-            MainRole = profil?.Role,
-            ChampionFavori = profil?.Champion,
             RankTier = tier,
             RankDivision = division,
-            Lp = rank?.LP,
+            Lp = ranks.Solo?.LP,
             FlexRankTier = flexTier,
             FlexRankDivision = flexDivision,
             FlexLp = ranks.Flex?.LP,
             // Sans historique de cost, le Rang SoloQ donne le cost initial (ADR 0012).
             CurrentCost = CostDeDepart.DuRangSoloQ(tier, division).Cost
-        };
-
-        var created = await _players.AddAsync(player);
-        await RefreshIconeAsync(created);
-
-        return new PlayerResponse
-        {
-            Id = created.Id,
-            Prenom = created.Prenom,
-            RiotId = created.RiotId,
-            RankTier = created.RankTier,
-            RankDivision = created.RankDivision,
-            Lp = created.Lp
-        };
+        })));
     }
-    
-    /// <summary>Un Joueur retiré revient avec ses games et son cost ; ses rangs sont relus, un échec de Riot garde les anciens.</summary>
+
+    public async Task CompleterAsync(int playerId)
+    {
+        if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
+        await TryRefreshMainRoleAsync(player);
+        // En dernier : l'icône marque un Joueur complet, un arrêt entre les deux recommence tout.
+        await RefreshIconeAsync(player);
+    }
+
+    /// <summary>Un Joueur retiré revient avec ses games, son cost et son rôle ; ses rangs sont relus, un échec de Riot garde les anciens.</summary>
     private async Task<PlayerResponse> FaireRevenirAsync(Player player, string prenom, string riotId)
     {
         player.RetireLe = null;
         player.Prenom = prenom;
         player.RiotId = riotId;
         await _players.UpdateAsync(player);
-        await RefreshRiotAsync(player.Id);
-        return new PlayerResponse
-        {
-            Id = player.Id,
-            Prenom = player.Prenom,
-            RiotId = player.RiotId,
-            RankTier = player.RankTier,
-            RankDivision = player.RankDivision,
-            Lp = player.LP
-        };
+        await TryRefreshRanksAsync((await _players.GetDtoByIdAsync(player.Id))!);
+        return Reponse((await _players.GetDtoByIdAsync(player.Id))!);
     }
+
+    private static PlayerResponse Reponse(PlayerDto player) => new()
+    {
+        Id = player.Id,
+        Prenom = player.Prenom,
+        RiotId = player.RiotId,
+        RankTier = player.RankTier,
+        RankDivision = player.RankDivision,
+        Lp = player.Lp,
+        CurrentCost = player.CurrentCost
+    };
 
     public async Task<RetirerJoueurResult> RetirerAsync(int playerId)
     {
@@ -424,17 +403,6 @@ public class PlayerService : IPlayerService
         {
             _logger.LogError(ex, "Failed to refresh main role for player {PlayerId} ({PUUID})", player.Id, player.Puuid);
             return CauseLisible(ex);
-        }
-    }
-
-    /// <summary>Le rôle et le champion de SoloQ d'un compte pas encore enregistré : null si Riot échoue.</summary>
-    private async Task<ProfilSoloQ?> ProfilSoloQOrNullAsync(string puuid)
-    {
-        try { return await _riot.GetProfilSoloQAsync(puuid); }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "SoloQ profile unavailable for PUUID {PUUID}", puuid);
-            return null;
         }
     }
 
