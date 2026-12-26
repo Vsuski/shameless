@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { splashUrl } from "@/lib/images-de-champion";
+import { carreUrl, splashUrl } from "@/lib/images-de-champion";
 import { mockApi } from "@/test/api";
 import type { Schemas } from "@/api/client";
 import { user } from "@/test/fixtures";
@@ -16,6 +16,7 @@ describe("Thème de Noël", () => {
     expect(document.documentElement).toHaveClass("noel");
     expect(splashUrl("Lulu")).toContain("Lulu_4.jpg");
     expect(splashUrl("Lulu", 0)).toContain("Lulu_0.jpg");
+    expect(carreUrl("Fiddlesticks")).toContain("FiddleSticks_0.jpg");
   });
 
   it("éteint, laisse le site tel quel", async () => {

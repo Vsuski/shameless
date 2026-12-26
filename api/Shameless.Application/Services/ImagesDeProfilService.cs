@@ -28,7 +28,7 @@ public sealed class ImagesDeProfilService(IUserRepository users, IChampionCatalo
             case SourceDImage.Champion:
                 if (skin is < 0 or > SkinMax || (await champions.GetAllAsync(ct)).All(c => c.Id != championId))
                     return CommandResult<bool>.Invalid("Ce champion ou ce skin n'existe pas.");
-                choix = $"https://ddragon.leagueoflegends.com/cdn/img/champion/{(partie == PartieDuProfil.Photo ? "tiles" : "centered")}/{championId}_{skin}.jpg";
+                choix = $"https://ddragon.leagueoflegends.com/cdn/img/champion/{(partie == PartieDuProfil.Photo ? "tiles" : "centered")}/{(championId == "Fiddlesticks" ? "FiddleSticks" : championId)}_{skin}.jpg"; // Riot nomme ses fichiers « FiddleSticks »
                 break;
             case SourceDImage.Image:
                 if (image is not [0xFF, 0xD8, 0xFF, ..])

@@ -23,11 +23,13 @@ export const estNoel = () => theme === "Noel";
 export const estRamadan = () => theme === "Ramadan";
 /** Les champions du fond de « Ce soir » que le thème impose ; undefined sans thème. */
 export const championsDuTheme = () => (estNoel() ? ELUS : estRamadan() ? DESERT : undefined);
+/** Riot nomme les fichiers de Fiddlesticks « FiddleSticks » : seul champion dont l'id ne marche pas (vérifié sur les 173). */
+const fichier = (championId: string) => (championId === "Fiddlesticks" ? "FiddleSticks" : championId);
 const tenue = (championId: string) => (estNoel() ? (HIVER[championId] ?? 0) : 0);
 
 /** En hauteur, pour une carte ou une lame. */
-export const portraitUrl = (championId: string, skin = tenue(championId)) => `${CDN}/loading/${championId}_${skin}.jpg`;
+export const portraitUrl = (championId: string, skin = tenue(championId)) => `${CDN}/loading/${fichier(championId)}_${skin}.jpg`;
 /** En carré, pour une photo de profil. */
-export const carreUrl = (championId: string, skin = 0) => `${CDN}/tiles/${championId}_${skin}.jpg`;
+export const carreUrl = (championId: string, skin = 0) => `${CDN}/tiles/${fichier(championId)}_${skin}.jpg`;
 /** En largeur, cadrée sur le champion, pour un fond ou une scène. */
-export const splashUrl = (championId: string, skin = tenue(championId)) => `${CDN}/centered/${championId}_${skin}.jpg`;
+export const splashUrl = (championId: string, skin = tenue(championId)) => `${CDN}/centered/${fichier(championId)}_${skin}.jpg`;
