@@ -32,7 +32,7 @@ function SansReplay({ children }: { children: string }) {
 }
 
 /** L'onglet Replay, amené sous la barre d'onglets : la carte remplit l'écran, elle serait sinon cachée sous le grand en-tête. */
-export function OngletReplay({ game }: { game: Schemas["GameRecapResponse"] }) {
+export function OngletReplay({ game, testId }: { game: Schemas["GameRecapResponse"]; testId?: number }) {
   const haut = useRef<HTMLDivElement>(null);
   // Entre accolades : selon le navigateur, scrollIntoView renvoie une promesse, que React prendrait pour un nettoyage.
   useEffect(() => {
@@ -40,14 +40,17 @@ export function OngletReplay({ game }: { game: Schemas["GameRecapResponse"] }) {
   }, []);
   return (
     <div ref={haut} className="scroll-mt-34">
-      <Contenu game={game} />
+      <Contenu game={game} testId={testId} />
     </div>
   );
 }
 
 /** Les dix joueurs sur la carte, du début à la fin, ou pourquoi il n'y a rien à rejouer. */
-function Contenu({ game }: { game: Schemas["GameRecapResponse"] }) {
-  const { data: replay, error, isPending, refetch } = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { retry: false, staleTime: Infinity });
+function Contenu({ game, testId }: { game: Schemas["GameRecapResponse"]; testId?: number }) {
+  const options = { retry: false, staleTime: Infinity } as const;
+  const deLaGame = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { ...options, enabled: testId == null });
+  const duTest = $api.useQuery("get", "/tests/{id}/replay", { params: { path: { id: testId ?? 0 } } }, { ...options, enabled: testId != null });
+  const { data: replay, error, isPending, refetch } = testId == null ? deLaGame : duTest;
   const [roles, teleporteurs] = useMemo(() => {
     const participants = [...game.teamA, ...game.teamB];
     const joueurs = (replay?.joueurs ?? []).map((j) => ({ numero: j.joueur, fiche: participants.find((p) => p.playerId === j.playerId) }));

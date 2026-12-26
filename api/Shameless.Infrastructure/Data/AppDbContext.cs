@@ -43,6 +43,7 @@ public class AppDbContext : DbContext
     public DbSet<Pronostic> Pronostics => Set<Pronostic>();
     public DbSet<Clip> Clips => Set<Clip>();
     public DbSet<ImageDeProfil> ImagesDeProfil => Set<ImageDeProfil>();
+    public DbSet<GameDeTest> GamesDeTest => Set<GameDeTest>();
 
     /// <summary>
     /// Les dates sont stockées en heure UTC sans fuseau : relues, elles repartent en
@@ -245,5 +246,6 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new SpectateurDeGameConfiguration());
         modelBuilder.ApplyConfiguration(new PronosticConfiguration());
         modelBuilder.ApplyConfiguration(new ClipConfiguration());
+        modelBuilder.ApplyConfiguration(new GameDeTestConfiguration());
     }
 }

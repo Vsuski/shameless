@@ -222,7 +222,7 @@ public sealed class RapportsCompanionService
     /// pas encore à jour) n'est pas deviné : le rapport reste en attente, rien n'est appliqué, et le
     /// Companion le renvoie plus tard.
     /// </summary>
-    private async Task<CommandResult<RapportDeGame>> ConvertirLesChampionsAsync(RapportDeGame rapport)
+    internal async Task<CommandResult<RapportDeGame>> ConvertirLesChampionsAsync(RapportDeGame rapport)
     {
         var parCle = (await _champions.GetAllAsync()).ToDictionary(c => c.Key, c => c.Id);
         var inconnus = rapport.Joueurs.Select(j => j.ChampionId).Where(id => !parCle.ContainsKey(id)).Distinct().ToList();

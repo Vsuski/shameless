@@ -24,4 +24,14 @@ public sealed record RapportTraiteResponse(
         TeamAWins: traite.Game.Series.TeamAWins,
         TeamBWins: traite.Game.Series.TeamBWins,
         Outcome: traite.Game.Series.Outcome);
+
+    /// <summary>Le Rapport d'une game de test : accepté, sous le numéro négatif de la game de test.</summary>
+    public static RapportTraiteResponse From(GameDeTest test) => new(
+        SeriesId: GamesDeTestService.NumeroCompanion(test),
+        GameId: GamesDeTestService.NumeroCompanion(test),
+        Statut: StatutRapport.Accepte,
+        Winner: null,
+        TeamAWins: 0,
+        TeamBWins: 0,
+        Outcome: SeriesOutcome.EnCours);
 }

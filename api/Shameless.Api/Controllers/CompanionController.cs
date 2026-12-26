@@ -24,10 +24,12 @@ public sealed class CompanionController : ControllerBase
     private readonly RolesService _roles;
     private readonly PresenceCompanionService _presence;
     private readonly IPlayerRepository _players;
+    private readonly GamesDeTestService _tests;
 
     public CompanionController(CodeCompanionService codes, RapportsCompanionService rapports, RolesService roles,
-        PresenceCompanionService presence, IPlayerRepository players, ReplaysService replays)
+        PresenceCompanionService presence, IPlayerRepository players, ReplaysService replays, GamesDeTestService tests)
     {
+        _tests = tests;
         _replays = replays;
         _presence = presence;
         _players = players;
@@ -88,7 +90,9 @@ public sealed class CompanionController : ControllerBase
     [ProducesResponseType<SerieDuCompanionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public ActionResult<SerieDuCompanionResponse> Resoudre(string code) =>
-        SerieDuCompanionResponse.From(this.SerieDuCodeCompanion());
+        this.GameDeTestDuCodeCompanion() is { } test
+            ? SerieDuCompanionResponse.From(test)
+            : SerieDuCompanionResponse.From(this.SerieDuCodeCompanion());
 
     /// <summary>
     /// Sans connexion : le rapport de fin de game du Companion. Si les joueurs détectés sont les
@@ -109,6 +113,12 @@ public sealed class CompanionController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<RapportTraiteResponse>> Rapporter(string code, RapportDeGameRequest request)
     {
+        if (this.GameDeTestDuCodeCompanion() is { } test)
+        {
+            var recu = await _tests.RecevoirAsync(test, request.ToRapport());
+            return recu.IsOk ? RapportTraiteResponse.From(recu.Value!) : this.Refusal(recu);
+        }
+
         var result = await _rapports.RecevoirAsync(this.SerieDuCodeCompanion().Id, request.ToRapport());
         if (!result.IsOk) return this.Refusal(result);
 
@@ -133,7 +143,9 @@ public sealed class CompanionController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     public async Task<IActionResult> EnvoyerLeReplay(string code, ReplayDeGameRequest request)
     {
-        var result = await _replays.RecevoirAsync(this.SerieDuCodeCompanion().Id, request.RiotMatchId, request.ToReplay());
+        var result = this.GameDeTestDuCodeCompanion() is { } test
+            ? await _tests.RecevoirReplayAsync(test, request.RiotMatchId, request.ToReplay())
+            : await _replays.RecevoirAsync(this.SerieDuCodeCompanion().Id, request.RiotMatchId, request.ToReplay());
         return result.IsOk ? NoContent() : this.Refusal(result);
     }
 
@@ -149,7 +161,9 @@ public sealed class CompanionController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public IActionResult Signaler(string code, PresenceRequest request)
     {
-        _presence.Signaler(request.Puuid, this.SerieDuCodeCompanion().Id);
+        _presence.Signaler(request.Puuid, this.GameDeTestDuCodeCompanion() is { } test
+            ? GamesDeTestService.NumeroCompanion(test)
+            : this.SerieDuCodeCompanion().Id);
         return NoContent();
     }
 

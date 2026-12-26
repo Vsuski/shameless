@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVotesRepository, VotesRepository>();
         services.AddScoped<IPronosticsRepository, PronosticsRepository>();
         services.AddScoped<IClipRepository, ClipRepository>();
+        services.AddScoped<IGameDeTestRepository, GameDeTestRepository>();
 
         // Services
         services.AddSingleton<ActualisationRiot>();
@@ -60,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Auth.JetonsCompanion>();
         services.AddScoped<RapportsCompanionService>();
         services.AddScoped<ReplaysService>();
+        services.AddScoped<GamesDeTestService>();
         services.AddScoped<DraftChampionsService>();
         services.AddScoped<ChatDraftChampionsService>();
         services.AddScoped<CandidatsVocauxService>();

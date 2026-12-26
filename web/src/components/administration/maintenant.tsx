@@ -278,7 +278,7 @@ function CompanionsConnectes() {
             <li key={`${c.seriesId}-${c.joueur?.id ?? `inconnu-${i}`}`} className="flex items-center gap-2.5 rounded-xl bg-plan px-4 py-3">
               <span aria-hidden className="pouls size-2.5 rounded-full bg-vert" />
               <span className="font-semibold">{c.joueur?.prenom ?? "Joueur inconnu"}</span>
-              <span className="text-doux">Série {c.seriesId}</span>
+              <span className="text-doux">{c.seriesId < 0 ? `Game de test #${-c.seriesId}` : `Série ${c.seriesId}`}</span>
               <span className="text-doux">vu il y a {c.vuIlYASecondes} s</span>
             </li>
           ))}

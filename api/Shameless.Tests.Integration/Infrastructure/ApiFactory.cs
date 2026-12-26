@@ -87,7 +87,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Services.GetRequiredService<PresenceCompanionService>().Vider();
         await using var db = CreateDbContext();
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE pronostics, clips, bulletins_de_vote, spectateurs_de_game, evenements_bot, rapports_companion, drafts_champions_actions, drafts_champions, liens_acces, picker_session_players, picker_sessions, custom_game_participants, custom_games, series_players, best_of_series, soirees, player_monthly_costs, players, users RESTART IDENTITY CASCADE");
+            "TRUNCATE games_de_test, pronostics, clips, bulletins_de_vote, spectateurs_de_game, evenements_bot, rapports_companion, drafts_champions_actions, drafts_champions, liens_acces, picker_session_players, picker_sessions, custom_game_participants, custom_games, series_players, best_of_series, soirees, player_monthly_costs, players, users RESTART IDENTITY CASCADE");
 
         await db.LiaisonBot.ExecuteUpdateAsync(s => s
             .SetProperty(l => l.CodeEmpreinte, (string?)null).SetProperty(l => l.CodeExpireLe, (DateTime?)null)

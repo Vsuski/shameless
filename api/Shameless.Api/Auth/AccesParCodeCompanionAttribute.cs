@@ -37,8 +37,11 @@ public sealed class AccesParCodeCompanionAttribute : Attribute, IAllowAnonymous,
         var code = context.RouteData.Values[RouteParameter] as string;
         var codes = context.HttpContext.RequestServices.GetRequiredService<CodeCompanionService>();
         var series = code == null ? null : await codes.ResoudreAsync(code, SerieTermineeAdmise);
+        // Sinon, le code d'une game de test de l'Administration : le Companion ne voit pas la différence.
+        var test = series != null || code == null ? null
+            : await context.HttpContext.RequestServices.GetRequiredService<GamesDeTestService>().ResoudreAsync(code, SerieTermineeAdmise);
 
-        if (series == null)
+        if (series == null && test == null)
         {
             context.Result = controller.Problem(
                 statusCode: StatusCodes.Status404NotFound,
@@ -46,7 +49,7 @@ public sealed class AccesParCodeCompanionAttribute : Attribute, IAllowAnonymous,
             return;
         }
 
-        context.HttpContext.Items[typeof(AccesParCodeCompanionAttribute)] = series;
+        context.HttpContext.Items[typeof(AccesParCodeCompanionAttribute)] = (object?)series ?? test;
         await next();
     }
 }
@@ -58,6 +61,10 @@ public static class AccesParCodeCompanionExtensions
     /// composition courante) du code Companion de la requête, dans une
     /// action marquée <see cref="AccesParCodeCompanionAttribute"/>.
     /// </summary>
+    /// <summary>La game de test du code Companion de la requête, ou null si c'est le code d'une Série.</summary>
+    public static GameDeTest? GameDeTestDuCodeCompanion(this ControllerBase controller) =>
+        controller.HttpContext.Items[typeof(AccesParCodeCompanionAttribute)] as GameDeTest;
+
     public static BestOfSeries SerieDuCodeCompanion(this ControllerBase controller) =>
         controller.HttpContext.Items[typeof(AccesParCodeCompanionAttribute)] as BestOfSeries
         ?? throw new InvalidOperationException($"L'action n'est pas marquée [{nameof(AccesParCodeCompanionAttribute)}].");

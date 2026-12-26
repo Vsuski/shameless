@@ -19,12 +19,12 @@ public enum LienDuCompanion
 /// <summary>Ce que le Companion connecté doit savoir (ADR 0028).</summary>
 /// <param name="Pseudo">Le pseudo Discord de l'Utilisateur.</param>
 /// <param name="Joueur">Le prénom du Joueur lié, ou de celui à confirmer.</param>
-/// <param name="Code">Le Code Companion de la Série en cours où il joue, null s'il n'y en a pas.</param>
+/// <param name="Code">Le Code Companion de la game de test qui l'attend, sinon de la Série en cours où il joue ; null s'il n'y en a pas.</param>
 public sealed record CompteDuCompanion(string? Pseudo, string? Joueur, LienDuCompanion Lien, string? Code);
 
 /// <summary>Le Companion connecté avec Discord (ADR 0028) : il lie son Utilisateur au Joueur du compte LoL ouvert, et trouve sa Série.</summary>
 public sealed class CompteCompanionService(
-    IUserRepository users, IPlayerRepository players, IBestOfSeriesRepository series, IPlayerService joueurs)
+    IUserRepository users, IPlayerRepository players, IBestOfSeriesRepository series, IGameDeTestRepository tests, IPlayerService joueurs)
 {
     /// <param name="puuid">Le compte ouvert dans le client LoL, null s'il est fermé.</param>
     /// <param name="lier">null : lier si rien ne s'y oppose ; true : la personne a confirmé ; false : elle a refusé.</param>
@@ -51,10 +51,14 @@ public sealed class CompteCompanionService(
         }
 
         // Le compte ouvert d'abord : sur un PC prêté, c'est lui qui joue. Sinon le Joueur lié, pour un second compte LoL.
-        var code = ouvert is null ? null : await series.GetCodeCompanionDuJoueurAsync(ouvert.Id);
-        if (code is null && lie is { } id) code = await series.GetCodeCompanionDuJoueurAsync(id);
+        // Une game de test lancée par l'Administration passe avant la Série : c'est elle qu'on est en train de jouer.
+        var code = await CodeAsync(ouvert?.Id) ?? await CodeAsync(lie);
 
         var joueur = lien == LienDuCompanion.AConfirmer ? ouvert : lie is { } lieId ? await players.GetByIdAsync(lieId) : null;
         return new CompteDuCompanion(user.DiscordUsername, joueur?.Prenom, lien, code);
     }
+
+    private async Task<string?> CodeAsync(int? playerId) => playerId is { } id
+        ? await tests.GetCodeEnAttenteDuJoueurAsync(id) ?? await series.GetCodeCompanionDuJoueurAsync(id)
+        : null;
 }

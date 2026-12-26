@@ -26,6 +26,7 @@ import { Route as ConnecteJoueursPlayerIdRouteImport } from './routes/_connecte/
 import { Route as ConnecteSeriesSeriesIdRouteImport } from './routes/_connecte/series/$seriesId'
 import { Route as ConnecteSoireeIndexRouteImport } from './routes/_connecte/soiree/index'
 import { Route as ConnecteSoireePickerRouteImport } from './routes/_connecte/soiree_.picker'
+import { Route as ConnecteTestsTestIdRouteImport } from './routes/_connecte/tests/$testId'
 import { Route as DraftCapitaineLienRouteImport } from './routes/draft/capitaine.$lien'
 import { Route as DraftSpectateurLienRouteImport } from './routes/draft/spectateur.$lien'
 import { Route as ConnecteSeriesSeriesIdOrganisateurRouteImport } from './routes/_connecte/series/$seriesId_.organisateur'
@@ -115,6 +116,11 @@ const ConnecteSoireePickerRoute = ConnecteSoireePickerRouteImport.update({
   path: '/soiree/picker',
   getParentRoute: () => ConnecteRoute,
 } as any)
+const ConnecteTestsTestIdRoute = ConnecteTestsTestIdRouteImport.update({
+  id: '/tests/$testId',
+  path: '/tests/$testId',
+  getParentRoute: () => ConnecteRoute,
+} as any)
 const DraftCapitaineLienRoute = DraftCapitaineLienRouteImport.update({
   id: '/draft/capitaine/$lien',
   path: '/draft/capitaine/$lien',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
   '/soiree/picker': typeof ConnecteSoireePickerRoute
+  '/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
   '/joueurs/': typeof ConnecteJoueursIndexRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
   '/soiree/picker': typeof ConnecteSoireePickerRoute
+  '/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
   '/joueurs': typeof ConnecteJoueursIndexRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_connecte/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/_connecte/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
   '/_connecte/soiree_/picker': typeof ConnecteSoireePickerRoute
+  '/_connecte/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
   '/_connecte/joueurs/': typeof ConnecteJoueursIndexRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/joueurs/$playerId'
     | '/series/$seriesId'
     | '/soiree/picker'
+    | '/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
     | '/joueurs/'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/joueurs/$playerId'
     | '/series/$seriesId'
     | '/soiree/picker'
+    | '/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
     | '/joueurs'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/_connecte/joueurs/$playerId'
     | '/_connecte/series/$seriesId'
     | '/_connecte/soiree_/picker'
+    | '/_connecte/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
     | '/_connecte/joueurs/'
@@ -407,6 +419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnecteSoireePickerRouteImport
       parentRoute: typeof ConnecteRoute
     }
+    '/_connecte/tests/$testId': {
+      id: '/_connecte/tests/$testId'
+      path: '/tests/$testId'
+      fullPath: '/tests/$testId'
+      preLoaderRoute: typeof ConnecteTestsTestIdRouteImport
+      parentRoute: typeof ConnecteRoute
+    }
     '/draft/capitaine/$lien': {
       id: '/draft/capitaine/$lien'
       path: '/draft/capitaine/$lien'
@@ -449,6 +468,7 @@ interface ConnecteRouteChildren {
   ConnecteJoueursPlayerIdRoute: typeof ConnecteJoueursPlayerIdRoute
   ConnecteSeriesSeriesIdRoute: typeof ConnecteSeriesSeriesIdRoute
   ConnecteSoireePickerRoute: typeof ConnecteSoireePickerRoute
+  ConnecteTestsTestIdRoute: typeof ConnecteTestsTestIdRoute
   ConnecteJoueursIndexRoute: typeof ConnecteJoueursIndexRoute
   ConnecteSoireeIndexRoute: typeof ConnecteSoireeIndexRoute
   ConnecteSeriesSeriesIdOrganisateurRoute: typeof ConnecteSeriesSeriesIdOrganisateurRoute
@@ -466,6 +486,7 @@ const ConnecteRouteChildren: ConnecteRouteChildren = {
   ConnecteJoueursPlayerIdRoute: ConnecteJoueursPlayerIdRoute,
   ConnecteSeriesSeriesIdRoute: ConnecteSeriesSeriesIdRoute,
   ConnecteSoireePickerRoute: ConnecteSoireePickerRoute,
+  ConnecteTestsTestIdRoute: ConnecteTestsTestIdRoute,
   ConnecteJoueursIndexRoute: ConnecteJoueursIndexRoute,
   ConnecteSoireeIndexRoute: ConnecteSoireeIndexRoute,
   ConnecteSeriesSeriesIdOrganisateurRoute:

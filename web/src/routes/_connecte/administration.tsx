@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BotIcon, ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SettingsIcon, SirenIcon, UsersIcon } from "lucide-react";
+import { BotIcon, ClapperboardIcon, FlaskConicalIcon, KeyRoundIcon, ListVideoIcon, SettingsIcon, SirenIcon, UsersIcon } from "lucide-react";
 import { AdministrateursAdmin } from "@/components/administration/administrateurs-admin";
 import { BotAdmin } from "@/components/administration/bot-admin";
 import { ClipsAdmin } from "@/components/administration/clips-admin";
@@ -7,6 +7,7 @@ import { GamesAdmin } from "@/components/administration/games-admin";
 import { JoueursAdmin } from "@/components/administration/joueurs-admin";
 import { Maintenant } from "@/components/administration/maintenant";
 import { ReglagesAdmin } from "@/components/administration/reglages-admin";
+import { TestsAdmin } from "@/components/administration/tests-admin";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { Page } from "@/components/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,6 +20,7 @@ const ONGLETS = [
   { id: "joueurs", label: "Joueurs", icone: UsersIcon },
   { id: "games", label: "Games", icone: ListVideoIcon },
   { id: "clips", label: "Clips", icone: ClapperboardIcon },
+  { id: "tests", label: "Tests", icone: FlaskConicalIcon },
   { id: "bot", label: "Bot", icone: BotIcon },
   { id: "reglages", label: "Réglages", icone: SettingsIcon },
   { id: "administrateurs", label: "Admins", icone: KeyRoundIcon },
@@ -82,6 +84,9 @@ function PageAdministration() {
       </TabsContent>
       <TabsContent value="clips">
         <ClipsAdmin />
+      </TabsContent>
+      <TabsContent value="tests">
+        <TestsAdmin />
       </TabsContent>
       <TabsContent value="bot">
         <BotAdmin superadmin={user.role === "Superadministrateur"} />

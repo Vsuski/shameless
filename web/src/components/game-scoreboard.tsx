@@ -30,7 +30,8 @@ export function sidesOf(game: Schemas["GameRecapResponse"]) {
 
 /** Le DOFD de la Game, d'après les votes clos (aucun tant qu'ils ne le sont pas). */
 function useTitres(gameId: number) {
-  const votes = $api.useQuery("get", "/games/{id}/votes", { params: { path: { id: gameId } } });
+  // Une game de test (id négatif) n'a pas de votes.
+  const votes = $api.useQuery("get", "/games/{id}/votes", { params: { path: { id: gameId } } }, { enabled: gameId > 0 });
   return {
     dofd: votes.data?.dofd.gagnants ?? [],
   };

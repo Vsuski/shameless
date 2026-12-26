@@ -1,0 +1,73 @@
+import { useState } from "react";
+import type { Schemas } from "@/api/client";
+import { BarreDOngletsGame } from "@/components/barre-d-onglets-game";
+import { VueEnCibles } from "@/components/game-cibles";
+import { OngletCourbes } from "@/components/game-courbes";
+import { OngletDuels } from "@/components/game-duels";
+import { EnteteDeGame } from "@/components/game-entete";
+import { OngletReplay } from "@/components/game-replay";
+import { ResumeSansStats, ResumeScoreboard } from "@/components/game-resume";
+import { OngletRunes } from "@/components/game-runes";
+import { OngletDetails } from "@/components/game-stats-onglets";
+import { GameClips } from "@/components/game-clips";
+import { Page } from "@/components/page";
+import { PronosticsDeLaGame } from "@/components/pronostics-de-la-game";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { VotesDeLaGame } from "@/components/votes-de-la-game";
+import { estSaisieAMain } from "@/lib/game";
+import { useVueDeGame } from "@/lib/vue-de-game";
+import { cn } from "@/lib/utils";
+
+type Recap = Schemas["GameRecapResponse"];
+
+/**
+ * La page d'une Game, sous son en-tête : onglets de stats et replay, votes, pronostics et clips à côté. Une game de test
+ * (testId) a la même page, sans votes, pronostics, clips ni correction : elle ne compte nulle part.
+ */
+export function RecitDeGame({ game, testId }: { game: Recap; testId?: number }) {
+  const saisieAMain = estSaisieAMain(game);
+  const [vue, choisirVue] = useVueDeGame();
+  // Général (liste) et Cibles sont deux vues du même résumé : on retient la dernière visitée.
+  const [onglet, setOnglet] = useState<string>(vue === "cibles" ? "cibles" : "general");
+  const changerOnglet = (valeur: string) => {
+    setOnglet(valeur);
+    if (valeur === "general") choisirVue("liste");
+    if (valeur === "cibles") choisirVue("cibles");
+  };
+
+  // Le replay prend toute la largeur, les votes et les clips passent dessous.
+  const enLarge = onglet === "replay" || testId != null;
+
+  return (
+    <>
+      <EnteteDeGame game={game} testId={testId} />
+      <Page className={cn("grid gap-x-10 gap-y-9 pt-4", !enLarge && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
+        <Tabs value={onglet} onValueChange={changerOnglet} className="min-w-0 gap-4">
+          <BarreDOngletsGame />
+          <TabsContent value="general" className="flex flex-col gap-6">
+            {saisieAMain ? <ResumeSansStats game={game} /> : <ResumeScoreboard game={game} />}
+          </TabsContent>
+          <TabsContent value="duels">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDuels game={game} />}</TabsContent>
+          <TabsContent value="cibles">
+            <VueEnCibles game={game} />
+          </TabsContent>
+          <TabsContent value="courbes">
+            <OngletCourbes game={game} />
+          </TabsContent>
+          <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
+          <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
+          <TabsContent value="replay">
+            <OngletReplay game={game} testId={testId} />
+          </TabsContent>
+        </Tabs>
+        {testId == null && (
+          <aside className="flex min-w-0 flex-col gap-9">
+            <VotesDeLaGame gameId={game.id} />
+            <PronosticsDeLaGame gameId={game.id} />
+            <GameClips gameId={game.id} />
+          </aside>
+        )}
+      </Page>
+    </>
+  );
+}

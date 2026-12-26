@@ -1,4 +1,5 @@
 using Shameless.Application.Entities;
+using Shameless.Application.Services;
 
 namespace Shameless.Api.Models.Responses.Companion;
 
@@ -29,6 +30,11 @@ public sealed record SerieDuCompanionResponse(
         TeamBWins: series.TeamBWins,
         EquipeA: RiotIds(series, Equipes.A),
         EquipeB: RiotIds(series, Equipes.B));
+
+    /// <summary>Une game de test : un BO1 à 0-0, le Joueur seul dans son Équipe, sous un numéro négatif.</summary>
+    public static SerieDuCompanionResponse From(GameDeTest test) => new(
+        SeriesId: GamesDeTestService.NumeroCompanion(test), Format: 1, Fearless: false, TeamAWins: 0, TeamBWins: 0,
+        EquipeA: [test.Player.RiotId], EquipeB: []);
 
     private static List<string> RiotIds(BestOfSeries series, string equipe) =>
         series.PlayersOf(equipe).Select(p => p.Player.RiotId).Order().ToList();

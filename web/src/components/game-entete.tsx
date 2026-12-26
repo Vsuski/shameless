@@ -18,7 +18,7 @@ function killsDeLEquipe(joueurs: Participant[]): number | null {
 }
 
 /** L'en-tête d'une game : l'affiche des deux équipes et leurs kills, puis la Série, la date et la correction. */
-export function EnteteDeGame({ game }: { game: Recap }) {
+export function EnteteDeGame({ game, testId }: { game: Recap; testId?: number }) {
   const navigate = useNavigate();
   const winner = gameWinner(game);
   const mvp = [...game.teamA, ...game.teamB].find((p) => p.badge === "MeilleurePerf");
@@ -74,10 +74,12 @@ export function EnteteDeGame({ game }: { game: Recap }) {
             )}
             {dateHeureLabel(game.playedAt)}
           </p>
-          <h1 className="titre text-5xl">{game.seriesId == null ? `Game #${game.id}` : `Game ${game.gameNumber}`}</h1>
+          <h1 className="titre text-5xl">
+            {testId != null ? `Game de test #${testId}` : game.seriesId == null ? `Game #${game.id}` : `Game ${game.gameNumber}`}
+          </h1>
           {game.modifieeParAdminLe && <p className="text-doux">modifiée par un admin le {dateLabel(game.modifieeParAdminLe)}</p>}
         </div>
-        <BoutonModifierLaGame gameId={game.id} onSupprimee={() => void navigate({ to: "/historique" })} />
+        {testId == null && <BoutonModifierLaGame gameId={game.id} onSupprimee={() => void navigate({ to: "/historique" })} />}
       </div>
     </section>
   );

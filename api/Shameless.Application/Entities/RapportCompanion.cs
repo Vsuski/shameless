@@ -56,11 +56,14 @@ public class RapportCompanion
         return lu.Rapport;
     }
 
-    private RapportDeGame Lire()
+    private RapportDeGame Lire() => Lire(RiotMatchId, Contenu);
+
+    /// <summary>Un rapport gardé par <see cref="Serialiser"/>.</summary>
+    internal static RapportDeGame Lire(string riotMatchId, string json)
     {
-        var contenu = JsonNode.Parse(Contenu)!;
+        var contenu = JsonNode.Parse(json)!;
         return new RapportDeGame(
-            RiotMatchId,
+            riotMatchId,
             contenu["donnees"]!.ToJsonString(),
             contenu["joueurs"]!.AsArray().Select(j => new JoueurDuRapport(
                 j!["puuid"]!.GetValue<string>(),
@@ -79,7 +82,7 @@ public class RapportCompanion
         DecideLe = le;
     }
 
-    private static string Serialiser(RapportDeGame rapport) => new JsonObject
+    internal static string Serialiser(RapportDeGame rapport) => new JsonObject
     {
         ["donnees"] = JsonNode.Parse(rapport.Donnees!),
         ["joueurs"] = new JsonArray(rapport.Joueurs.Select(j => (JsonNode)new JsonObject

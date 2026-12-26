@@ -580,6 +580,63 @@ namespace Shameless.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shameless.Application.Entities.GameDeTest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AbandonneeLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("abandonnee_le");
+
+                    b.Property<string>("CodeCompanion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_companion");
+
+                    b.Property<DateTime>("LanceeLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("lancee_le");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Rapport")
+                        .HasColumnType("json")
+                        .HasColumnName("rapport");
+
+                    b.Property<DateTime?>("RecueLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("recue_le");
+
+                    b.Property<string>("Replay")
+                        .HasColumnType("json")
+                        .HasColumnName("replay");
+
+                    b.Property<string>("RiotMatchId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("riot_match_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_games_de_test");
+
+                    b.HasIndex("CodeCompanion")
+                        .IsUnique()
+                        .HasDatabaseName("ix_games_de_test_code_companion");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_games_de_test_player_id");
+
+                    b.ToTable("games_de_test", (string)null);
+                });
+
             modelBuilder.Entity("Shameless.Application.Entities.ImageDeProfil", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1552,6 +1609,18 @@ namespace Shameless.Infrastructure.Migrations
                     b.Navigation("Game");
 
                     b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("Shameless.Application.Entities.GameDeTest", b =>
+                {
+                    b.HasOne("Shameless.Application.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_games_de_test_players_player_id");
+
+                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("Shameless.Application.Entities.ImageDeProfil", b =>
