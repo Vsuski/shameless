@@ -103,7 +103,7 @@ describe("Tutoriel", () => {
     }
     expect(within(sujet).getByRole("link", { name: /Télécharger le Companion/ })).toHaveAttribute(
       "href",
-      "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe",
+      "https://github.com/thomas-bsn/shameless/releases/latest/download/Companion.exe",
     );
   });
 });

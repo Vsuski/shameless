@@ -150,7 +150,7 @@ export const sujets: Sujet[] = [
               <a className="font-medium text-foreground underline" href={LIEN_DU_COMPANION}>
                 Télécharger le Companion
               </a>
-              , puis lance le fichier shameless-companion.exe. Le même bouton est dans l'Écran de préparation de la Série.
+              , puis lance le fichier Companion.exe. Le même bouton est dans l'Écran de préparation de la Série.
             </li>
             <li>
               Windows peut afficher « Windows a protégé votre ordinateur » avec un éditeur inconnu : le fichier n'est pas signé. Clique sur

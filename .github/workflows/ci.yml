@@ -15,8 +15,8 @@ name: CI
 # Aucun déclencheur sur « push: tags » : le tag posé ici ne relance rien.
 #
 # Companion : après la version, un push sur main qui change l'exécutable (voir
-# .github/scripts/companion-a-change.sh) publie shameless-companion.exe (Windows, un seul fichier) en
-# GitHub Release sur le tag vX.Y.Z. Le nom du fichier est fixe : releases/latest/download/shameless-companion.exe
+# .github/scripts/companion-a-change.sh) publie Companion.exe (Windows, un seul fichier) en
+# GitHub Release sur le tag vX.Y.Z. Le nom du fichier est fixe : releases/latest/download/Companion.exe
 # donne toujours le plus récent. Le dépôt ne crée aucune autre Release.
 on:
   pull_request:
@@ -429,11 +429,11 @@ jobs:
           set -euo pipefail
           exe=companion/publish/Shameless.Companion.App.exe
           [[ -f $exe ]] || { echo "::error::$exe absent : dotnet publish n'a pas produit l'exécutable attendu."; exit 1; }
-          cp "$exe" shameless-companion.exe
+          cp "$exe" Companion.exe
           if sortie=$(gh release view "v$VERSION" 2>&1); then
-            gh release upload "v$VERSION" shameless-companion.exe --clobber
+            gh release upload "v$VERSION" Companion.exe --clobber
           elif grep -qi 'not found' <<<"$sortie"; then
-            gh release create "v$VERSION" shameless-companion.exe \
+            gh release create "v$VERSION" Companion.exe \
               --title "Companion $VERSION" --latest \
               --notes "Exécutable Windows du Companion (Windows 10/11 seulement). Il n'est pas signé : Windows affiche un avertissement « éditeur inconnu » au premier lancement."
           else

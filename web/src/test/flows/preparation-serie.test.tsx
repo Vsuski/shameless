@@ -200,7 +200,7 @@ describe("Écran de préparation", () => {
     expect(within(panneau).queryByRole("button")).not.toBeInTheDocument();
     expect(within(panneau).getByRole("link", { name: "Télécharger (Windows)" })).toHaveAttribute(
       "href",
-      "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe",
+      "https://github.com/thomas-bsn/shameless/releases/latest/download/Companion.exe",
     );
   });
 

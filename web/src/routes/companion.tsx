@@ -98,7 +98,7 @@ function AvertissementDeWindows({ onFini }: { onFini: () => void }) {
         <p className="mt-4">Microsoft Defender SmartScreen a empêché le démarrage d'une application non reconnue.</p>
         {ouvert ? (
           <p className="mt-4">
-            Application : shameless-companion.exe
+            Application : Companion.exe
             <br />
             Éditeur : Éditeur inconnu
           </p>
