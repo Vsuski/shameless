@@ -183,6 +183,9 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
         disque.material.blendEquation = THREE.ReverseSubtractEquation;
         disque.material.blendSrc = THREE.OneFactor;
         disque.material.blendDst = THREE.OneFactor;
+        // L'opacité, elle, ne se soustrait pas : la carte deviendrait transparente sous l'ombre.
+        disque.material.blendEquationAlpha = THREE.AddEquation;
+        disque.material.blendSrcAlpha = THREE.ZeroFactor;
         disque.material.depthTest = false;
       }
       scene.add(disque);
