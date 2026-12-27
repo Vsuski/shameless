@@ -344,6 +344,22 @@ describe("Administration", () => {
       expect(await screen.findByText("Ce joueur est dans une série en cours.")).toBeInTheDocument();
     });
 
+    it("montre sur chaque ligne les comptes Discord liés, ou qu'il n'y en a pas", async () => {
+      mockApi({
+        "GET /auth/me": admin(),
+        ...calme,
+        "GET /players": [player(), player({ id: 2, prenom: "Bastien" })],
+        "GET /players/1/cost": cost(),
+        "GET /players/2/cost": cost({ playerId: 2 }),
+        "GET /utilisateurs": [compte("11", "alice_disc", 1), compte("12", "alice_bis", 1), compte("13", "visiteur", null)],
+      });
+      renderApp("/administration?onglet=joueurs");
+
+      expect(await screen.findByText("alice_disc, alice_bis")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Modifier la fiche de Alice" })).toHaveAccessibleDescription(expect.stringContaining("alice_disc, alice_bis"));
+      expect(screen.getByRole("button", { name: "Modifier la fiche de Bastien" })).toHaveAccessibleDescription(expect.stringContaining("Pas lié"));
+    });
+
     it("retire la photo et la bannière choisies par un compte, et le bouton disparaît", async () => {
       let choisies = true;
       const { fiche } = await ouvrirLaFiche({

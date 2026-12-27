@@ -168,6 +168,7 @@ function Ligne({
   onOuvrir: () => void;
   onRegler: (cost: number) => void;
 }) {
+  const idDiscord = useId();
   const palier = costTier(cost);
   const modifie = cost !== depart;
   const peak = joueur.peakTier !== null && joueur.peakTier !== "UNRANKED" ? rankLabel(joueur.peakTier, joueur.peakDivision, null) : null;
@@ -177,21 +178,23 @@ function Ligne({
         <button
           type="button"
           aria-label={`Modifier la fiche de ${joueur.prenom}`}
+          aria-describedby={idDiscord}
           aria-expanded={ouvert}
           onClick={onOuvrir}
           className="col-span-2 flex min-w-0 items-center gap-4 self-stretch pr-2 text-left md:col-span-1 md:gap-5"
         >
-          <span className="relative -ml-3 h-18 w-26 shrink-0 skew-x-[-7deg] overflow-hidden border-r-3 border-fond md:w-34">
+          <span className="relative -ml-3 h-full min-h-18 w-26 shrink-0 skew-x-[-7deg] overflow-hidden border-r-3 border-fond md:w-34">
             <span className="absolute inset-y-0 -inset-x-3 skew-x-[7deg]">
               <PortraitJoueur large playerId={joueur.id} prenom={joueur.prenom} className="object-[50%_18%] transition-transform duration-500 group-hover/ligne:scale-110" />
             </span>
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 py-1.5">
             <span className="flex items-center gap-2">
               <span className="titre truncate text-3xl">{joueur.prenom}</span>
               <PencilIcon aria-hidden className={cn("size-4 shrink-0", ouvert ? "text-white" : "text-doux")} />
             </span>
             <span className="block truncate text-sm text-doux">{joueur.riotId}</span>
+            <PseudoDiscord id={idDiscord} joueur={joueur} />
           </span>
         </button>
         <button
@@ -233,6 +236,19 @@ function Ligne({
       {etat?.error != null && <ErrorAlert error={etat.error} />}
       {ouvert && <FicheAModifier joueur={joueur} />}
     </li>
+  );
+}
+
+/** Les Comptes Discord liés au joueur, ou « Pas lié ». Rien tant que la liste n'est pas lue : on ne sait pas encore. */
+function PseudoDiscord({ id, joueur }: { id: string; joueur: Joueur }) {
+  const utilisateurs = $api.useQuery("get", "/utilisateurs");
+  if (!utilisateurs.data) return null;
+  const pseudos = utilisateurs.data.filter((u) => u.playerId === joueur.id).map(pseudoDe).join(", ");
+  return (
+    <span id={id} className={cn("mt-0.5 flex items-center gap-1.5 text-sm", !pseudos && "text-doux")}>
+      <img src="/logos/discord.svg" alt="Discord :" className={cn("size-4 shrink-0", !pseudos && "opacity-35 grayscale")} />
+      <span className="truncate">{pseudos || "Pas lié"}</span>
+    </span>
   );
 }
 
