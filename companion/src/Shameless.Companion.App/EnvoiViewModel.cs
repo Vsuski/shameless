@@ -46,7 +46,7 @@ public sealed class EnvoiViewModel : INotifyPropertyChanged
     public string LigneAdministrateur { get => _ligneAdministrateur; private set => Changer(ref _ligneAdministrateur, value); }
 
     /// <summary>Le texte court de l'infobulle de l'icône de la barre des tâches.</summary>
-    public string Infobulle => string.IsNullOrEmpty(DernierResultat) ? "Shameless Companion" : $"Shameless Companion : {DernierResultat}";
+    public string Infobulle => string.IsNullOrEmpty(DernierResultat) ? "Companion" : $"Companion : {DernierResultat}";
 
     public void OuvrirFichier()
     {

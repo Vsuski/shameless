@@ -3,7 +3,7 @@
         xmlns:app="using:Shameless.Companion.App"
         x:Class="Shameless.Companion.App.MainWindow"
         x:DataType="app:FenetreViewModel"
-        Title="Shameless Companion"
+        Title="Companion"
         Icon="/Assets/companion.png"
         Width="680" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterScreen">

@@ -6,7 +6,7 @@ using Avalonia.Threading;
 namespace Shameless.Companion.App;
 
 /// <summary>
-/// Le résultat d'un envoi, en bas à droite de l'écran sans prendre le focus : la fenêtre est le plus souvent masquée.
+/// Le résultat d'un envoi, en bas à droite de l'écran sans prendre le focus : la fenêtre est le plus souvent derrière le jeu.
 /// Avalonia n'expose pas les notifications de Windows : c'est une petite fenêtre. Un clic ouvre le Companion.
 /// </summary>
 internal static class Notification
@@ -22,7 +22,7 @@ internal static class Notification
         _courante?.Close();
         var fenetre = new Window
         {
-            Title = "Shameless Companion",
+            Title = "Companion",
             Width = 340,
             SizeToContent = SizeToContent.Height,
             CanResize = false,

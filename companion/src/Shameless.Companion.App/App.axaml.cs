@@ -19,8 +19,8 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime bureau)
         {
-            // L'app vit dans la barre des tâches : fermer la fenêtre la masque, « Quitter » ferme l'app.
-            bureau.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // Fermer la fenêtre arrête tout ; la réduire la garde dans la barre des tâches. Un Rapport en file repart au prochain lancement.
+            bureau.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             var stockage = CreerStockage();
             var journal = new JournalFichier();
@@ -44,11 +44,7 @@ public sealed class App : Application
             presence.CodeRefuse += ReverifierCode;
 
             _fenetre = new MainWindow { DataContext = modele };
-            _fenetre.Closing += (_, e) =>
-            {
-                e.Cancel = true;
-                _fenetre.Hide();
-            };
+            bureau.MainWindow = _fenetre;
 
             var icone = CreerIcone(bureau);
             envoi.ResultatAffiche += resultat =>
@@ -85,7 +81,7 @@ public sealed class App : Application
 
         var icone = new TrayIcon
         {
-            ToolTipText = "Shameless Companion",
+            ToolTipText = "Companion",
             Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Shameless.Companion.App/Assets/companion.png"))),
             Menu = [ouvrir, quitter],
         };
@@ -95,8 +91,9 @@ public sealed class App : Application
 
     private void MontrerFenetre()
     {
-        _fenetre?.Show();
-        _fenetre?.Activate();
+        if (_fenetre is null) return;
+        if (_fenetre.WindowState == WindowState.Minimized) _fenetre.WindowState = WindowState.Normal;
+        _fenetre.Activate();
     }
 }
 

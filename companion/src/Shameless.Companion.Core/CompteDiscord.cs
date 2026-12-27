@@ -230,7 +230,7 @@ public sealed partial class CompteDiscord(
     private static partial Regex Retour();
 
     private const string PageDeRetour = """
-        <!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Shameless Companion</title>
+        <!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Companion</title>
         <script>history.replaceState(0, "", "/")</script>
         <style>body{margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#08080a;color:#fff;font:18px system-ui}h1{margin:0;font-size:56px}p{color:#a6a6b0}</style>
         <h1>C'est bon</h1><p>Retourne dans le Companion, tu peux fermer cet onglet.</p></html>

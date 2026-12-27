@@ -11,6 +11,7 @@ namespace Shameless.Companion.App;
 /// </summary>
 internal static class BrancheEnvoi
 {
+    // Les dossiers gardent l'ancien nom : les renommer perdrait les Rapports en file des joueurs.
     private static readonly string Donnees = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shameless Companion");
     private static readonly string Rapports = Path.Combine(
