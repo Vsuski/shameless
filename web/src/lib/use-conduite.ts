@@ -17,11 +17,16 @@ export interface Cadre {
   audela: number;
 }
 
-/** La caméra du réalisateur : elle suit les joueurs de l'action choisie par la régie, et tourne lentement autour. */
-export function useConduite(replay: Replay, a: (t: number) => Regie, cadre: Cadre): Conduite {
+/** La caméra du réalisateur : elle suit les joueurs de l'action choisie par la régie, et tourne lentement autour. Avec un joueur `suivi`, elle ne quitte que lui. */
+export function useConduite(replay: Replay, a: (t: number) => Regie, cadre: Cadre, suivi: number | null): Conduite {
   const pistes = usePistes(replay);
   return useMemo(
     () => (t, depart) => {
+      const lieu = suivi === null ? null : placeA(pistes[replay.joueurs.findIndex((j) => j.joueur === suivi)]!, t);
+      if (lieu) {
+        const [x, y] = surLaCarte(lieu.x, lieu.y);
+        return { x, y, distance: depart.distance * 0.36, elevation: 0.8, azimut: 0.1 };
+      }
       const m = a(t).principale;
       // Entre deux actions, la vue d'ensemble dérive à peine.
       if (!m?.centre) return { azimut: 0.16 * Math.sin(t / 95_000) };
@@ -41,6 +46,6 @@ export function useConduite(replay: Replay, a: (t: number) => Regie, cadre: Cadr
       const loin = distance * cadre.audela;
       return { x: x - Math.sin(azimut) * loin, y: y - Math.cos(azimut) * loin, distance, azimut, elevation: cadre.elevation };
     },
-    [replay, pistes, a, cadre],
+    [replay, pistes, a, cadre, suivi],
   );
 }

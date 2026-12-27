@@ -1,5 +1,6 @@
+import { SwordsIcon } from "lucide-react";
 import { CarteReplay } from "@/components/replay/carte-replay";
-import { SigneDuMoment } from "@/components/replay/frise";
+import { IconeDEvenement } from "@/components/replay/evenement";
 import type { Lecteur } from "@/lib/lecteur-de-replay";
 import type { Action } from "@/lib/regie";
 import type { Replay } from "@/lib/replay";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 /** Ce qui se passe ailleurs pendant que la caméra est occupée : une petite carte, cliquable pour y aller. */
 export function Ailleurs({ replay, lecteur, action, onSuivre, className }: { replay: Replay; lecteur: Lecteur; action: Action | null; onSuivre: (a: Action) => void; className?: string }) {
   if (!action?.centre) return null;
+  const prise = action.evenements.find((e) => e.type === "objectif" || e.detail === "inhibiteur") ?? action.evenements.find((e) => e.type !== "kill");
   return (
     <button
       type="button"
@@ -18,7 +20,7 @@ export function Ailleurs({ replay, lecteur, action, onSuivre, className }: { rep
       <CarteReplay replay={replay} lecteur={lecteur} cadrage={{ centre: action.centre, zoom: 3.4 }} className="pointer-events-none h-20 w-full sm:h-28" />
       <span className="titre flex items-center justify-between gap-2 px-2 py-1.5 text-base group-hover:bg-white group-hover:text-black sm:text-xl">
         <span className="truncate pt-0.5">{action.titre}</span>
-        <span className="flex shrink-0 items-center gap-0.5"><SigneDuMoment moment={action} sansKills fini={false} /></span>
+        {prise ? <IconeDEvenement evenement={prise} className="size-5 shrink-0 brightness-125 grayscale" /> : <SwordsIcon aria-hidden className="size-4 shrink-0" />}
       </span>
     </button>
   );

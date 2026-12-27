@@ -32,6 +32,41 @@ export function Entree({ replay, lecteur }: { replay: Replay; lecteur: Lecteur }
   );
 }
 
+/** Les trois dernières choses arrivées, en petit dans un coin : la carte reste libre. */
+export function FilDesKills({ replay, lecteur }: { replay: Replay; lecteur: Lecteur }) {
+  const ids = useInstant(lecteur, ({ t, vitesse }) => replay.evenements.flatMap((e, i) => (e.t <= t && t - e.t < Math.max(25_000, vitesse * 2000) ? [i] : [])).slice(-3).join());
+  const joueur = (numero: number | null) => replay.joueurs.find((j) => j.joueur === numero);
+  return (
+    <ul aria-label="Derniers événements" className="flex flex-col items-end gap-1">
+      {ids.split(",").filter(Boolean).map((i) => {
+        const e = replay.evenements[Number(i)]!;
+        const [tueur, victime] = [joueur(e.tueur), joueur(e.victime)];
+        return (
+          <li key={i} className={cn("surgit flex h-9 items-center gap-2 border-r-4 bg-black/85 px-2 text-sm font-semibold", e.side === "blue" ? "border-bleu" : e.side === "red" ? "border-rouge" : "border-gris")}>
+            <span className="sr-only">{phraseDe(e, replay.joueurs)}</span>
+            <span aria-hidden className="flex items-center gap-2">
+              {e.type === "kill" ? (
+                <>
+                  {tueur && <PhotoDeChampion joueur={tueur} className="size-7 text-base" />}
+                  {tueur?.prenom ?? "Exécution"}
+                  <SwordsIcon className="size-3.5 text-doux" />
+                  <span className="text-doux">{victime?.prenom}</span>
+                  {victime && <PhotoDeChampion joueur={victime} className="size-7 text-base brightness-60 grayscale" />}
+                </>
+              ) : (
+                <>
+                  <IconeDEvenement evenement={e} className="size-6" />
+                  {nomDeLaPrise(e)}
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Qui vient de tuer qui, ou ce qui vient de tomber, en bas de l'image. */
 function BandeauDeKill({ replay, lecteur }: { replay: Replay; lecteur: Lecteur }) {
   const i = useInstant(lecteur, ({ t, vitesse }) => replay.evenements.findLastIndex((e) => e.t <= t && t - e.t < Math.max(vitesse, 2) * 2000));

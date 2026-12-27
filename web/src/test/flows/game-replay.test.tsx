@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { mockApi, problem } from "@/test/api";
@@ -50,15 +50,13 @@ describe("Onglet Replay : le lecteur", () => {
     expect(screen.getByText(/Trajets estimés/)).toBeVisible();
   }, 15_000);
 
-  it("la frise mène au combat, sans annoncer son issue avant le dernier kill", async () => {
+  it("la table mène au combat, sans annoncer son issue avant le dernier kill", async () => {
     await ouvrirLeLecteur();
-    const combat = await screen.findByRole("button", { name: "Combat et héraut, 7:05" }, { timeout: 8000 });
-    await userEvent.click(combat);
+    await userEvent.click(await screen.findByRole("button", { name: "Combat et héraut, 7:05" }));
     expect(await curseur()).toHaveAttribute("aria-valuetext", "6:55");
-    expect(screen.queryByText(/pour les (bleus|rouges)$/)).not.toBeInTheDocument();
-    expect(combat).not.toHaveTextContent(/\d\/\d/);
+    expect(screen.queryByRole("button", { name: /Combat et héraut, 2 à 1/ })).not.toBeInTheDocument();
     fireEvent.change(await curseur(), { target: { value: "480000" } });
-    expect(combat).toHaveTextContent("2/1");
+    expect(screen.getByRole("button", { name: "Combat et héraut, 2 à 1, 7:05" })).toBeVisible();
   }, 15_000);
 
   it("se conduit au clavier", async () => {
@@ -68,20 +66,41 @@ describe("Onglet Replay : le lecteur", () => {
     barre.focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(Number(barre.value)).toBe(avant + 10_000);
+    await userEvent.keyboard("n");
+    expect(barre).toHaveAttribute("aria-valuetext", "2:35");
+    await userEvent.click(screen.getByRole("button", { name: "Reculer de 10 s" }));
+    expect(barre).toHaveAttribute("aria-valuetext", "2:25");
   }, 15_000);
 
-  it("carte seule : tout s'efface, Échap ramène l'interface, et les choix sont gardés", async () => {
+  it("passe un moment en boucle, jusqu'à ce qu'on aille voir ailleurs", async () => {
     await ouvrirLeLecteur();
-    await curseur();
+    fireEvent.change(await curseur(), { target: { value: "430000" } });
+    await userEvent.click(screen.getByRole("button", { name: "Moment en boucle" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getByRole("button", { name: "Arrêter la boucle : Combat et héraut" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(await curseur(), { target: { value: "453000" } });
+    expect(await curseur()).toHaveAttribute("aria-valuetext", "6:55");
+    fireEvent.change(await curseur(), { target: { value: "60000" } });
+    expect(screen.getByRole("button", { name: "Moment en boucle" })).toHaveAttribute("aria-pressed", "false");
+  }, 15_000);
+
+  it("suit un joueur, puis rend la caméra à l'action", async () => {
+    await ouvrirLeLecteur();
+    await userEvent.click(within(screen.getByRole("list", { name: "Équipe bleue" })).getByRole("button", { name: /Alix/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Ne plus suivre Alix" }));
+    expect(screen.queryByRole("button", { name: "Ne plus suivre Alix" })).not.toBeInTheDocument();
+  }, 15_000);
+
+  it("s'ouvre en plein écran même sans celui du navigateur, et Échap en sort ; les choix d'affichage sont gardés", async () => {
+    await ouvrirLeLecteur();
     await userEvent.click(screen.getByRole("button", { name: "Affichage" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Frise des moments" }));
-    expect(screen.queryByRole("list", { name: "Moments clés" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("menuitem", { name: "Carte seule" }));
-    expect(await screen.findByRole("button", { name: "Quitter la carte seule" })).toBeVisible();
-    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Buissons" }));
+    expect(JSON.parse(localStorage.getItem("shameless-affichage-du-replay")!)).toMatchObject({ buissons: false });
     await userEvent.keyboard("{Escape}");
-    expect(await curseur()).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem("shameless-affichage-du-replay")!)).toMatchObject({ frise: false, carteSeule: false });
+    await userEvent.click(screen.getByRole("button", { name: "Plein écran" }));
+    expect(screen.getByRole("button", { name: "Quitter le plein écran" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Plein écran" })).toBeVisible();
   }, 15_000);
 
   it("s'arrête quand l'onglet du navigateur est caché", async () => {
@@ -131,5 +150,6 @@ describe("Onglet Replay : les cas à part", () => {
       evenements: [],
     });
     expect(await curseur()).toHaveAttribute("max", "90000");
+    expect(screen.getByRole("button", { name: "Moment suivant" })).toBeDisabled();
   }, 15_000);
 });

@@ -20,11 +20,6 @@
 .victime { animation: victime 0.5s 0.15s ease-out backwards; }
 @keyframes victime { from { filter: none; transform: translateX(-10px); } }
 
-/* La barre de temps : le champ natif, invisible sauf son curseur en lame. */
-.barre-replay { appearance: none; background: none; cursor: pointer; width: calc(100% + 8px); height: 28px; }
-.barre-replay::-webkit-slider-thumb { appearance: none; width: 8px; height: 28px; border: 0; background: var(--color-white); transform: skewX(-7deg); box-shadow: 0 0 0 3px var(--color-fond); }
-.barre-replay::-moz-range-thumb { width: 8px; height: 28px; border: 0; border-radius: 0; background: var(--color-white); transform: skewX(-7deg); box-shadow: 0 0 0 3px var(--color-fond); }
-
 /* Les annonces : un bandeau qui glisse, un grand objectif en haut de l'image. */
 .glisse { animation: glisse 0.4s var(--ease-sec) backwards; }
 @keyframes glisse { from { opacity: 0; translate: -60px 0; } }

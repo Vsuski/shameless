@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const DEFAUT = { jour: false, equipes: true, stats: true, frise: true, annonces: true, trainees: true, teleportations: true, noms: false, buissons: true, vignette: true, carteSeule: false };
+const DEFAUT = { jour: false, annonces: true, trainees: true, teleportations: true, noms: false, buissons: true, vignette: true };
 export type Affichage = typeof DEFAUT;
 
 const STORAGE_KEY = "shameless-affichage-du-replay";

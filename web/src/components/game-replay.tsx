@@ -3,7 +3,6 @@ import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert } from "@/components/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reduireLesAnimations } from "@/lib/anime";
-import { roleJoue } from "@/lib/game";
 import { problemStatus } from "@/lib/problem";
 
 // Le lecteur, et la 3D avec lui, ne se télécharge qu'à l'ouverture de l'onglet.
@@ -16,8 +15,7 @@ function EnChargement() {
   return (
     <div role="status" className="flex flex-col gap-4">
       <span className="sr-only">Chargement du replay</span>
-      <Skeleton className="h-[120vw] w-full lg:h-[clamp(440px,100dvh-13.5rem,900px)]" />
-      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-[90vw] w-full lg:h-[max(37.5rem,100dvh-8.5rem)]" />
     </div>
   );
 }
@@ -51,18 +49,14 @@ function Contenu({ game, testId }: { game: Schemas["GameRecapResponse"]; testId?
   const deLaGame = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { ...options, enabled: testId == null });
   const duTest = $api.useQuery("get", "/tests/{id}/replay", { params: { path: { id: testId ?? 0 } } }, { ...options, enabled: testId != null });
   const { data: replay, error, isPending, refetch } = testId == null ? deLaGame : duTest;
-  const [roles, teleporteurs] = useMemo(() => {
+  const teleporteurs = useMemo(() => {
     const participants = [...game.teamA, ...game.teamB];
-    const joueurs = (replay?.joueurs ?? []).map((j) => ({ numero: j.joueur, fiche: participants.find((p) => p.playerId === j.playerId) }));
-    return [
-      Object.fromEntries(joueurs.map(({ numero, fiche }) => [numero, fiche ? roleJoue(fiche) : null])),
-      Object.fromEntries(
-        joueurs.map(({ numero, fiche }) => {
-          const { spell1Id, spell2Id } = fiche?.details ?? {};
-          return [numero, spell1Id == null || spell2Id == null ? null : [spell1Id, spell2Id].includes(TELEPORTATION)];
-        }),
-      ),
-    ];
+    return Object.fromEntries(
+      (replay?.joueurs ?? []).map(({ joueur, playerId }) => {
+        const { spell1Id, spell2Id } = participants.find((p) => p.playerId === playerId)?.details ?? {};
+        return [joueur, spell1Id == null || spell2Id == null ? null : [spell1Id, spell2Id].includes(TELEPORTATION)];
+      }),
+    );
   }, [game, replay]);
 
   if (isPending) return <EnChargement />;
@@ -75,7 +69,7 @@ function Contenu({ game, testId }: { game: Schemas["GameRecapResponse"]; testId?
   if (replay.positions.length === 0 || replay.dureeMs === 0) return <SansReplay>Le Companion n'a reçu aucune position : la game s'est sans doute arrêtée trop tôt.</SansReplay>;
   return (
     <Suspense fallback={<EnChargement />}>
-      <ReplayFaille replay={replay} roles={roles} teleporteurs={teleporteurs} />
+      <ReplayFaille replay={replay} teleporteurs={teleporteurs} />
     </Suspense>
   );
 }

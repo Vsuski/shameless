@@ -28,20 +28,16 @@ export function useRegie(replay: Replay, lecteur: Lecteur) {
   const numero = useInstant(lecteur, ({ t }) => actions.indexOf(a(t).principale!));
   const autre = useInstant(lecteur, ({ t }) => actions.indexOf(a(t).autres[0]!));
   const principale = actions[numero] ?? null;
-  const dernier = useInstant(lecteur, ({ t }) => cles.findLastIndex((m) => m.de - AVANT <= t));
   return {
     a,
+    actions,
     cles,
     principale,
     autre: actions[autre] ?? null,
-    rang: principale?.cle ? cles.indexOf(principale) : dernier,
-    enCours: !!principale?.cle,
     /** Passe à une action qui se déroule en ce moment. */
     suivre: setChoisie,
-    /** Va au début d'un moment clé. */
-    choisir(i: number) {
-      const action = cles[i];
-      if (!action) return;
+    /** Va au début d'une action. */
+    choisir(action: Action) {
       lecteur.aller(action.de - AVANT);
       setChoisie(action);
     },

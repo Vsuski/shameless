@@ -17,7 +17,7 @@ export function CarteEnRelief({ cadrageDeRepli, ...props }: Omit<PropsDeCarte3D,
   const [repli, setRepli] = useState(false);
   if (repli) {
     return (
-      <div className={cn("relative overflow-hidden rounded-lg bg-black", props.className)}>
+      <div className={cn("relative overflow-hidden bg-black", props.className)}>
         <CarteReplay replay={props.replay} lecteur={props.lecteur} repere={props.repere} cadrage={cadrageDeRepli} className="mx-auto h-full max-w-full" />
         {props.children}
         <p className="absolute bottom-2 left-3 text-xs text-doux">Carte à plat : la 3D n'est pas disponible sur cet appareil.</p>
@@ -25,7 +25,7 @@ export function CarteEnRelief({ cadrageDeRepli, ...props }: Omit<PropsDeCarte3D,
     );
   }
   return (
-    <Suspense fallback={<div className={cn("rounded-lg bg-black", props.className)} />}>
+    <Suspense fallback={<div className={cn("bg-black", props.className)} />}>
       <Carte3D {...props} onEchec={() => setRepli(true)} />
     </Suspense>
   );
