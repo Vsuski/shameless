@@ -85,21 +85,29 @@ public class CostMensuelTests
     }
 
     [Theory]
-    [InlineData("IRON", 1, 1)]
-    [InlineData("SILVER", 4, 2)]
-    [InlineData("GOLD", 2, 2)]
-    [InlineData("PLATINUM", 4, 3)]
-    [InlineData("EMERALD", 4, 4)]
-    [InlineData("DIAMOND", 1, 4)]
-    [InlineData("MASTER", null, 5)]
-    [InlineData("CHALLENGER", null, 6)]
-    [InlineData("UNRANKED", null, 1)]
-    [InlineData(null, null, 1)]
-    public void Sans_historique_le_rang_soloq_donne_le_cost_de_depart(string? tier, int? division, int attendu)
+    [InlineData("IRON", 1, 1, "D")]
+    [InlineData("BRONZE", 4, 1.1, "D")]
+    [InlineData("BRONZE", 1, 1.4, "D")]
+    [InlineData("SILVER", 4, 1.5, "C")]
+    [InlineData("gold", 4, 2, "C")]
+    [InlineData("GOLD", null, 2, "C")]
+    [InlineData("GOLD", 1, 2.3, "C")]
+    [InlineData("PLATINUM", 4, 2.5, "B")]
+    [InlineData("EMERALD", 4, 3, "B")]
+    [InlineData("EMERALD", 1, 3.3, "B")]
+    [InlineData("DIAMOND", 4, 3.6, "A")]
+    [InlineData("DIAMOND", 1, 4.2, "A")]
+    [InlineData("MASTER", null, 4.8, "S")]
+    [InlineData("GRANDMASTER", 1, 5.5, "SS")]
+    [InlineData("CHALLENGER", null, 6, "SS")]
+    [InlineData("UNRANKED", null, 1, "D")]
+    [InlineData(null, null, 1, "D")]
+    public void Sans_historique_le_rang_soloq_donne_le_cost_de_depart(string? tier, int? division, decimal attendu, string palier)
     {
         var depart = CostDeDepart.DuRangSoloQ(tier, division);
 
         Assert.Equal(attendu, depart.Cost);
+        Assert.Equal(palier, ReglesDuCost.TierDuCost(depart.Cost));
         Assert.Equal(SourceDuCostDeDepart.RangSoloQ, depart.Source);
     }
 

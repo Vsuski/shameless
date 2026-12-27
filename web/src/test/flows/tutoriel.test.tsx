@@ -46,7 +46,7 @@ describe("Tutoriel", () => {
     renderApp("/tutoriel");
 
     const sujet = await screen.findByRole("region", { name: "Comment est calculé le cost ?" });
-    expect(within(sujet).getByText("Emerald, Diamond").nextElementSibling).toHaveTextContent("4");
+    expect(within(sujet).getByText("Diamond").nextElementSibling).toHaveTextContent("3,6 à 4,2");
     for (const mot of [/jusqu'à 0,7 point/, /jusqu'à 0,3 point/, /5 games terminées/, /arrondi à 3,5/]) {
       expect(sujet).toHaveTextContent(mot);
     }

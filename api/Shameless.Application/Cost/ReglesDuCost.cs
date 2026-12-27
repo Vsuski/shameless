@@ -1,5 +1,3 @@
-using Shameless.Application.Services;
-
 namespace Shameless.Application.Cost;
 
 /// <summary>
@@ -32,7 +30,31 @@ public static class ReglesDuCost
     /// <summary>Le winrate qui ne fait ni monter ni descendre le cost.</summary>
     public const decimal WinrateNeutre = 0.5m;
 
+    private static readonly string[] Tiers = ["D", "C", "B", "A", "S", "SS"];
+
     /// <summary>Le tier (D à SS) d'un cost, arrondi à l'unité comme le front : 2,5 → B.</summary>
     public static string TierDuCost(decimal cost) =>
-        MMRCalculationService.GetTierLabel(Math.Clamp(Math.Round(cost, MidpointRounding.AwayFromZero), CostMinimum, CostMaximum));
+        Tiers[(int)Math.Clamp(Math.Round(cost, MidpointRounding.AwayFromZero), CostMinimum, CostMaximum) - 1];
+
+    /// <summary>
+    /// Le cost de départ d'un Rang SoloQ, division comprise (1 = I ; absente : IV). Platinum et Emerald sont en B,
+    /// Diamond seul en A. Non classé : 1. Affiché aussi dans le tutoriel du site.
+    /// </summary>
+    public static decimal CostDuRang(string? tier, int? division)
+    {
+        var divisionsAuDessusDeIV = 4 - Math.Clamp(division ?? 4, 1, 4);
+        return tier?.ToUpperInvariant() switch
+        {
+            "BRONZE" => 1.1m + 0.1m * divisionsAuDessusDeIV,
+            "SILVER" => 1.5m + 0.1m * divisionsAuDessusDeIV,
+            "GOLD" => 2.0m + 0.1m * divisionsAuDessusDeIV,
+            "PLATINUM" => 2.5m + 0.1m * divisionsAuDessusDeIV,
+            "EMERALD" => 3.0m + 0.1m * divisionsAuDessusDeIV,
+            "DIAMOND" => 3.6m + 0.2m * divisionsAuDessusDeIV,
+            "MASTER" => 4.8m,
+            "GRANDMASTER" => 5.5m,
+            "CHALLENGER" => CostMaximum,
+            _ => CostMinimum
+        };
+    }
 }

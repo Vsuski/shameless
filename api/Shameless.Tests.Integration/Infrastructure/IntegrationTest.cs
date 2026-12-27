@@ -17,7 +17,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    protected async Task<int> CreatePlayerAsync(HttpClient client, string prenom, string tier = "GOLD", string division = "II")
+    protected async Task<int> CreatePlayerAsync(HttpClient client, string prenom, string tier = "GOLD", string division = "IV")
     {
         var riotId = $"{prenom}#EUW";
         Factory.Riot.AddAccount(riotId, tier, division);

@@ -61,14 +61,18 @@ const roles: [string, string][] = [
   ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour LA GROSSE MERDE."],
 ];
 
-/** Le barème de l'API (MMRCalculationService) : le cost de départ selon le rang SoloQ. */
-const COST_DE_DEPART: [string, number][] = [
-  ["Non classé, Iron, Bronze", 1],
-  ["Silver, Gold", 2],
-  ["Platinum", 3],
-  ["Emerald, Diamond", 4],
-  ["Master", 5],
-  ["Grandmaster, Challenger", 6],
+/** Le barème de l'API (ReglesDuCost.CostDuRang) : le cost de départ selon le rang SoloQ. */
+const COST_DE_DEPART: [string, string][] = [
+  ["Non classé, Iron", "1"],
+  ["Bronze", "1,1 à 1,4"],
+  ["Silver", "1,5 à 1,8"],
+  ["Gold", "2 à 2,3"],
+  ["Platinum", "2,5 à 2,8"],
+  ["Emerald", "3 à 3,3"],
+  ["Diamond", "3,6 à 4,2"],
+  ["Master", "4,8"],
+  ["Grandmaster", "5,5"],
+  ["Challenger", "6"],
 ];
 
 /** Les sujets, dans l'ordre d'affichage. */
@@ -95,10 +99,10 @@ export const sujets: Sujet[] = [
         <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ, puis ce sont tes customs qui le font bouger, d'un point au plus par mois.</p>
         <div>
           <h3 className="font-semibold text-foreground">Ton cost de départ</h3>
-          <p className="mt-1">La première fois, il vient de ton rang SoloQ actuel, pas de ton peak :</p>
+          <p className="mt-1">La première fois, il vient de ton rang SoloQ actuel, pas de ton peak. Plus ta division est haute, plus il monte :</p>
           <dl className="mt-2 flex max-w-xs flex-col gap-1">
             {COST_DE_DEPART.map(([rangs, cost]) => (
-              <div key={cost} className="flex justify-between gap-4">
+              <div key={rangs} className="flex justify-between gap-4">
                 <dt>{rangs}</dt>
                 <dd className="font-semibold text-foreground">{cost}</dd>
               </div>

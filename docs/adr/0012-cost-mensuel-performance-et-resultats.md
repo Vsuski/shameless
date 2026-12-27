@@ -32,9 +32,10 @@ perd tout gagne 0,12 ; un Joueur noté 20 qui gagne tout en perd 0,12.
   main, Joueur absent du rapport) compte pour le winrate ; la moyenne des notes porte sur les seules
   Games notées.
 - **Cost de départ** : le cost fixé par un admin pour ce mois s'il y en a un ; sinon le cost final
-  du dernier mois conservé avant ce mois (le mois précédent, ou le dernier mois joué). Sans historique, le cost du Rang SoloQ actuel (pas le Peak) via le barème
-  MMR existant (Iron, Bronze → 1 ; Silver, Gold → 2 ; Platinum → 3 ; Emerald, Diamond → 4 ;
-  Master → 5 ; Grandmaster, Challenger → 6 ; non classé → 1), figé au premier calcul du mois. Un nouveau Joueur reçoit ce cost dès sa création.
+  du dernier mois conservé avant ce mois (le mois précédent, ou le dernier mois joué). Sans historique, le cost du Rang SoloQ actuel (pas le Peak) via un
+  barème qui compte la division, de IV à I (révisé le 2026-12-27 : Emerald et Diamond valaient tous 4) :
+  non classé, Iron → 1 ; Bronze → 1,1 à 1,4 ; Silver → 1,5 à 1,8 ; Gold → 2 à 2,3 ; Platinum → 2,5 à 2,8 ;
+  Emerald → 3 à 3,3 ; Diamond → 3,6 à 4,2 ; Master → 4,8 ; Grandmaster → 5,5 ; Challenger → 6, figé au premier calcul du mois. Un nouveau Joueur reçoit ce cost dès sa création.
 - **Historique** : après chaque Game terminée, le cost du mois est enregistré dans
   `PlayerMonthlyCost` (une ligne par Joueur et par mois : cost, cost de départ, Games terminées,
   victoires, note moyenne). La ligne du mois passé reste : c'est son cost final. Le cost actuel du

@@ -1,5 +1,3 @@
-using Shameless.Application.Services;
-
 namespace Shameless.Application.Cost;
 
 /// <summary>Une Game terminée du mois pour un Joueur : son résultat et sa note de performance (null sans stats).</summary>
@@ -26,11 +24,10 @@ public sealed record CostDeDepart(decimal Cost, SourceDuCostDeDepart Source)
     public static CostDeDepart FixeParAdmin(decimal cost) => new(cost, SourceDuCostDeDepart.FixeParAdmin);
 
     /// <summary>
-    /// Le cost de départ d'un Joueur sans historique, lu sur son Rang SoloQ actuel (pas le Peak) :
-    /// barème MMR du rang, converti en cost (non classé : 1).
+    /// Le cost de départ d'un Joueur sans historique, lu sur son Rang SoloQ actuel (pas le Peak).
     /// </summary>
     public static CostDeDepart DuRangSoloQ(string? tier, int? division) =>
-        new(MMRCalculationService.MMRToCost(MMRCalculationService.GetRankMMR(tier, division)), SourceDuCostDeDepart.RangSoloQ);
+        new(ReglesDuCost.CostDuRang(tier, division), SourceDuCostDeDepart.RangSoloQ);
 }
 
 /// <summary>

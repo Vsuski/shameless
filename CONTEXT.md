@@ -177,13 +177,10 @@ salon général.
 de SoloQ, lue via l'API Riot. Un Administrateur peut relancer son calcul et celui des  
 Rangs, pour un joueur ou pour tous.
 - **Flex** : la file classée en groupe (`RANKED_FLEX_SR`), distincte de la SoloQ. Son  
-rang actuel est lu via l'API Riot et affiché à part ; il n'entre ni dans le cost ni  
-dans le MMR.
+rang actuel est lu via l'API Riot et affiché à part ; il n'entre pas dans le cost.
 - **Peak** : le meilleur rang qu'un joueur déclare avoir atteint (tier, division,  
 saison), sans vérification. Il s'affiche avec sa saison dans les classements. Les saisons  
 proposées vont de S24 à la saison courante.
-- **MMR** : barème interne qui convertit un rang SoloQ en cost de départ. Ce n'est pas  
-un Elo.
 - **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6 au dixième,  
 affichée en tiers D, C, B, A, S, SS. Recalculé après chaque game terminée du mois  
 depuis le cost de départ du mois, la note de performance moyenne et le winrate, la  
@@ -191,7 +188,8 @@ performance pesant plus que le winrate ; il ne bouge qu'à partir de cinq games
 terminées dans le mois, dont au moins une notée : le winrate seul ne le fait pas  
 évoluer (ADR 0012).
 - **Cost de départ** : le cost fixé par un admin pour le mois, sinon le cost final du  
-mois précédent ; sans historique de cost, celui du Rang SoloQ actuel (pas du Peak). Le  
+mois précédent ; sans historique de cost, celui du Rang SoloQ actuel, division  
+comprise (pas du Peak). Le  
 cost n'est jamais remis à zéro.
 - **Cost mensuel** : le cost d'un joueur pour un mois, conservé mois par mois dans  
 `PlayerMonthlyCost` ; un nouveau mois n'efface pas l'historique.

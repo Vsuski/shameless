@@ -207,7 +207,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
     public async Task The_cost_starts_from_the_current_soloq_rank_not_the_peak()
     {
         var client = Factory.CreateSignedInClient(discordId: "2003");
-        var playerId = await CreatePlayerAsync(client, "Chloe"); // GOLD II
+        var playerId = await CreatePlayerAsync(client, "Chloe", "GOLD", "II");
         await ReadJsonAsync(await client.PostAsJsonAsync("/players/link", new { playerId }, Ct));
         await ReadJsonAsync(await client.PostAsJsonAsync("/players/peak",
             new { peakTier = "DIAMOND", peakDivision = 2, peakSeason = "S24", peakLp = 0 }, Ct));
@@ -215,7 +215,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         var cost = await ReadJsonAsync(await client.GetAsync($"/players/{playerId}/cost", Ct));
 
         Assert.Equal("Chloe", cost.GetProperty("name").GetString());
-        Assert.Equal(2m, cost.GetProperty("cost").GetDecimal());
+        Assert.Equal(2.2m, cost.GetProperty("cost").GetDecimal());
         Assert.Equal("C", cost.GetProperty("tier").GetString());
         Assert.Equal("RangSoloQ", cost.GetProperty("sourceDuCostDeDepart").GetString());
         Assert.Equal(0, cost.GetProperty("gamesTerminees").GetInt32());
@@ -251,7 +251,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(2, Factory.Riot.Requetes.Count);
         Assert.Equal("Lee", ajoute.GetProperty("prenom").GetString());
         Assert.Equal("MASTER", ajoute.GetProperty("rankTier").GetString());
-        Assert.Equal(5m, ajoute.GetProperty("currentCost").GetDecimal());
+        Assert.Equal(4.8m, ajoute.GetProperty("currentCost").GetDecimal());
         var url = $"/players/{ajoute.GetProperty("id").GetInt32()}";
         Assert.Equal(JsonValueKind.Null, (await ReadJsonAsync(await client.GetAsync(url, Ct))).GetProperty("mainRole").ValueKind);
 
@@ -261,7 +261,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("MIDDLE", complet.GetProperty("mainRole").GetString());
         Assert.Equal("Ahri", complet.GetProperty("championFavori").GetString());
         Assert.EndsWith("/7.jpg", complet.GetProperty("avatarUrl").GetString());
-        Assert.Equal(5m, complet.GetProperty("currentCost").GetDecimal());
+        Assert.Equal(4.8m, complet.GetProperty("currentCost").GetDecimal());
     }
 
     [Fact]
