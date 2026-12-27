@@ -50,6 +50,10 @@ public interface IPlayerRepository
 
     /// <summary>Les joueurs enregistrés parmi ces PUUID.</summary>
     Task<List<Player>> GetByPuuidsAsync(IReadOnlyCollection<string> puuids);
+
+    /// <summary>Les Joueurs non retirés qui portent l'un de ces RiotId (Nom#TAG), sans tenir compte de la casse.</summary>
+    Task<List<Player>> GetByRiotIdsAsync(IReadOnlyCollection<string> riotIds);
+
     /// <summary>Les Joueurs, sans les retirés.</summary>
     Task<List<Player>> GetAllEntitiesAsync(); 
     Task UpdateAsync(Player player);

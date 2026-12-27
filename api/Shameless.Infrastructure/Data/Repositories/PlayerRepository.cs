@@ -255,6 +255,12 @@ public class PlayerRepository : IPlayerRepository
     public async Task<List<Player>> GetByPuuidsAsync(IReadOnlyCollection<string> puuids) =>
         await _db.Players.Where(p => puuids.Contains(p.PUUID)).ToListAsync();
 
+    public async Task<List<Player>> GetByRiotIdsAsync(IReadOnlyCollection<string> riotIds)
+    {
+        var minuscules = riotIds.Select(r => r.ToLowerInvariant()).ToList();
+        return await _db.Players.Where(p => p.RetireLe == null && minuscules.Contains(p.RiotId.ToLower())).ToListAsync();
+    }
+
     public async Task<List<Player>> GetAllEntitiesAsync() =>
         await _db.Players.Include(p => p.User).Where(p => p.RetireLe == null).ToListAsync();
 

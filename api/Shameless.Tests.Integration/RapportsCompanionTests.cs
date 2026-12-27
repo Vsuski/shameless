@@ -129,14 +129,15 @@ public class RapportsCompanionTests(ApiFactory factory) : IntegrationTest(factor
             new { replacedPlayerId = serie.TeamA[4], replacementPlayerId = remplacant }, Ct));
         await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
 
-        var avecLeRemplace = await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_7000000021", teamASide: "blue", gagnante: "B")));
+        var avecLeRemplace = await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_7000000021", teamASide: "blue", gagnante: "B",
+            equipeA: ["X1", "X2", "A3", "A4", "A5"])));
         var revue = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[1].GetProperty("rapportEnRevue");
         await ReadJsonAsync(await client.PostAsync($"/rapports/{revue.GetProperty("id").GetInt32()}/rejeter", null, Ct));
         var avecLeRemplacant = await EnvoyerRapportAsync(code, Rapport("EUW1_7000000022", teamASide: "blue", gagnante: "B",
             equipeA: ["A1", "A2", "A3", "A4", "C1"]));
 
         Assert.Equal("EnRevue", avecLeRemplace.GetProperty("statut").GetString());
-        Assert.Equal(remplacant, Assert.Single(revue.GetProperty("absents").EnumerateArray()).GetProperty("playerId").GetInt32());
+        Assert.Contains(remplacant, revue.GetProperty("absents").EnumerateArray().Select(a => a.GetProperty("playerId").GetInt32()));
         Assert.Equal(HttpStatusCode.OK, avecLeRemplacant.StatusCode);
         var lue = await SerieAsync(client, serie.SeriesId);
         Assert.Equal(1, lue.GetProperty("teamBWins").GetInt32());
@@ -197,7 +198,7 @@ public class RapportsCompanionTests(ApiFactory factory) : IntegrationTest(factor
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         var joueurEtranger = await EnvoyerRapportAsync(code, Rapport("EUW1_7000000030", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"]));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"]));
 
         Assert.Equal("EnRevue", (await ReadJsonAsync(joueurEtranger)).GetProperty("statut").GetString());
         var game = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0];

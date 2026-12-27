@@ -99,6 +99,21 @@ public class EnvoiTests
         Assert.Single(banc.Api.Requetes, r => r.Methode == "POST");
     }
 
+    [Fact]
+    public async Task Reessayer_renvoie_un_Rapport_refuse()
+    {
+        var banc = new Banc();
+        banc.Api.Repond("POST", "/companion/CODE/rapports", HttpStatusCode.Conflict, """{"title":"en revue"}""");
+        var envoi = banc.Envoi();
+        await envoi.SoumettreAsync(UnRapport(), banc.Cts.Token);
+
+        banc.Api.Repond("POST", "/companion/CODE/rapports", HttpStatusCode.OK, Traite("Accepte"));
+        await envoi.ReessayerAsync(banc.Cts.Token);
+
+        Assert.Equal([IssueEnvoi.Refuse, IssueEnvoi.Accepte], banc.Resultats.Select(r => r.Issue));
+        Assert.Empty(banc.Stockage.LireFile());
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.InternalServerError)]

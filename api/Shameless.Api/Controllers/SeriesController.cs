@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Shameless.Api.Auth;
+using Shameless.Api.Contracts.Matches;
 using Shameless.Api.Extensions;
 using Shameless.Api.Models.Requests.Series;
 using Shameless.Api.Models.Responses.Series;
@@ -51,6 +52,23 @@ public sealed class SeriesController : ControllerBase
         if (!result.IsOk) return this.Refusal(result);
 
         return result.Value!;
+    }
+
+    /// <summary>
+    /// Ajoute une game déjà jouée, sans Draft de champions, avec son Équipe gagnante ("A" | "B"). Refusé (409) si
+    /// une game de la Série est déjà ouverte : son résultat se saisit par PUT /games/{id}/result.
+    /// </summary>
+    [HttpPost("{id:int}/games-jouees")]
+    [ProducesResponseType<SeriesResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<SeriesResponse>> AjouterGameJouee(int id, [FromBody] SetGameResultRequest request)
+    {
+        var result = await _seriesService.AjouterGameJoueeAsync(id, request.Winner);
+        if (!result.IsOk) return this.Refusal(result);
+
+        return (await _seriesService.GetAsync(id))!;
     }
 
     /// <summary>

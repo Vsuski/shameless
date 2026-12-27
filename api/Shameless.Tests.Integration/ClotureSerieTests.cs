@@ -117,7 +117,7 @@ public class ClotureSerieTests(ApiFactory factory) : IntegrationTest(factory)
         await CreatePlayerAsync(client, "X1");
         var gameId = await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
         var code = await CodeCompanionAsync(client, serie.SeriesId);
-        var ecart = Rapport("EUW1_9000000004", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "A3", "A4", "X1"]);
+        var ecart = Rapport("EUW1_9000000004", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "X3", "X2", "X1"]);
         await ReadJsonAsync(await EnvoyerRapportAsync(code, ecart));
         var rapportId = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0]
             .GetProperty("rapportEnRevue").GetProperty("id").GetInt32();

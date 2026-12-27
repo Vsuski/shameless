@@ -76,6 +76,7 @@ public sealed class EnvoiRapports(
     private readonly object _verrou = new();
     private readonly Dictionary<string, int> _essaisRates = [];
     private readonly HashSet<string> _echecAnnonce = [];
+    private RapportEnFile? _dernierRefuse;
     private Task _envoi = Task.CompletedTask;
     private bool _envoiEnCours;
     private TaskCompletionSource _reveil = NouveauReveil();
@@ -100,7 +101,21 @@ public sealed class EnvoiRapports(
         await ReprendreAsync(ct);
     }
 
-    /// <summary>Renvoie la file maintenant (« Réessayer l'envoi », relancement). Finit quand la file est vide.</summary>
+    /// <summary>« Réessayer » : remet en file le dernier Rapport refusé, puis renvoie la file.</summary>
+    public Task ReessayerAsync(CancellationToken ct = default)
+    {
+        lock (_verrou)
+        {
+            if (_dernierRefuse is { } refuse)
+            {
+                stockage.EcrireFile([.. stockage.LireFile().Where(r => r.RiotMatchId != refuse.RiotMatchId), refuse]);
+                _dernierRefuse = null;
+            }
+            return LancerEnvoi(ct);
+        }
+    }
+
+    /// <summary>Renvoie la file maintenant (relancement). Finit quand la file est vide.</summary>
     public Task ReprendreAsync(CancellationToken ct = default)
     {
         lock (_verrou) return LancerEnvoi(ct);
@@ -226,7 +241,7 @@ public sealed class EnvoiRapports(
                 var (issue, message) = traite.Statut switch
                 {
                     "Accepte" => (IssueEnvoi.Accepte, $"Rapport {rapport.RiotMatchId} accepté."),
-                    "EnRevue" => (IssueEnvoi.EnRevue, $"Rapport {rapport.RiotMatchId} reçu, en revue : un administrateur le validera."),
+                    "EnRevue" => (IssueEnvoi.EnRevue, $"Rapport {rapport.RiotMatchId} reçu mais pas validé : un administrateur doit l'accepter dans Administration avant la game suivante."),
                     _ => (IssueEnvoi.Rejete, $"Rapport {rapport.RiotMatchId} rejeté par l'API."),
                 };
                 Conclure(rapport, issue, message);
@@ -253,6 +268,8 @@ public sealed class EnvoiRapports(
     private void Conclure(RapportEnFile rapport, IssueEnvoi issue, string message)
     {
         Retirer(rapport);
+        if (issue == IssueEnvoi.Refuse)
+            lock (_verrou) _dernierRefuse = rapport;
         journal.Ecrire(message);
         Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, issue, message, rapport.CheminFichier));
     }

@@ -20,7 +20,7 @@ public sealed record RapportDeGameRequest(
         ObjetJson(Donnees),
         (Joueurs ?? []).Select(j => new JoueurDuRapport(
             j.Puuid ?? "", j.Side ?? "", j.ChampionId > 0 ? j.ChampionId.ToString(System.Globalization.CultureInfo.InvariantCulture) : "",
-            j.Victoire, ObjetJson(j.Stats))).ToList(),
+            j.Victoire, ObjetJson(j.Stats), string.IsNullOrWhiteSpace(j.RiotId) ? null : j.RiotId.Trim())).ToList(),
         Chronologie?.ToChronologie());
 
     private static string? ObjetJson(JsonElement element) =>
@@ -31,9 +31,10 @@ public sealed record RapportDeGameRequest(
 /// Un joueur détecté : son PUUID, son Side ("blue" | "red"), le champion joué (l'id numérique du
 /// client LoL, ex. 64 pour Lee Sin, que l'API convertit avec son catalogue Data Dragon), sa victoire et
 /// ses stats brutes (objet JSON). Un id absent ou nul est refusé (400) ; un id que le catalogue ne
-/// connaît pas laisse le rapport en attente (503), à renvoyer plus tard.
+/// connaît pas laisse le rapport en attente (503), à renvoyer plus tard. Le RiotId (Nom#TAG) est ce qui relie
+/// le joueur du client à celui du site ; absent des Companions d'avant la v0.1.59.
 /// </summary>
-public sealed record JoueurDuRapportRequest(string Puuid, string Side, int ChampionId, bool Victoire, JsonElement Stats);
+public sealed record JoueurDuRapportRequest(string Puuid, string Side, int ChampionId, bool Victoire, JsonElement Stats, string? RiotId = null);
 
 /// <summary>La chronologie facultative du rapport (ADR 0022) : points datés par joueur et événements d'objectifs.</summary>
 public sealed record ChronologieRequest(List<PointDeChronologieRequest?>? Points, List<EvenementDeChronologieRequest?>? Evenements)

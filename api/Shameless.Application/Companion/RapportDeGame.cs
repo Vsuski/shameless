@@ -100,13 +100,14 @@ public sealed record RapportDeGame(
 
     /// <summary>
     /// Ce qui sépare ce rapport d'une game terminée, pour l'Import d'un Rapport (ADR 0020) : participants
-    /// absents ou inattendus, Sides différents (sans tolérer l'inversion des deux Équipes, l'import ne
-    /// change jamais la composition) et vainqueur différent. Vide, le rapport est conforme à la game.
+    /// absents ou inattendus, Sides différents (deux Équipes qui ont échangé leur Side ne sont pas un
+    /// écart : le Side d'une game saisie à la main est tiré d'avance) et vainqueur différent. Vide, le rapport est conforme à la game.
     /// </summary>
     public IReadOnlyList<string> EcartsPourImport(CustomGame game)
     {
         var ecarts = new List<string>();
         var detectes = Joueurs.ToDictionary(j => j.Puuid);
+        var inverse = InverseLesSidesDe(game);
         var attendus = game.Participants.Select(p => p.Player.PUUID).ToHashSet();
 
         ecarts.AddRange(game.Participants
@@ -116,16 +117,16 @@ public sealed record RapportDeGame(
             .Where(j => !attendus.Contains(j.Puuid))
             .Select(j => $"Le joueur {j.RiotId ?? j.Puuid} est dans le fichier mais n'a pas joué cette game."));
         ecarts.AddRange(game.Participants
-            .Where(p => detectes.TryGetValue(p.Player.PUUID, out var j) && j.Side != p.Side)
+            .Where(p => !inverse && detectes.TryGetValue(p.Player.PUUID, out var j) && j.Side != p.Side)
             .Select(p => $"{p.Player.Prenom} a joué le Side {p.Side} dans la game, mais {detectes[p.Player.PUUID].Side} dans le fichier."));
-        if (game.WinningTeam != null && game.EquipeOn(SideGagnant) != game.WinningTeam)
+        if (game.WinningTeam != null && EquipeGagnanteDans(game) != game.WinningTeam)
             ecarts.Add($"Le vainqueur diffère : l'Équipe {game.WinningTeam} a gagné la game, le fichier donne la victoire au Side {SideGagnant}.");
         return ecarts;
     }
 }
 
 /// <param name="Stats">Les stats brutes du joueur pour la partie, en JSON ; null si absentes (rapport invalide).</param>
-/// <param name="RiotId">Le RiotId (Nom#TAG) d'un joueur inconnu de l'Instance, retrouvé par Shameless à la mise en revue du rapport ; null sinon.</param>
+/// <param name="RiotId">Le RiotId (Nom#TAG) donné par le client LoL, ou, pour un joueur inconnu d'un ancien Companion, retrouvé à la mise en revue ; null sinon.</param>
 public sealed record JoueurDuRapport(string Puuid, string Side, string ChampionId, bool Victoire, string? Stats, string? RiotId = null);
 
 /// <summary>
@@ -140,5 +141,12 @@ public sealed record EcartDeComposition(
     IReadOnlyList<string> Inattendus,
     IReadOnlyList<int> MauvaisSide)
 {
-    public bool EstVide => Absents.Count == 0 && Inattendus.Count == 0 && MauvaisSide.Count == 0;
+    /// <summary>Les participants à retrouver, chacun dans son Équipe, pour que le rapport termine la game sans décision.</summary>
+    public const int PresentsMinimum = 8;
+
+    /// <summary>
+    /// Assez de participants à leur place pour être sûr que c'est la bonne partie et le bon vainqueur : un second
+    /// compte ou un remplaçant non déclaré ne bloque pas la Série.
+    /// </summary>
+    public bool EstTolerable => Equipes.PlayersPerTeam * 2 - Absents.Count - MauvaisSide.Count >= PresentsMinimum;
 }

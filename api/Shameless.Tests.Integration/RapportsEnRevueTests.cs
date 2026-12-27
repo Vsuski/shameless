@@ -20,7 +20,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
 
     /// <summary>
     /// Une Série BO3 avec une game en attente (Équipe A en blue), et un rapport de cette game où X1
-    /// joue à la place de A5 : il est en revue.
+    /// et deux inconnus jouent à la place de A3, A4 et A5 : au-delà de deux écarts, il est en revue.
     /// </summary>
     private async Task<EnRevue> MettreEnRevueAsync(HttpClient client, string gagnante = "A")
     {
@@ -29,7 +29,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var gameId = await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
         var code = await CodeCompanionAsync(client, serie.SeriesId);
         await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000001", teamASide: "blue", gagnante,
-            equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"])));
         var revue = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0].GetProperty("rapportEnRevue");
         return new EnRevue(serie, gameId, code, revue.GetProperty("id").GetInt32(), etranger);
     }
@@ -44,7 +44,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         var reponse = await EnvoyerRapportAsync(code, Rapport("EUW1_8000000002", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"]));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"]));
 
         Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
         var recu = await ReadJsonAsync(reponse);
@@ -60,9 +60,8 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var revue = game.GetProperty("rapportEnRevue");
         Assert.Equal("EUW1_8000000002", revue.GetProperty("riotMatchId").GetString());
         Assert.Equal("A", revue.GetProperty("equipeGagnante").GetString());
-        var absent = Assert.Single(revue.GetProperty("absents").EnumerateArray());
-        Assert.Equal(serie.TeamA[4], absent.GetProperty("playerId").GetInt32());
-        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray());
+        Assert.Equal(serie.TeamA[2..].Order(), revue.GetProperty("absents").EnumerateArray().Select(a => a.GetProperty("playerId").GetInt32()).Order());
+        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray(), i => i.GetProperty("puuid").GetString() == "puuid-X1#EUW");
         Assert.Equal("puuid-X1#EUW", inattendu.GetProperty("puuid").GetString());
         Assert.Equal("X1", inattendu.GetProperty("joueur").GetProperty("prenom").GetString());
         Assert.Equal("blue", inattendu.GetProperty("side").GetString());
@@ -79,10 +78,10 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000003", teamASide: "blue", gagnante: "B",
-            equipeB: ["B1", "B2", "B3", "B4", "Inconnu"])));
+            equipeB: ["B1", "B2", "X3", "X2", "Inconnu"])));
 
         var revue = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0].GetProperty("rapportEnRevue");
-        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray());
+        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray(), i => i.GetProperty("puuid").GetString() == "puuid-Inconnu#EUW");
         Assert.Equal("puuid-Inconnu#EUW", inattendu.GetProperty("puuid").GetString());
         Assert.Equal(JsonValueKind.Null, inattendu.GetProperty("joueur").ValueKind);
         Assert.Equal("B", revue.GetProperty("equipeGagnante").GetString());
@@ -98,13 +97,13 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         var recu = await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000005", teamASide: "blue", gagnante: "B",
-            equipeB: ["B1", "B2", "B3", "B4", "Inconnu"])));
+            equipeB: ["B1", "B2", "X3", "X2", "Inconnu"])));
 
         Assert.Equal("EnRevue", recu.GetProperty("statut").GetString());
         var game = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0];
         Assert.Equal(gameId, game.GetProperty("id").GetInt32());
         Assert.Equal("pending", game.GetProperty("status").GetString());
-        var inattendu = Assert.Single(game.GetProperty("rapportEnRevue").GetProperty("inattendus").EnumerateArray());
+        var inattendu = Assert.Single(game.GetProperty("rapportEnRevue").GetProperty("inattendus").EnumerateArray(), i => i.GetProperty("puuid").GetString() == "puuid-Inconnu#EUW");
         Assert.Equal("Inconnu#EUW", inattendu.GetProperty("riotId").GetString());
         Assert.Equal(JsonValueKind.Null, inattendu.GetProperty("joueur").ValueKind);
     }
@@ -118,29 +117,29 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000006", teamASide: "blue", gagnante: "B",
-            equipeB: ["B1", "B2", "B3", "B4", "Fantome"])));
+            equipeB: ["B1", "B2", "X3", "X2", "Fantome"])));
 
         var revue = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0].GetProperty("rapportEnRevue");
-        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray());
+        var inattendu = Assert.Single(revue.GetProperty("inattendus").EnumerateArray(), i => i.GetProperty("puuid").GetString() == "puuid-Fantome#EUW");
         Assert.Equal("puuid-Fantome#EUW", inattendu.GetProperty("puuid").GetString());
         Assert.Equal(JsonValueKind.Null, inattendu.GetProperty("riotId").ValueKind);
     }
 
     [Fact]
-    public async Task Un_seul_joueur_de_chaque_equipe_sur_l_autre_side_met_le_rapport_en_revue()
+    public async Task Deux_joueurs_de_chaque_equipe_sur_l_autre_side_mettent_le_rapport_en_revue()
     {
         var client = Factory.CreateSignedInClient();
         var serie = await CreateSerieAsync(client, format: 3);
         await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
-        // A5 a été vu côté red et B5 côté blue : ce n'est pas un Side corrigé, les Équipes sont mêlées.
+        // A4 et A5 ont été vus côté red, B4 et B5 côté blue : ce n'est pas un Side corrigé, les Équipes sont mêlées.
         var recu = await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000004", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "B5"], equipeB: ["B1", "B2", "B3", "B4", "A5"])));
+            equipeA: ["A1", "A2", "A3", "B4", "B5"], equipeB: ["B1", "B2", "B3", "A4", "A5"])));
 
         Assert.Equal("EnRevue", recu.GetProperty("statut").GetString());
         var revue = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[0].GetProperty("rapportEnRevue");
-        Assert.Equal(2, revue.GetProperty("mauvaisSide").GetArrayLength());
+        Assert.Equal(4, revue.GetProperty("mauvaisSide").GetArrayLength());
         Assert.Empty(revue.GetProperty("absents").EnumerateArray());
     }
 
@@ -164,10 +163,10 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("B", game.GetProperty("winner").GetString());
         Assert.Equal("EUW1_8000000001", game.GetProperty("riotMatchId").GetString());
         Assert.Equal(JsonValueKind.Null, game.GetProperty("rapportEnRevue").ValueKind);
-        // Les participants détectés gardent leur champion ; A5, absent du rapport, n'en a pas.
+        // Les participants détectés gardent leur champion ; A3, A4 et A5, absents du rapport, n'en ont pas.
         var champions = game.GetProperty("championsJoues").EnumerateArray()
             .ToDictionary(c => c.GetProperty("playerId").GetInt32(), c => c.GetProperty("championId").GetString());
-        Assert.Equal(9, champions.Count);
+        Assert.Equal(7, champions.Count);
         Assert.Equal("Garen", champions[enRevue.Serie.TeamA[0]]);
         Assert.DoesNotContain(enRevue.Serie.TeamA[4], champions.Keys);
     }
@@ -277,7 +276,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
 
         var autre = await EnvoyerRapportAsync(enRevue.Code, Rapport("EUW1_8000000020", teamASide: "blue", gagnante: "A"));
         var memeIdentifiant = await EnvoyerRapportAsync(enRevue.Code, Rapport("EUW1_8000000001", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"]));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"]));
 
         await AssertRefusAsync(autre, HttpStatusCode.Conflict);
         Assert.Equal(HttpStatusCode.OK, memeIdentifiant.StatusCode);
@@ -297,7 +296,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await client.PostAsync($"/rapports/{enRevue.RapportId}/rejeter", null, Ct));
 
         var renvoi = await EnvoyerRapportAsync(enRevue.Code, Rapport("EUW1_8000000001", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"]));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"]));
 
         Assert.Equal(HttpStatusCode.OK, renvoi.StatusCode);
         var recu = await ReadJsonAsync(renvoi);
@@ -321,7 +320,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
 
         var reponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => EnvoyerRapportAsync(code,
-            Rapport("EUW1_8000000040", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "A3", "A4", "X1"], emetteur: i))));
+            Rapport("EUW1_8000000040", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "X3", "X2", "X1"], emetteur: i))));
 
         foreach (var reponse in reponses)
         {
@@ -343,7 +342,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         await PlayAndWinAsync(client, enRevue.Serie.SeriesId, "A");
 
         var renvoi = await EnvoyerRapportAsync(enRevue.Code, Rapport("EUW1_8000000001", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"]));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"]));
 
         Assert.Equal(HttpStatusCode.OK, renvoi.StatusCode);
         var recu = await ReadJsonAsync(renvoi);
@@ -360,7 +359,7 @@ public class RapportsEnRevueTests(ApiFactory factory) : IntegrationTest(factory)
         var code = await CodeCompanionAsync(client, serie.SeriesId);
         await PlayAndWinAsync(client, serie.SeriesId, "A");
         await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
-        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000030", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_8000000030", teamASide: "blue", gagnante: "A", equipeA: ["A1", "A2", "X3", "X2", "X1"])));
         var rapportId = (await SerieAsync(client, serie.SeriesId)).GetProperty("games")[1]
             .GetProperty("rapportEnRevue").GetProperty("id").GetInt32();
 

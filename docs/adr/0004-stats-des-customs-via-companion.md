@@ -38,3 +38,11 @@ Une capture réelle (custom 5v5 sur la Faille, un joueur contre des bots) a pré
   isolé dans un module.
 - Si la clé Production arrive, match-v5 et les tournament codes pourront compléter ou
   remplacer le Companion. Cette décision sera alors revue.
+
+## Révision du 2026-12-28 : les joueurs sont reconnus par leur RiotId
+
+En vraie game à dix, aucun joueur n'était reconnu : Riot chiffre les PUUID de son API avec la clé de l'Instance,
+le client LoL donne les siens. Le Rapport porte donc le RiotId de chaque joueur, et l'API remplace le PUUID du
+client par celui du site. Un Rapport où au moins huit participants sont dans leur Équipe termine la game sans
+décision ; au-delà de deux écarts, il reste en revue. Le Companion complète les anciens Fichiers de Rapport avec
+les RiotId de l'historique du client.

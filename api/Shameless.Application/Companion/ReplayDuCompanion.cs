@@ -130,8 +130,8 @@ public sealed record ReplayDuCompanion(
     };
 
     /// <summary>
-    /// Les participants reliés aux joueurs de la game : par PUUID, ou, si le client n'en donne pas un propre
-    /// au joueur, par le champion quand il est unique dans la game. Jamais par leur ordre. L'Équipe et le Side
+    /// Les participants reliés aux joueurs de la game : par PUUID, ou, si celui du client ne désigne
+    /// personne (Riot chiffre ceux du site avec sa clé), par le champion quand il est unique dans la game. Jamais par leur ordre. L'Équipe et le Side
     /// sont ceux de la game ; un joueur introuvable garde le side du client, inversé si celui des autres l'est.
     /// </summary>
     private List<JoueurDuReplay> JoueursDe(
@@ -178,8 +178,9 @@ public sealed record ReplayDuCompanion(
 
         CustomGameParticipant? ParticipantDe(int numero, string? champion)
         {
-            if (puuids.TryGetValue(numero, out var puuid))
-                return game.Participants.FirstOrDefault(p => p.Player.PUUID == puuid);
+            if (puuids.TryGetValue(numero, out var puuid)
+                && game.Participants.FirstOrDefault(p => p.Player.PUUID == puuid) is { } connu)
+                return connu;
             if (champion == null || detectes.Count(d => d.Champion == champion) != 1) return null;
             var candidats = game.Participants.Where(p => ValeursEffectives.ChampionOrigine(p) == champion).ToList();
             return candidats is [var seul] && !puuids.ContainsValue(seul.Player.PUUID) ? seul : null;

@@ -259,15 +259,17 @@ rapports de sa Série, tant qu'elle est en cours : il ne vaut ni Lien capitaine,
 spectateur, ni commande d'organisateur. Renouvelé, l'ancien est  
 refusé. Porté par la Série (`BestOfSeries.CodeCompanion`).
 - **Rapport** : ce que le Companion envoie avec le Code Companion à la fin d'une game :  
-l'identifiant Riot stable de la partie et, pour les dix joueurs, leur PUUID, Side,  
-champion joué, victoire et stats brutes. La Série vient du code, jamais du rapport. Un  
-rapport **conforme** (joueurs détectés = participants de la game en attente, chacun sur  
-son Side, Remplacements compris) termine cette game comme une saisie manuelle, qui reste  
+l'identifiant Riot stable de la partie et, pour les dix joueurs, leur RiotId, PUUID, Side,  
+champion joué, victoire et stats brutes. La Série vient du code, jamais du rapport. Les  
+joueurs sont reconnus par leur RiotId : Riot chiffre les PUUID de l'Instance avec sa clé,  
+ceux du client LoL n'y correspondent jamais. Un  
+rapport **conforme** (au moins huit des dix participants de la game en attente, chacun dans  
+son Équipe, Remplacements compris) termine cette game comme une saisie manuelle, qui reste  
 le secours ; la game garde alors ses données Riot et le champion joué de chaque joueur.  
 Un rapport qui n'est pas conforme est **en revue** ; un joueur détecté que  
 l'Instance ne connaît pas (PUUID inconnu) y est signalé à l'organisateur avec son RiotId. Sans game en attente, le rapport est  
 refusé (`RapportDeGame`).
-- **Rapport en revue** : un rapport dont les joueurs détectés ne sont pas la composition  
+- **Rapport en revue** : un rapport qui s'écarte de plus de deux joueurs de la composition  
 de la game en attente (participants absents, joueurs inattendus, participants sur l'autre  
 Side). Il n'est ni accepté ni rejeté en silence : la game reste en attente et la page de  
 la Série montre l'écart. L'organisateur connecté (pas le Code Companion) l'**accepte**  

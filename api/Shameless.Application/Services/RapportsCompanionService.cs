@@ -17,8 +17,8 @@ public sealed record ImportDeRapport(CustomGame? Game, IReadOnlyList<string> Eca
 
 /// <summary>
 /// Les rapports de fin de game envoyés par le Companion avec le code de sa Série (ADR 0004). Un rapport
-/// conforme à la composition de la game en attente la termine comme une saisie manuelle, qui reste
-/// disponible en secours. Un rapport qui s'en écarte est en revue : l'organisateur l'accepte ou le
+/// conforme à la composition de la game en attente, à deux joueurs près, la termine comme une saisie manuelle,
+/// qui reste disponible en secours. Un rapport qui s'en écarte plus est en revue : l'organisateur l'accepte ou le
 /// rejette. Un identifiant Riot n'est rattaché qu'à une game, garanti par la base : le même rapport
 /// renvoyé (reprise réseau, plusieurs joueurs équipés) désigne la game déjà rattachée, ou le rapport
 /// déjà en revue ou rejeté, sans rien créer.
@@ -55,8 +55,8 @@ public sealed class RapportsCompanionService
     }
 
     /// <summary>
-    /// Rattache un rapport à la game en attente de la Série du code : si les joueurs détectés sont les
-    /// participants de cette game (Remplacements compris), chacun sur son Side, la game est terminée
+    /// Rattache un rapport à la game en attente de la Série du code : si au moins huit des dix participants
+    /// de cette game (Remplacements compris) sont détectés, chacun dans son Équipe, la game est terminée
     /// avec le vainqueur du rapport et garde ses données Riot et les champions joués. Sinon le rapport
     /// est en revue et la game reste en attente. Un identifiant Riot déjà reçu désigne sa game, sans
     /// rien modifier, avant toute autre vérification. Tant qu'un rapport est en revue, un autre rapport
@@ -90,10 +90,10 @@ public sealed class RapportsCompanionService
 
         var convertis = await ConvertirLesChampionsAsync(rapport);
         if (!convertis.IsOk) return convertis.As<RapportTraite>();
-        rapport = convertis.Value!;
+        rapport = await AvecLesPuuidsDuSiteAsync(convertis.Value!);
 
         var ecart = rapport.EcartAvec(game);
-        if (!ecart.EstVide)
+        if (!ecart.EstTolerable)
         {
             rapport = await AvecRiotIdsDesInconnusAsync(rapport, ecart);
             game.Rapports.Add(RapportCompanion.EnRevue(rapport, Maintenant()));
@@ -136,7 +136,7 @@ public sealed class RapportsCompanionService
 
         var convertis = await ConvertirLesChampionsAsync(rapport);
         if (!convertis.IsOk) return convertis.As<ImportDeRapport>();
-        rapport = convertis.Value!;
+        rapport = await AvecLesPuuidsDuSiteAsync(convertis.Value!);
 
         var ecarts = rapport.EcartsPourImport(game);
         if (ecarts.Count > 0)
@@ -197,7 +197,8 @@ public sealed class RapportsCompanionService
     /// </summary>
     private async Task<RapportDeGame> AvecRiotIdsDesInconnusAsync(RapportDeGame rapport, EcartDeComposition ecart)
     {
-        var inattendus = ecart.Inattendus.ToList();
+        // Le client a déjà donné le RiotId : son PUUID, lui, ne dit rien à Riot.
+        var inattendus = ecart.Inattendus.Where(p => rapport.Joueurs.Single(j => j.Puuid == p).RiotId == null).ToList();
         if (inattendus.Count == 0)
             return rapport;
 
@@ -213,6 +214,37 @@ public sealed class RapportsCompanionService
             Joueurs = rapport.Joueurs
                 .Select(j => riotIds.TryGetValue(j.Puuid, out var riotId) ? j with { RiotId = riotId } : j)
                 .ToList()
+        };
+    }
+
+    /// <summary>
+    /// Le rapport où chaque Joueur de l'Instance porte le PUUID que le site connaît. Riot chiffre les PUUID de son
+    /// API avec la clé de l'Instance : celui du client LoL n'y correspond jamais, seul le RiotId est commun.
+    /// </summary>
+    internal async Task<RapportDeGame> AvecLesPuuidsDuSiteAsync(RapportDeGame rapport)
+    {
+        var riotIds = rapport.Joueurs.Select(j => j.RiotId).OfType<string>().ToList();
+        if (riotIds.Count == 0) return rapport;
+
+        var parRiotId = (await _players.GetByRiotIdsAsync(riotIds))
+            .GroupBy(p => p.RiotId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().PUUID, StringComparer.OrdinalIgnoreCase);
+        var duSite = rapport.Joueurs.ToDictionary(
+            j => j.Puuid, j => j.RiotId is { } riotId ? parRiotId.GetValueOrDefault(riotId, j.Puuid) : j.Puuid);
+        if (duSite.Values.Distinct().Count() != duSite.Count) return rapport; // deux joueurs sous un même RiotId : on ne devine pas
+
+        return rapport with
+        {
+            Joueurs = rapport.Joueurs.Select(j => j with { Puuid = duSite[j.Puuid] }).ToList(),
+            Chronologie = rapport.Chronologie is { Points: { } points } chronologie
+                ? chronologie with
+                {
+                    Points = points.Select(p => p with
+                    {
+                        Joueurs = p.Joueurs?.Select(j => j with { Puuid = duSite[j.Puuid!] }).ToList()
+                    }).ToList()
+                }
+                : rapport.Chronologie
         };
     }
 

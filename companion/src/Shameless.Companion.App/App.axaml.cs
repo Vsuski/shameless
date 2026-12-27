@@ -42,6 +42,8 @@ public sealed class App : Application
             var diagnostic = new DiagnosticViewModel(journal, http, BrancheEnvoi.DossiersDesRapports, OuvreurFichier.Reveler);
             modele = new FenetreViewModel(connexion, stockage, surveillance, envoi, diagnostic, journal, compte, _arret.Token);
             presence.CodeRefuse += ReverifierCode;
+            var anciens = new AnciensRapports(BrancheEnvoi.DossiersDesRapports, client, journal);
+            surveillance.ClientDetecteChange += detecte => { if (detecte) _ = anciens.CompleterAsync(_arret.Token); };
 
             _fenetre = new MainWindow { DataContext = modele };
             bureau.MainWindow = _fenetre;

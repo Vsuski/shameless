@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Confirmer } from "@/components/confirmer";
 import { DraftChampionsOrganisateur } from "@/components/draft-champions-organisateur";
+import { GameDejaJouee } from "@/components/game-deja-jouee";
 import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
@@ -157,9 +158,12 @@ function GamePanel({ series }: { series: Series }) {
           {result.isError && <ErrorAlert error={result.error} />}
         </>
       ) : (
-        <p className="text-zinc-300">
-          La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts, chacun depuis son Lien capitaine. Rien à lancer ici.
-        </p>
+        <>
+          <p className="text-zinc-300">
+            La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts, chacun depuis son Lien capitaine. Rien à lancer ici.
+          </p>
+          <GameDejaJouee series={series} onAjoutee={refresh} />
+        </>
       )}
     </section>
   );

@@ -183,7 +183,7 @@ public class PretDesCapitainesTests(ApiFactory factory) : IntegrationTest(factor
             new { accepte = true }, Ct)).EnsureSuccessStatusCode();
         var code = await CodeCompanionAsync(client, serie.Id);
         await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_9100000001", teamASide: "blue", gagnante: "A",
-            equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+            equipeA: ["A1", "A2", "X3", "X2", "X1"])));
 
         await SeMettrePretAsync(serie.LienA);
         await AssertRefusAsync(await SeMettrePretAsync(serie.LienB), HttpStatusCode.Conflict);

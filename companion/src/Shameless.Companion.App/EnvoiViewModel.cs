@@ -53,7 +53,7 @@ public sealed class EnvoiViewModel : INotifyPropertyChanged
         if (_cheminFichier.Length > 0) _reveler(_cheminFichier);
     }
 
-    public async Task ReessayerAsync() => await _envoi.ReprendreAsync(_arret);
+    public async Task ReessayerAsync() => await _envoi.ReessayerAsync(_arret);
 
     /// <summary>« J'ai compris » : l'échec est lu, la fenêtre redevient normale. Le Fichier de Rapport reste.</summary>
     public void MasquerEchec() => EchecVisible = false;

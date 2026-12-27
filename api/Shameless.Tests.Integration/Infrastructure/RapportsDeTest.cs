@@ -18,6 +18,7 @@ public static class RapportsDeTest
     /// <paramref name="emetteur"/> : ses stats et ses données diffèrent d'un émetteur à l'autre, comme
     /// deux Companions qui n'envoient pas exactement les mêmes données. <paramref name="statsDe"/>
     /// remplace les stats du joueur de rang i (A puis B), <paramref name="donnees"/> celles de la partie.
+    /// <paramref name="puuidsDuClient"/> : comme en vrai, aucun PUUID n'est celui du site, seul le RiotId relie les joueurs.
     /// </summary>
     public static object Rapport(
         string riotMatchId,
@@ -28,7 +29,8 @@ public static class RapportsDeTest
         string[]? champions = null,
         int emetteur = 0,
         Func<int, object>? statsDe = null,
-        object? donnees = null)
+        object? donnees = null,
+        bool puuidsDuClient = false)
     {
         equipeA ??= ["A1", "A2", "A3", "A4", "A5"];
         equipeB ??= ["B1", "B2", "B3", "B4", "B5"];
@@ -38,7 +40,8 @@ public static class RapportsDeTest
             .Concat(equipeB.Select(p => (Prenom: p, Side: teamBSide, Victoire: gagnante == "B")))
             .Select((j, i) => new
             {
-                puuid = $"puuid-{j.Prenom}#EUW",
+                puuid = $"{(puuidsDuClient ? "client" : "puuid")}-{j.Prenom}#EUW",
+                riotId = puuidsDuClient ? $"{j.Prenom}#euw" : null,
                 side = j.Side,
                 championId = IdClient(champions[i]),
                 victoire = j.Victoire,

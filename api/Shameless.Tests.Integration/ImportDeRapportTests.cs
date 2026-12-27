@@ -89,7 +89,8 @@ public class ImportDeRapportTests(ApiFactory factory) : IntegrationTest(factory)
 
         var autreJoueur = await ImporterAsync(admin, gameId,
             Rapport("EUW1_9100000003", "blue", "A", equipeA: ["A1", "A2", "A3", "A4", "X1"]));
-        var sidesInverses = await ImporterAsync(admin, gameId, Rapport("EUW1_9100000004", "red", "A"));
+        var sidesMeles = await ImporterAsync(admin, gameId, Rapport("EUW1_9100000004", "blue", "A",
+            equipeA: ["A1", "A2", "A3", "A4", "B5"], equipeB: ["B1", "B2", "B3", "B4", "A5"]));
         var autreVainqueur = await ImporterAsync(admin, gameId, Rapport("EUW1_9100000005", "blue", "B"));
 
         Assert.Equal(HttpStatusCode.Conflict, autreJoueur.StatusCode);
@@ -99,8 +100,8 @@ public class ImportDeRapportTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Contains(ecarts, e => e!.Contains("A5"));
         Assert.Contains(ecarts, e => e!.Contains("puuid-X1#EUW"));
 
-        Assert.Equal(HttpStatusCode.Conflict, sidesInverses.StatusCode);
-        Assert.Contains("Side", (await sidesInverses.Content.ReadFromJsonAsync<JsonElement>(Ct))
+        Assert.Equal(HttpStatusCode.Conflict, sidesMeles.StatusCode);
+        Assert.Contains("Side", (await sidesMeles.Content.ReadFromJsonAsync<JsonElement>(Ct))
             .GetProperty("ecarts")[0].GetString());
 
         Assert.Equal(HttpStatusCode.Conflict, autreVainqueur.StatusCode);

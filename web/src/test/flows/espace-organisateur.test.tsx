@@ -98,6 +98,17 @@ describe("Espace organisateur", () => {
     expect(screen.queryByLabelText("Side de l'Équipe A")).not.toBeInTheDocument();
   });
 
+  it("ajoute une game déjà jouée, sans draft, avec son vainqueur", async () => {
+    const fetch = mockApi({ ...routes(), "POST /series/5/games-jouees": json(serie()) });
+    renderApp("/series/5/organisateur");
+
+    const groupe = await screen.findByRole("group", { name: "Game 2 déjà jouée" });
+    await userEvent.click(within(groupe).getByRole("button", { name: "Victoire Équipe B" }));
+
+    await waitFor(() => expect(appels(fetch, "POST", "/api/series/5/games-jouees")).toHaveLength(1));
+    expect(await appels(fetch, "POST", "/api/series/5/games-jouees")[0]![0].clone().json()).toEqual({ winner: "B" });
+  });
+
   it("renvoie vers l'Écran de préparation tant qu'aucune game n'existe, sans bouton de lancement", async () => {
     mockApi(routes(serie({ games: [], teamAWins: 0 })));
     renderApp("/series/5/organisateur");

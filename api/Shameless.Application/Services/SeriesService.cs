@@ -232,6 +232,26 @@ public sealed class SeriesService
     }
 
     /// <summary>
+    /// Une game jouée sans passer par la Draft de champions : créée et terminée d'un coup avec son Équipe gagnante.
+    /// Son Rapport s'importe plus tard, ou jamais. Une game déjà ouverte se termine par <see cref="RecordResultAsync"/>.
+    /// </summary>
+    public async Task<CommandResult<CustomGame>> AjouterGameJoueeAsync(int seriesId, string winningTeam)
+    {
+        if (!Equipes.IsValid(winningTeam))
+            return CommandResult<CustomGame>.Invalid("Le vainqueur d'une game est une Équipe : « A » ou « B ».");
+
+        var series = await _series.GetWithGamesAsync(seriesId);
+        if (series == null)
+            return CommandResult<CustomGame>.NotFound("Cette Série n'existe pas.");
+        if (!series.IsEnCours)
+            return CommandResult<CustomGame>.Conflict("Cette Série est terminée : son score ne change plus.");
+        if (series.Games.Any(g => g.Status == GameStatuses.Pending))
+            return CommandResult<CustomGame>.Conflict("Une game de cette Série est déjà ouverte : saisis son résultat.");
+
+        return await TerminerAsync(NouvelleGame(series), series, winningTeam);
+    }
+
+    /// <summary>
     /// Termine une game en attente avec son Équipe gagnante, que le résultat vienne d'une saisie
     /// manuelle ou d'un rapport du Companion : score et issue de la Série recalculés, puis cost des
     /// joueurs. Les vérifications (game en attente, Série en cours) sont faites par l'appelant.

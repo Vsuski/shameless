@@ -4,6 +4,7 @@ import { CheckIcon, EyeIcon, Link2Icon, OctagonXIcon, RadioIcon } from "lucide-r
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Confirmer } from "@/components/confirmer";
+import { GameDejaJouee } from "@/components/game-deja-jouee";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { EtatCapitaine } from "@/components/preparation-de-serie";
 import { BoutonCopier } from "@/components/bouton-copier";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { anime } from "@/lib/anime";
 import { dateHeureLabel } from "@/lib/dates";
 import { lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
+import { pendingGame } from "@/lib/series";
 import { cn } from "@/lib/utils";
 import { useATraiter } from "./use-a-traiter";
 
@@ -203,6 +205,11 @@ function SerieEnCours({ series }: { series: Series }) {
           <div className="sm:[&>div]:justify-end">
             <EtatCapitaine equipe="B" rejointLe={liens.data.capitaineBRejointLe} pretLe={liens.data.capitaineBPretLe} />
           </div>
+        </div>
+      )}
+      {!pendingGame(series) && (
+        <div className="px-4 pt-4">
+          <GameDejaJouee series={series} onAjoutee={relire} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 p-4">

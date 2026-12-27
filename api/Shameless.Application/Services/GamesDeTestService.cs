@@ -121,7 +121,7 @@ public sealed class GamesDeTestService(
         var convertis = await rapports.ConvertirLesChampionsAsync(rapport);
         if (!convertis.IsOk) return convertis.As<GameDeTest>();
 
-        test.Recevoir(convertis.Value!, Maintenant());
+        test.Recevoir(await rapports.AvecLesPuuidsDuSiteAsync(convertis.Value!), Maintenant());
         return await tests.TrySaveChangesAsync()
             ? CommandResult<GameDeTest>.Ok(test)
             : CommandResult<GameDeTest>.Conflict("Cette game de test vient de recevoir un Rapport.");

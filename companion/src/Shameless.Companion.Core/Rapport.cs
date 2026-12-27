@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace Shameless.Companion.Core;
 
-/// <summary>Un joueur du Rapport (JoueurDuRapportRequest). <c>Puuid</c> est null quand le client n'en donne pas : on ne l'invente pas.</summary>
-public sealed record JoueurDuRapport(string? Puuid, string Side, int ChampionId, bool Victoire, JsonElement Stats);
+/// <summary>Un joueur du Rapport (JoueurDuRapportRequest). <c>Puuid</c> est null quand le client n'en donne pas : on ne l'invente pas. <c>RiotId</c> (Nom#TAG) est ce qui relie le joueur au site : Riot chiffre les PUUID du site avec sa clé d'API.</summary>
+public sealed record JoueurDuRapport(string? Puuid, string Side, int ChampionId, bool Victoire, JsonElement Stats, string? RiotId = null);
 
 /// <summary>Le Rapport d'une game (RapportDeGameRequest). Stats brutes de Riot : aucun calcul ni conversion (ADR 0019). <c>Chronologie</c> : facultative, lue dans l'API locale du jeu (ADR 0022).</summary>
 public sealed record RapportDeGame(string RiotMatchId, JsonObject Donnees, IReadOnlyList<JoueurDuRapport> Joueurs, ChronologieDuRapport? Chronologie = null)
@@ -113,12 +113,15 @@ public static class ConstructeurRapport
                     return new ResultatRapport.Ignore("stats absentes");
 
                 var puuid = Texte(joueur, "puuid");
-                joueurs.Add(new JoueurDuRapport(string.IsNullOrEmpty(puuid) ? null : puuid, side, championId, victoire, StatsEnrichies(joueur, stats)));
+                joueurs.Add(new JoueurDuRapport(string.IsNullOrEmpty(puuid) ? null : puuid, side, championId, victoire, StatsEnrichies(joueur, stats), RiotId(joueur)));
             }
         }
 
         return new ResultatRapport.Construit(new RapportDeGame($"{platformId}_{id}", Donnees(eog, historique, platformId), joueurs));
     }
+
+    private static string? RiotId(JsonElement joueur) =>
+        Texte(joueur, "riotIdGameName") is { Length: > 0 } nom && Texte(joueur, "riotIdTagLine") is { Length: > 0 } tag ? $"{nom}#{tag}" : null;
 
     /// <summary>Les stats du client, plus ce que le client met à côté d'elles : rôle joué, objets, sorts (ADR 0021). Rien n'est inventé : une absence reste une absence.</summary>
     private static JsonElement StatsEnrichies(JsonElement joueur, JsonElement stats)

@@ -177,7 +177,7 @@ public class ChronologieDeGameTests(ApiFactory factory) : IntegrationTest(factor
 
         var recu = await ReadJsonAsync(await EnvoyerRapportAsync(code,
             RapportAvec("EUW1_7100000007", Chronologie(points: [new { t = 0, joueurs = new[] { Joueur("A1", 0, 0, 0) } }]),
-                equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+                equipeA: ["A1", "A2", "X3", "X2", "X1"])));
         Assert.Equal("EnRevue", recu.GetProperty("statut").GetString());
         var revue = (await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}", Ct))).GetProperty("games")[0].GetProperty("rapportEnRevue");
 

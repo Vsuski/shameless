@@ -51,6 +51,7 @@ public class RapportTests
 
         Assert.Equal(premier["championId"]!.GetValue<int>(), joueur.ChampionId);
         Assert.Equal(premier["puuid"]!.GetValue<string>(), joueur.Puuid);
+        Assert.Equal($"{premier["riotIdGameName"]}#{premier["riotIdTagLine"]}", joueur.RiotId);
         // 183 stats du client + teamPosition, items, spell1Id, spell2Id (ADR 0021).
         Assert.Equal(187, joueur.Stats.EnumerateObject().Count());
         var sansAjouts = JsonNode.Parse(joueur.Stats.GetRawText())!.AsObject();
@@ -182,7 +183,7 @@ public class RapportTests
 
         Assert.Equal(["riotMatchId", "donnees", "joueurs", "chronologie"], json.Select(p => p.Key));
         var joueur = json["joueurs"]![0]!.AsObject();
-        Assert.Equal(["puuid", "side", "championId", "victoire", "stats"], joueur.Select(p => p.Key));
+        Assert.Equal(["puuid", "side", "championId", "victoire", "stats", "riotId"], joueur.Select(p => p.Key));
     }
 
     private static string Ignore(string eog, string? historique = null) =>

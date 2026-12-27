@@ -25,8 +25,8 @@ internal static class OuvreurFichier
         if (OperatingSystem.IsWindows())
         {
             demarrage.FileName = "explorer.exe";
-            // explorer veut « /select,<chemin> » en un seul argument.
-            demarrage.ArgumentList.Add($"/select,{chemin}");
+            // Les guillemets n'entourent que le chemin : autour de « /select, » aussi, ou sur un fichier absent, explorer ouvre Documents.
+            demarrage.Arguments = File.Exists(chemin) ? $"/select,\"{chemin}\"" : $"\"{Path.GetDirectoryName(chemin)}\"";
         }
         else if (OperatingSystem.IsMacOS())
         {

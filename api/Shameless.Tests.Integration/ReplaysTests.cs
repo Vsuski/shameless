@@ -247,7 +247,7 @@ public class ReplaysTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var (client, serie, gameId, code) = await GameAsync();
         await CreatePlayerAsync(client, "X1");
-        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport(Partie, "red", "A", equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport(Partie, "red", "A", equipeA: ["A1", "A2", "X3", "X2", "X1"])));
         Assert.Equal(HttpStatusCode.NoContent, (await EnvoyerAsync(code, Replay())).StatusCode);
         await AssertRefusAsync(await LireAsync(client, gameId), HttpStatusCode.NotFound);
 
@@ -263,7 +263,7 @@ public class ReplaysTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var (client, serie, gameId, code) = await GameAsync();
         await CreatePlayerAsync(client, "X1");
-        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport(Partie, "red", "A", equipeA: ["A1", "A2", "A3", "A4", "X1"])));
+        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport(Partie, "red", "A", equipeA: ["A1", "A2", "X3", "X2", "X1"])));
         await EnvoyerAsync(code, Replay(puuidDe: p => p == "A5" ? "puuid-X1#EUW" : $"puuid-{p}#EUW"));
 
         var revue = (await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}", Ct))).GetProperty("games")[0].GetProperty("rapportEnRevue");

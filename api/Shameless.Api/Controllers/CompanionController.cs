@@ -95,9 +95,9 @@ public sealed class CompanionController : ControllerBase
             : SerieDuCompanionResponse.From(this.SerieDuCodeCompanion());
 
     /// <summary>
-    /// Sans connexion : le rapport de fin de game du Companion. Si les joueurs détectés sont les
-    /// participants de la game en attente de la Série du code (Remplacements compris), chacun sur son
-    /// Side, la game est terminée avec le vainqueur du rapport, comme une saisie manuelle, et garde ses
+    /// Sans connexion : le rapport de fin de game du Companion. Si au moins huit des dix
+    /// participants de la game en attente de la Série du code (Remplacements compris) sont détectés, chacun
+    /// dans son Équipe, la game est terminée avec le vainqueur du rapport, comme une saisie manuelle, et garde ses
     /// données Riot et les champions joués (statut Accepte). Sinon le rapport est en revue (statut
     /// EnRevue) : la game reste en attente de la décision de l'organisateur. Rapport mal formé : 400 ;
     /// aucune game en attente, ou un autre rapport de la game déjà en revue : 409. Série terminée : un
