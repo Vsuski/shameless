@@ -58,7 +58,7 @@ public sealed class App : Application
             };
             TrayIcon.SetIcons(this, [icone]);
             _fenetre.Show();
-            journal.Ecrire($"Companion démarré, version {typeof(App).Assembly.GetName().Version?.ToString(3)}");
+            journal.Ecrire($"Companion démarré, {InstanceOfficielle.Version}");
             _ = modele.DemarrerAsync();
             _ = modele.ChargerIllustrationsAsync(http);
             _ = surveillance.ExecuterAsync(_arret.Token);

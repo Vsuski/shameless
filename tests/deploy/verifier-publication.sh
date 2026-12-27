@@ -18,6 +18,7 @@ verifier "il se limite aux push sur main et au manuel (jamais une PR)" bash -c "
 verifier "il sérialise les publications sans annuler" bash -c "grep -q 'group: publier-images' $WF && grep -q 'cancel-in-progress: false' $WF"
 # contents: write n'est donné qu'au job qui pose le tag (version) et à celui qui publie la Release de l'exécutable du Companion.
 jobs_en_ecriture=$(awk '/^  [a-z0-9-]+:$/ {job=$1} /contents: write/ {print job}' "$WF" | tr -d ':' | sort | tr '\n' ' ')
+verifier "l'exécutable du Companion reçoit son numéro de version" grep -q -- '-p:PublishProfile=Windows -p:Version="$VERSION"' "$WF"
 verifier "contents: write seulement dans version et publier-companion" test "$jobs_en_ecriture" = "publier-companion version "
 verifier "il publie sur ghcr.io avec GITHUB_TOKEN et packages: write" bash -c "grep -q 'ghcr.io' $WF && grep -q 'secrets.GITHUB_TOKEN' $WF && grep -q 'packages: write' $WF"
 for img in api migrate web wizard; do

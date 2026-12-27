@@ -65,7 +65,10 @@
 
     <Grid RowDefinitions="Auto,*,Auto" Height="400" Margin="16" IsVisible="{Binding DiagnosticOuvert}">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="titre" Text="Diagnostic" FontSize="34" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="titre" Text="Diagnostic" FontSize="34" />
+          <TextBlock Classes="doux" Text="{x:Static app:InstanceOfficielle.Version}" VerticalAlignment="Center" />
+        </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Button Content="Se déconnecter" Click="OnDeconnecter" IsVisible="{Binding PeutSeDeconnecter}" />
           <Button Content="Tester la connexion" Click="OnTester" />

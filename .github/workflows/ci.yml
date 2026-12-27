@@ -415,7 +415,9 @@ jobs:
       - name: Construire l'exécutable Windows
         if: steps.changement.outputs.publier == 'true'
         working-directory: companion
-        run: dotnet publish src/Shameless.Companion.App/Shameless.Companion.App.csproj -p:PublishProfile=Windows -o publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: dotnet publish src/Shameless.Companion.App/Shameless.Companion.App.csproj -p:PublishProfile=Windows -p:Version="$VERSION" -o publish
 
       # Le nom du fichier est fixe (l'URL « latest » du site en dépend). Un renvoi du même tag remplace le fichier.
       - name: Publier la Release
