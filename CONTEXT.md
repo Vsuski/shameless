@@ -285,7 +285,8 @@ récent, « aucun Companion détecté ».
 - **Game de test** : une custom contre des bots, lancée depuis Administration > Tests pour vérifier ce que  
 le Companion récupère. Elle a son propre Code Companion, donné au Companion du Joueur de l'Administrateur à  
 la place de celui de sa Série ; les bots (qui partagent un PUUID) y sont acceptés. Son Rapport se lit sur la  
-même page qu'une game, sans votes, pronostics, clips ni correction. Elle ne compte nulle part : ni  
+même page qu'une game, sans votes, pronostics, clips ni correction. Privée au départ, un Administrateur peut la  
+rendre publique : son lien l'ouvre à tous, sans compte ; la rendre privée tue ce lien. Elle ne compte nulle part : ni  
 classement, ni stats, ni cost, ni bot (`GameDeTest`).
 - **MVP**, **ACE** et **DOFD** (badges) : les trois badges de la page d'une Game. « MVP » est le badge de  
 la plus haute note de l'Équipe gagnante (`MeilleurePerf` dans l'API), « ACE » celui de la plus haute note  

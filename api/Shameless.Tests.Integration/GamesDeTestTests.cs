@@ -92,7 +92,29 @@ public class GamesDeTestTests(ApiFactory factory) : IntegrationTest(factory)
         var resume = Assert.Single(liste.EnumerateArray());
         Assert.Equal("Recue", resume.GetProperty("statut").GetString());
         Assert.Equal("Garen", resume.GetProperty("championId").GetString());
-        Assert.True(resume.GetProperty("victoire").GetBoolean());
+        Assert.False(resume.GetProperty("publique").GetBoolean());
+
+        // Privée au départ ; publique, son lien l'ouvre sans compte ; privée de nouveau, le lien est mort.
+        var visiteur = Factory.CreateAnonymousClient();
+        async Task<string?> LienAsync() => (await ReadJsonAsync(await admin.GetAsync($"/tests/{id}", Ct))).GetProperty("lienPublic").GetString();
+        Assert.Null(await LienAsync());
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/tests/{id}/lien-public", null, Ct)).StatusCode);
+        var lien = await LienAsync();
+        Assert.NotNull(lien);
+        Assert.NotEqual(code, lien);
+        await admin.PutAsync($"/tests/{id}/lien-public", null, Ct);
+        Assert.Equal(lien, await LienAsync());
+        Assert.Equal(-id, (await ReadJsonAsync(await visiteur.GetAsync($"/tests/publiques/{lien}/recap", Ct))).GetProperty("id").GetInt32());
+        Assert.Equal(HttpStatusCode.OK, (await visiteur.GetAsync($"/tests/publiques/{lien}/replay", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await visiteur.GetAsync($"/tests/{id}/recap", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visiteur.GetAsync($"/companion/{lien}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Factory.CreateSignedInClient().DeleteAsync($"/tests/{id}/lien-public", Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/tests/{id}/lien-public", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visiteur.GetAsync($"/tests/publiques/{lien}/recap", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visiteur.GetAsync($"/tests/publiques/{lien}/replay", Ct)).StatusCode);
+        await admin.PutAsync($"/tests/{id}/lien-public", null, Ct);
+        Assert.NotEqual(lien, await LienAsync());
 
         // Rien ne compte : aucune game, aucune Série.
         await using var db = Factory.CreateDbContext();
@@ -110,6 +132,7 @@ public class GamesDeTestTests(ApiFactory factory) : IntegrationTest(factory)
         await using (var db = Factory.CreateDbContext())
             ancien = db.GamesDeTest.Single().CodeCompanion;
 
+        await AssertRefusAsync(await admin.PutAsync($"/tests/{premiere}/lien-public", null, Ct), HttpStatusCode.Conflict, "pas encore de Rapport");
         await admin.PostAsync("/tests", null, Ct);
 
         Assert.Equal("Abandonnee", (await ReadJsonAsync(await admin.GetAsync($"/tests/{premiere}", Ct))).GetProperty("statut").GetString());

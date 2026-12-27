@@ -15,6 +15,9 @@ public sealed class GameDeTestRepository(AppDbContext db) : IGameDeTestRepositor
     public Task<GameDeTest?> GetByCodeAsync(string code) =>
         db.GamesDeTest.Include(t => t.Player).SingleOrDefaultAsync(t => t.CodeCompanion == code);
 
+    public Task<GameDeTest?> GetByLienPublicAsync(string lien) =>
+        db.GamesDeTest.Include(t => t.Player).SingleOrDefaultAsync(t => t.LienPublic == lien);
+
     public Task<string?> GetCodeEnAttenteDuJoueurAsync(int playerId) =>
         db.GamesDeTest.Where(t => t.PlayerId == playerId && t.RecueLe == null && t.AbandonneeLe == null)
             .OrderByDescending(t => t.Id).Select(t => (string?)t.CodeCompanion).FirstOrDefaultAsync();

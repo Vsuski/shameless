@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckIcon, EyeIcon, Link2Icon, type LucideIcon, OctagonXIcon, RadioIcon } from "lucide-react";
+import { CheckIcon, EyeIcon, Link2Icon, OctagonXIcon, RadioIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Confirmer } from "@/components/confirmer";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { EtatCapitaine } from "@/components/preparation-de-serie";
+import { BoutonCopier } from "@/components/bouton-copier";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
 import { Badge } from "@/components/ui/badge";
@@ -235,22 +236,6 @@ function SerieEnCours({ series }: { series: Series }) {
         />
       )}
     </article>
-  );
-}
-
-/** Copie une valeur sans l'afficher : les liens et le code sont des secrets. */
-function BoutonCopier({ nom, valeur, icone: Icone }: { nom: string; valeur: string; icone: LucideIcon }) {
-  const [copie, setCopie] = useState(false);
-  const copier = async () => {
-    await navigator.clipboard.writeText(valeur);
-    setCopie(true);
-    window.setTimeout(() => setCopie(false), 2000);
-  };
-  return (
-    <Button variant="outline" title={`Copier : ${nom}`} onClick={() => void copier()}>
-      {copie ? <CheckIcon className="text-vert" /> : <Icone />}
-      {copie ? "Copié" : nom}
-    </Button>
   );
 }
 

@@ -76,4 +76,42 @@ public sealed class GamesDeTestController(GamesDeTestService tests, IUserReposit
         await tests.GetReplayAsync(id) is { } replay
             ? replay
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game de test n'a pas de replay.");
+
+    /// <summary>Rend la game de test publique : qui a son lien la voit, sans compte. Sans Rapport : 409.</summary>
+    [HttpPut("{id:int}/lien-public")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public Task<IActionResult> RendrePublique(int id) => PublierAsync(id, true);
+
+    /// <summary>Rend la game de test privée : son lien ne vaut plus rien.</summary>
+    [HttpDelete("{id:int}/lien-public")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public Task<IActionResult> RendrePrivee(int id) => PublierAsync(id, false);
+
+    private async Task<IActionResult> PublierAsync(int id, bool publique)
+    {
+        var result = await tests.PublierAsync(id, publique);
+        return result.IsOk ? NoContent() : this.Refusal(result);
+    }
+
+    /// <summary>La page d'une game de test publique, ouverte à tous par son lien, même sur un site privé.</summary>
+    [HttpGet("publiques/{lien}/recap")]
+    [AllowAnonymous]
+    [ProducesResponseType<GameRecapResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<GameRecapResponse>> RecapPublic(string lien) =>
+        await tests.IdDuLienPublicAsync(lien) is { } id ? await Recap(id) : LienInconnu();
+
+    /// <summary>Le replay d'une game de test publique, par son lien.</summary>
+    [HttpGet("publiques/{lien}/replay")]
+    [AllowAnonymous]
+    [ProducesResponseType<ReplayDeGameResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<ReplayDeGameResponse>> ReplayPublic(string lien) =>
+        await tests.IdDuLienPublicAsync(lien) is { } id ? await Replay(id) : LienInconnu();
+
+    private ObjectResult LienInconnu() =>
+        Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ce lien ne mène à aucune game : elle n'est plus publique.");
 }

@@ -22,9 +22,9 @@ type Recap = Schemas["GameRecapResponse"];
 
 /**
  * La page d'une Game, sous son en-tête : onglets de stats et replay, votes, pronostics et clips à côté. Une game de test
- * (testId) a la même page, sans votes, pronostics, clips ni correction : elle ne compte nulle part.
+ * (testId) a la même page, sans votes, pronostics, clips ni correction : elle ne compte nulle part. Ouverte par son lien public, elle lit aussi son replay par ce lien.
  */
-export function RecitDeGame({ game, testId }: { game: Recap; testId?: number }) {
+export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: number; lien?: string }) {
   const saisieAMain = estSaisieAMain(game);
   const [vue, choisirVue] = useVueDeGame();
   // Général (liste) et Cibles sont deux vues du même résumé : on retient la dernière visitée.
@@ -57,7 +57,7 @@ export function RecitDeGame({ game, testId }: { game: Recap; testId?: number }) 
           <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
           <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
           <TabsContent value="replay">
-            <OngletReplay game={game} testId={testId} />
+            <OngletReplay game={game} testId={testId} lien={lien} />
           </TabsContent>
         </Tabs>
         {testId == null && (

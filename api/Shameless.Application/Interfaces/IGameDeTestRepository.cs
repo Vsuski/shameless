@@ -12,6 +12,9 @@ public interface IGameDeTestRepository
 
     Task<GameDeTest?> GetByCodeAsync(string code);
 
+    /// <summary>La game de test publique de ce lien, avec son Joueur.</summary>
+    Task<GameDeTest?> GetByLienPublicAsync(string lien);
+
     /// <summary>Le code de la game de test qui attend son Rapport sur le Companion de ce Joueur, ou null.</summary>
     Task<string?> GetCodeEnAttenteDuJoueurAsync(int playerId);
 

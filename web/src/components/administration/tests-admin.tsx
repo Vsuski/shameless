@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { dateHeureLabel } from "@/lib/dates";
 import { dureeLabel } from "@/lib/game";
 
-const ISSUE = { EnAttente: "En attente", Abandonnee: "Abandonnée" } as Record<string, string>;
+const STATUT = { EnAttente: "En attente", Abandonnee: "Abandonnée" } as Record<string, string>;
 
 /** L'onglet Tests : une custom contre des bots pour vérifier ce que le Companion récupère, et l'historique de ces games. */
 export function TestsAdmin() {
@@ -54,9 +54,7 @@ export function TestsAdmin() {
                   <span className="text-sm text-doux">Lancée par {t.prenom}</span>
                 </span>
                 <span className="chiffre w-16 text-right">{t.dureeSecondes != null ? dureeLabel(t.dureeSecondes) : "–"}</span>
-                <Badge variant={t.statut === "Recue" ? "secondary" : "outline"}>
-                  {t.statut === "Recue" ? (t.victoire ? "Victoire" : "Défaite") : ISSUE[t.statut]}
-                </Badge>
+                <Badge variant={t.publique ? "secondary" : "outline"}>{STATUT[t.statut] ?? (t.publique ? "Publique" : "Privée")}</Badge>
               </button>
             </li>
           ))}

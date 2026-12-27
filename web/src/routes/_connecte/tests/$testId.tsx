@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckIcon, FlaskConicalIcon, LoaderCircleIcon, MonitorIcon, XIcon } from "lucide-react";
+import { CheckIcon, FlaskConicalIcon, GlobeIcon, LinkIcon, LoaderCircleIcon, LockIcon, MonitorIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { $api } from "@/api/client";
+import { BoutonCopier } from "@/components/bouton-copier";
 import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RecitDeGame } from "@/components/recit-de-game";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { lienDePartageUrl } from "@/lib/liens";
 import { exigerSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -52,11 +54,14 @@ function GameDeTest({ id }: { id: number }) {
         <span className="flex items-center gap-2 font-semibold">
           <FlaskConicalIcon aria-hidden className="size-5 text-or" /> Game de test #{id} : ne compte nulle part
         </span>
-        <Button variant="outline" asChild>
-          <Link to="/administration" search={{ onglet: "tests" }}>
-            Retour aux tests
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {recue && <Partage id={id} lien={etat.data.lienPublic} />}
+          <Button variant="outline" asChild>
+            <Link to="/administration" search={{ onglet: "tests" }}>
+              Retour aux tests
+            </Link>
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -78,6 +83,40 @@ function GameDeTest({ id }: { id: number }) {
           <Attente id={id} prenom={etat.data.riotId} vuIlYA={etat.data.companionVuIlYASecondes} />
         )}
       </Page>
+    </>
+  );
+}
+
+/** Privée au départ. Publique, la game a un lien que tout le monde peut ouvrir ; la rendre privée tue ce lien. */
+function Partage({ id, lien }: { id: number; lien: string | null }) {
+  const queryClient = useQueryClient();
+  const apres = {
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["get", "/tests/{id}"] }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/tests"] }),
+      ]),
+  };
+  const publier = $api.useMutation("put", "/tests/{id}/lien-public", apres);
+  const retirer = $api.useMutation("delete", "/tests/{id}/lien-public", apres);
+  const params = { params: { path: { id } } };
+  const enCours = publier.isPending || retirer.isPending;
+  const erreur = publier.error ?? retirer.error;
+  return (
+    <>
+      {lien === null ? (
+        <Button variant="outline" disabled={enCours} title="Crée un lien que tout le monde peut ouvrir, sans compte" onClick={() => publier.mutate(params)}>
+          <GlobeIcon /> Rendre publique
+        </Button>
+      ) : (
+        <>
+          <BoutonCopier nom="Copier le lien public" valeur={lienDePartageUrl(lien)} icone={LinkIcon} />
+          <Button variant="outline" disabled={enCours} title="Le lien ne marchera plus" onClick={() => retirer.mutate(params)}>
+            <LockIcon /> Rendre privée
+          </Button>
+        </>
+      )}
+      {erreur != null && <ErrorAlert error={erreur} />}
     </>
   );
 }

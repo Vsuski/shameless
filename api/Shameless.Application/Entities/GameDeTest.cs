@@ -31,6 +31,12 @@ public class GameDeTest
     /// <summary>Le replay reçu, brut (ADR 0026) ; null sans replay.</summary>
     public string? Replay { get; set; }
 
+    /// <summary>
+    /// Le secret du lien public : qui l'a voit la game et son replay, même sans compte. Null : la game est privée. Ce
+    /// n'est jamais le code Companion, qui permet d'envoyer.
+    /// </summary>
+    public string? LienPublic { get; set; }
+
     public bool EnAttente => RecueLe is null && AbandonneeLe is null;
 
     public RapportDeGame? RapportRecu() => Rapport is null ? null : RapportCompanion.Lire(RiotMatchId!, Rapport);

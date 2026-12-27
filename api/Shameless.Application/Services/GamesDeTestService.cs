@@ -8,13 +8,15 @@ namespace Shameless.Application.Services;
 
 /// <summary>Une game de test dans la liste de l'Administration.</summary>
 /// <param name="ChampionId">Le champion joué par le Joueur de la game (id Data Dragon) ; null sans Rapport.</param>
-/// <param name="Victoire">Le Joueur de la game a gagné ; null sans Rapport.</param>
+/// <param name="Publique">Elle a un lien public.</param>
 public sealed record GameDeTestResume(
-    int Id, DateTime LanceeLe, string Prenom, string Statut, int? DureeSecondes, string? ChampionId, bool? Victoire);
+    int Id, DateTime LanceeLe, string Prenom, string Statut, int? DureeSecondes, string? ChampionId, bool Publique);
 
 /// <summary>Où en est une game de test : le Companion de son Joueur est-il là, et le Rapport est-il arrivé ?</summary>
 /// <param name="CompanionVuIlYASecondes">Le dernier signal du Companion avec le code de la game ; null s'il n'est pas connecté.</param>
-public sealed record EtatDeGameDeTest(int Id, string Statut, string Prenom, string RiotId, int? CompanionVuIlYASecondes);
+/// <param name="LienPublic">Le secret du lien public ; null : la game est privée.</param>
+public sealed record EtatDeGameDeTest(
+    int Id, string Statut, string Prenom, string RiotId, int? CompanionVuIlYASecondes, string? LienPublic);
 
 /// <summary>
 /// Les games de test (Administration) : une custom contre des bots pour vérifier ce que le Companion récupère. Le
@@ -60,7 +62,7 @@ public sealed class GamesDeTestService(
             return CommandResult<EtatDeGameDeTest>.NotFound("Cette game de test n'existe pas.");
         var vu = presence.Connectes().FirstOrDefault(c => c.SeriesId == NumeroCompanion(test));
         return CommandResult<EtatDeGameDeTest>.Ok(new EtatDeGameDeTest(
-            test.Id, Statut(test), test.Player.Prenom, test.Player.RiotId, vu == null ? null : (int)vu.VuIlYA.TotalSeconds));
+            test.Id, Statut(test), test.Player.Prenom, test.Player.RiotId, vu == null ? null : (int)vu.VuIlYA.TotalSeconds, test.LienPublic));
     }
 
     public async Task<CommandResult<bool>> AbandonnerAsync(int id)
@@ -73,6 +75,24 @@ public sealed class GamesDeTestService(
         await tests.TrySaveChangesAsync();
         return CommandResult<bool>.Ok(true);
     }
+
+    /// <summary>
+    /// Rend la game publique, avec un nouveau lien, ou privée : son lien ne vaut alors plus rien. Déjà publique, elle
+    /// garde son lien. Seule une game reçue se publie.
+    /// </summary>
+    public async Task<CommandResult<bool>> PublierAsync(int id, bool publique)
+    {
+        if (await tests.GetAsync(id) is not { } test)
+            return CommandResult<bool>.NotFound("Cette game de test n'existe pas.");
+        if (publique && test.RecueLe == null)
+            return CommandResult<bool>.Conflict("Cette game de test n'a pas encore de Rapport : il n'y a rien à montrer.");
+        test.LienPublic = publique ? test.LienPublic ?? SecretAleatoire.Nouveau() : null;
+        await tests.TrySaveChangesAsync();
+        return CommandResult<bool>.Ok(true);
+    }
+
+    /// <summary>L'id de la game de test de ce lien public ; null si le lien ne vaut rien.</summary>
+    public async Task<int?> IdDuLienPublicAsync(string lien) => (await tests.GetByLienPublicAsync(lien))?.Id;
 
     /// <summary>
     /// La game de test d'un code Companion : en attente de son Rapport, ou l'ayant reçu si <paramref name="recueAdmise"/>
@@ -215,7 +235,7 @@ public sealed class GamesDeTestService(
         var rapport = test.RapportRecu();
         var joueur = rapport?.Joueurs.FirstOrDefault(j => j.Puuid == test.Player.PUUID);
         return new GameDeTestResume(test.Id, test.LanceeLe, test.Player.Prenom, Statut(test),
-            DonneesDuMatch.Lire(rapport?.Donnees)?.DurationSeconds, joueur?.ChampionId, joueur?.Victoire);
+            DonneesDuMatch.Lire(rapport?.Donnees)?.DurationSeconds, joueur?.ChampionId, test.LienPublic != null);
     }
 
     private static string Statut(GameDeTest test) =>

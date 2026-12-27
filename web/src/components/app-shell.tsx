@@ -39,9 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const ici = (to: string, aussi: readonly string[]) => [to, ...aussi].some((p) => chemin === p || chemin.startsWith(`${p}/`));
   const instance = useQuery(instanceQuery);
   const visiteur = session.data === null;
-  // Sur un site privé, un visiteur n'a que l'aide et la page du Companion : pas de navigation.
+  // Sur un site privé, un visiteur n'a que l'aide, la page du Companion et les games partagées : pas de navigation.
   const ferme = visiteur && !instance.data?.sitePublic;
-  if (visiteur && (ici("/connexion", []) || (ferme && !ici("/tutoriel", ["/companion"])))) return <main>{children}</main>;
+  if (visiteur && (ici("/connexion", []) || (ferme && !ici("/tutoriel", ["/companion", "/partage"])))) return <main>{children}</main>;
 
   return (
     <>

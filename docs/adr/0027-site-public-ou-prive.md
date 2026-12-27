@@ -15,6 +15,9 @@ règle d'origine : une session. Une nouvelle route est donc fermée tant que per
 **Restent fermés dans les deux cas** : toutes les commandes (ouvrir une Soirée, ajouter un Joueur, rattacher
 un Clip…), les liens d'accès, le code Companion, la liste des Utilisateurs et l'administration.
 
+**Une game de test publique** fait exception : son lien secret, créé par un Administrateur, ouvre cette game et son
+replay sans compte, même sur un site privé. La rendre privée invalide le lien.
+
 `GET /instance` est ouvert : le site y lit s'il doit demander une connexion.
 
 ## Conséquences

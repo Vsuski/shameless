@@ -13,6 +13,8 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
 {
     private static readonly string[] AnonymousEndpoints =
     [
+        // Une game de test publique : son lien secret est vérifié par la route (404 sinon).
+        "GET tests/publiques/{lien}/recap", "GET tests/publiques/{lien}/replay",
         "GET auth/discord/login",
         "GET auth/discord/callback",
         "GET health",

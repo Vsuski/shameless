@@ -603,6 +603,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("lancee_le");
 
+                    b.Property<string>("LienPublic")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lien_public");
+
                     b.Property<int>("PlayerId")
                         .HasColumnType("integer")
                         .HasColumnName("player_id");
@@ -630,6 +635,10 @@ namespace Shameless.Infrastructure.Migrations
                     b.HasIndex("CodeCompanion")
                         .IsUnique()
                         .HasDatabaseName("ix_games_de_test_code_companion");
+
+                    b.HasIndex("LienPublic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_games_de_test_lien_public");
 
                     b.HasIndex("PlayerId")
                         .HasDatabaseName("ix_games_de_test_player_id");

@@ -15,6 +15,8 @@ public sealed class GameDeTestConfiguration : IEntityTypeConfiguration<GameDeTes
         entity.Property(e => e.Id).UseIdentityByDefaultColumn();
         entity.Property(e => e.CodeCompanion).HasMaxLength(64).IsRequired();
         entity.HasIndex(e => e.CodeCompanion).IsUnique();
+        entity.Property(e => e.LienPublic).HasMaxLength(64);
+        entity.HasIndex(e => e.LienPublic).IsUnique();
         entity.Property(e => e.LanceeLe).HasColumnType("timestamp without time zone");
         entity.Property(e => e.AbandonneeLe).HasColumnType("timestamp without time zone");
         entity.Property(e => e.RecueLe).HasColumnType("timestamp without time zone");

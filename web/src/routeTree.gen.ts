@@ -20,6 +20,7 @@ import { Route as ConnecteClipsRouteImport } from './routes/_connecte/clips'
 import { Route as ConnecteCompteRouteImport } from './routes/_connecte/compte'
 import { Route as ConnecteHallDeLaHonteRouteImport } from './routes/_connecte/hall-de-la-honte'
 import { Route as ConnecteHistoriqueRouteImport } from './routes/_connecte/historique'
+import { Route as PartageLienRouteImport } from './routes/partage.$lien'
 import { Route as ConnecteGamesGameIdRouteImport } from './routes/_connecte/games/$gameId'
 import { Route as ConnecteJoueursIndexRouteImport } from './routes/_connecte/joueurs/index'
 import { Route as ConnecteJoueursPlayerIdRouteImport } from './routes/_connecte/joueurs/$playerId'
@@ -85,6 +86,11 @@ const ConnecteHistoriqueRoute = ConnecteHistoriqueRouteImport.update({
   id: '/historique',
   path: '/historique',
   getParentRoute: () => ConnecteRoute,
+} as any)
+const PartageLienRoute = PartageLienRouteImport.update({
+  id: '/partage/$lien',
+  path: '/partage/$lien',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ConnecteGamesGameIdRoute = ConnecteGamesGameIdRouteImport.update({
   id: '/games/$gameId',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/compte': typeof ConnecteCompteRoute
   '/hall-de-la-honte': typeof ConnecteHallDeLaHonteRoute
   '/historique': typeof ConnecteHistoriqueRoute
+  '/partage/$lien': typeof PartageLienRoute
   '/games/$gameId': typeof ConnecteGamesGameIdRoute
   '/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/compte': typeof ConnecteCompteRoute
   '/hall-de-la-honte': typeof ConnecteHallDeLaHonteRoute
   '/historique': typeof ConnecteHistoriqueRoute
+  '/partage/$lien': typeof PartageLienRoute
   '/games/$gameId': typeof ConnecteGamesGameIdRoute
   '/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/_connecte/compte': typeof ConnecteCompteRoute
   '/_connecte/hall-de-la-honte': typeof ConnecteHallDeLaHonteRoute
   '/_connecte/historique': typeof ConnecteHistoriqueRoute
+  '/partage/$lien': typeof PartageLienRoute
   '/_connecte/games/$gameId': typeof ConnecteGamesGameIdRoute
   '/_connecte/joueurs/$playerId': typeof ConnecteJoueursPlayerIdRoute
   '/_connecte/series/$seriesId': typeof ConnecteSeriesSeriesIdRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/compte'
     | '/hall-de-la-honte'
     | '/historique'
+    | '/partage/$lien'
     | '/games/$gameId'
     | '/joueurs/$playerId'
     | '/series/$seriesId'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/compte'
     | '/hall-de-la-honte'
     | '/historique'
+    | '/partage/$lien'
     | '/games/$gameId'
     | '/joueurs/$playerId'
     | '/series/$seriesId'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/_connecte/compte'
     | '/_connecte/hall-de-la-honte'
     | '/_connecte/historique'
+    | '/partage/$lien'
     | '/_connecte/games/$gameId'
     | '/_connecte/joueurs/$playerId'
     | '/_connecte/series/$seriesId'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   CompanionRoute: typeof CompanionRoute
   ConnexionRoute: typeof ConnexionRoute
   TutorielRoute: typeof TutorielRoute
+  PartageLienRoute: typeof PartageLienRoute
   DraftCapitaineLienRoute: typeof DraftCapitaineLienRoute
   DraftSpectateurLienRoute: typeof DraftSpectateurLienRoute
 }
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/historique'
       preLoaderRoute: typeof ConnecteHistoriqueRouteImport
       parentRoute: typeof ConnecteRoute
+    }
+    '/partage/$lien': {
+      id: '/partage/$lien'
+      path: '/partage/$lien'
+      fullPath: '/partage/$lien'
+      preLoaderRoute: typeof PartageLienRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_connecte/games/$gameId': {
       id: '/_connecte/games/$gameId'
@@ -505,6 +525,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompanionRoute: CompanionRoute,
   ConnexionRoute: ConnexionRoute,
   TutorielRoute: TutorielRoute,
+  PartageLienRoute: PartageLienRoute,
   DraftCapitaineLienRoute: DraftCapitaineLienRoute,
   DraftSpectateurLienRoute: DraftSpectateurLienRoute,
 }
