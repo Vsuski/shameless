@@ -5,7 +5,6 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/sofia-sans-extra-condensed";
-@import "@fontsource/marcellus";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -355,8 +354,19 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 .ecran::after { content: ""; position: absolute; inset: 0; border-radius: 16px; box-shadow: inset 0 0 0 2px #ffffff40; } .ecran > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ecran rect { fill: none; stroke: #fff; stroke-width: 4; } .ecran .appel { transform-box: fill-box; transform-origin: center; animation: appel 1.5s infinite; }
 @keyframes appel { to { transform: scale(1.25, 1.6); opacity: 0; } }
+/* « Ouvre ton lien » : les deux messages possibles. Tailles en cqw, pour garder les proportions. */
+.deux-liens { position: absolute; z-index: 3; right: 4vw; top: 46%; translate: 0 -50%; width: min(48vw, 86vh, 900px); display: grid; gap: 2.4vh; perspective: 1700px; }
+.deux-liens section { width: 80%; transform: rotateY(-14deg) rotateX(2deg); animation: surgit 0.6s backwards; } .deux-liens section:last-child { justify-self: end; animation-delay: 0.15s; }
+.deux-liens h2 { margin-bottom: 10px; font-size: clamp(24px, 2.7vw, 44px); text-shadow: 0 2px 16px #000; }
+.deux-liens .message { container-type: inline-size; overflow: hidden; border-radius: 16px; background: #313338; box-shadow: 0 40px 110px #000c, inset 0 0 0 2px #ffffff40; }
+.deux-liens .message { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 18px; line-height: 1.45; } .deux-liens .message > div { min-width: 0; font-size: clamp(14px, 3.9cqw, 24px); }
+.deux-liens .rond { display: grid; place-items: center; width: clamp(36px, 3.4vw, 56px); height: clamp(36px, 3.4vw, 56px); border-radius: 50%; background: #f2c14e; color: #000; font-weight: 700; }
+.deux-liens p { margin: 0; } .deux-liens small { color: #b5bac1; } .deux-liens .app { padding: 2px 6px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 0.68em; font-weight: 600; }
+.deux-liens .bandeau { display: block; width: 100%; margin-top: 6px; border-radius: 8px; } .deux-liens .cadre { margin-top: 6px; padding: 8px 12px; border-left: 4px solid #2668e2; border-radius: 5px; background: #2b2d31; font-size: 0.88em; }
+.lien-recu { display: inline-block; max-width: 100%; margin: 8px 0 4px; padding: 3px 9px; border: 3px solid #fff; border-radius: 10px; color: #5eb1ff; text-decoration: underline; overflow-wrap: anywhere; } .lien-recu.bouton { background: #4e5058; color: #fff; font-size: 0.9em; text-decoration: none; }
 .pas { position: absolute; z-index: 5; inset: auto 5vw 30px; display: flex; gap: 10px; }
 .pas button { flex: 1; min-height: 44px; padding-top: 12px; border-top: 6px solid #ffffff38; text-align: left; font-size: 25px; color: #ffffffb0; transition: border-color 0.4s, color 0.4s; } .pas .fait { border-color: var(--role); } .pas [aria-current] { color: #fff; }
+@media (max-width: 800px) { .deux-liens { inset: 72px 5vw auto; translate: none; width: auto; gap: 10px; } .deux-liens section { width: 100%; transform: none; } .deux-liens h2 { margin-bottom: 4px; } .deux-liens .message { padding: 12px; } .deux-liens .cadre { display: none; } }
 @media (max-width: 800px) { .pile { width: 88vw; right: 6vw; top: 34%; } .propos { width: auto; right: 5vw; top: auto; bottom: 96px; translate: none; } .propos p { margin: 10px 0 16px; } .pas { bottom: 12px; } .pas span { font-size: 17px; } }
 /* Podium des victoires : trois lames, la première au milieu et plus haute. */
 .podium { list-style: none; display: flex; align-items: flex-end; gap: 6px; height: clamp(320px, 52vh, 540px); padding: 0 32px; }

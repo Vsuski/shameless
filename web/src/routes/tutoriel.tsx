@@ -26,10 +26,10 @@ interface Etape {
   texte: string;
   court: string;
   image: string;
-  /** Une capture du site de 1440 × 900, dans public/aide. */
-  ecran: string;
+  /** Une capture du site de 1440 × 900, dans public/aide. Sans capture, l'étape montre les deux façons de recevoir son lien. */
+  ecran?: string;
   /** Ce qu'il faut regarder ou cliquer sur la capture : x, y, largeur, hauteur. */
-  cible: [number, number, number, number];
+  cible?: [number, number, number, number];
   /** L'étape demande le Companion : un bouton mène à sa page. */
   companion?: true;
 }
@@ -54,7 +54,7 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
     phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft.",
     image: splashUrl("MissFortune", 8),
     etapes: [
-      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé, sinon c'est l'organisateur. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), ecran: "lien", cible: [130, 734, 225, 46] },
+      { titre: "Ouvre ton lien", texte: "L'organisateur te l'envoie. Si ton Discord est lié au site, le bot s'en charge. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6) },
       { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
       { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [784, 676, 69, 69] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
@@ -228,19 +228,23 @@ function Etapes({ role }: { role: Role }) {
         </div>
       </div>
 
-      <div aria-hidden className="pile">
-        {etapes.map((e, i) => (
-          <div key={e.ecran} className="ecran" data-rang={i < n ? "passe" : i - n} onClick={() => setN(i === n && !derniere ? n + 1 : i)}>
-            <img src={`/aide/${e.ecran}.jpg`} alt="" />
-            {i === n && (
-              <svg viewBox="0 0 1440 900">
-                <rect x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
-                <rect className="appel" x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
-              </svg>
-            )}
-          </div>
-        ))}
-      </div>
+      {etape.ecran ? (
+        <div aria-hidden className="pile">
+          {etapes.map((e, i) => e.ecran && (
+            <div key={e.ecran} className="ecran" data-rang={i < n ? "passe" : i - n} onClick={() => setN(i === n && !derniere ? n + 1 : i)}>
+              <img src={`/aide/${e.ecran}.jpg`} alt="" />
+              {i === n && e.cible && (
+                <svg viewBox="0 0 1440 900">
+                  <rect x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
+                  <rect className="appel" x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
+                </svg>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <DeuxLiens />
+      )}
 
       <nav aria-label="Étapes" className="pas">
         {etapes.map((e, i) => (
@@ -249,6 +253,40 @@ function Etapes({ role }: { role: Role }) {
           </button>
         ))}
       </nav>
+    </div>
+  );
+}
+
+/** Le Lien capitaine arrive par l'organisateur ou, Discord lié, par le bot : bandeau, texte et bouton du vrai message d'Uchuu. */
+function DeuxLiens() {
+  return (
+    <div className="deux-liens">
+      <section aria-label="Discord pas lié">
+        <h2 className="titre">Discord pas lié</h2>
+        <div className="message">
+          <span aria-hidden className="rond">L</span>
+          <div>
+            <b>Léa</b> <small>organisatrice</small>
+            <p>T'es capitaine de l'Équipe A, voilà ton lien&nbsp;:</p>
+            <span className="lien-recu">{window.location.host}/draft/capitaine/x7Kp…</span>
+          </div>
+        </div>
+      </section>
+      <section aria-label="Discord lié">
+        <h2 className="titre">Discord lié</h2>
+        <div className="message">
+          <img src="/aide/uchuu.png" alt="" className="rond" />
+          <div>
+            <b>Uchuu</b> <small className="app">APP</small>
+            <img src="/aide/uchuu-capitaine.png" alt="Tu es Capitaine, Équipe A" className="bandeau" />
+            <p className="cadre">
+              La draft démarre quand les deux Capitaines sont prêts.
+              <br />🤫 Ce lien est pour toi seul.
+            </p>
+            <span className="lien-recu bouton">⚔️ Ouvrir ma draft</span>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
