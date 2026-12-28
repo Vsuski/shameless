@@ -80,6 +80,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("format");
 
+                    b.Property<string>("LienPublic")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lien_public");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")
@@ -121,6 +126,10 @@ namespace Shameless.Infrastructure.Migrations
                     b.HasIndex("CodeCompanion")
                         .IsUnique()
                         .HasDatabaseName("ix_best_of_series_code_companion");
+
+                    b.HasIndex("LienPublic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_best_of_series_lien_public");
 
                     b.HasIndex("SoireeId")
                         .HasDatabaseName("ix_best_of_series_soiree_id");
@@ -300,6 +309,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("LienPublic")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lien_public");
+
                     b.Property<DateTime?>("ModifieeParAdminLe")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("modifiee_par_admin_le");
@@ -356,6 +370,10 @@ namespace Shameless.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_custom_games");
+
+                    b.HasIndex("LienPublic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_custom_games_lien_public");
 
                     b.HasIndex("PlayedAt")
                         .HasDatabaseName("ix_custom_games_played_at");
@@ -1038,6 +1056,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("prenom");
 
+                    b.Property<string>("PuuidClient")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("puuid_client");
+
                     b.Property<int?>("RankDivision")
                         .HasColumnType("integer")
                         .HasColumnName("rank_division");
@@ -1061,6 +1084,9 @@ namespace Shameless.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("players_pkey");
+
+                    b.HasIndex("PuuidClient")
+                        .HasDatabaseName("ix_players_puuid_client");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_players_user_id");

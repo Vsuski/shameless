@@ -66,6 +66,12 @@ public interface IBotDiscord
     /// </summary>
     Task<SanteDuBot> GetSanteAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Active ou coupe une fonction du bot : son interrupteur, pas une copie. Lève <see cref="BotIndisponibleException"/>
+    /// s'il ne l'a pas fait.
+    /// </summary>
+    Task ReglerFonctionAsync(string cle, bool active, CancellationToken cancellationToken = default);
+
     /// <summary>Une tentative de livraison du webhook, signée avec un timestamp frais.</summary>
     Task<ResultatLivraison> EnvoyerWebhookAsync(WebhookDuBot webhook, CancellationToken cancellationToken = default);
 }

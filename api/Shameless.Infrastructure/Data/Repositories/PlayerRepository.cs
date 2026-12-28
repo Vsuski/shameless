@@ -253,7 +253,7 @@ public class PlayerRepository : IPlayerRepository
             .ToListAsync();
 
     public async Task<List<Player>> GetByPuuidsAsync(IReadOnlyCollection<string> puuids) =>
-        await _db.Players.Where(p => puuids.Contains(p.PUUID)).ToListAsync();
+        await _db.Players.Where(p => puuids.Contains(p.PUUID) || (p.PuuidClient != null && puuids.Contains(p.PuuidClient))).ToListAsync();
 
     public async Task<List<Player>> GetByRiotIdsAsync(IReadOnlyCollection<string> riotIds)
     {

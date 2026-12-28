@@ -154,7 +154,7 @@ function DetailsDuJoueur({ participant, side, joueurs }: { participant: Particip
     <div role="group" aria-label={`Détails de ${participant.prenom}`} className="@container flex flex-col gap-7">
       <div className="scene relative flex h-44 items-end overflow-hidden rounded-lg bg-black sm:h-56">
         <div key={participant.playerId} aria-hidden className="croise absolute inset-0">
-          <PortraitJoueur large playerId={participant.playerId} prenom={participant.prenom} champion={participant.championId} className="zoom-lent object-[50%_22%]" />
+          <PortraitJoueur large playerId={participant.playerId} prenom={participant.prenom} champion={participant.championId} skin={participant.skin} className="zoom-lent object-[50%_22%]" />
           <span className="absolute inset-0 bg-linear-to-r from-black via-black/50 to-transparent" />
         </div>
         <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-1.5", side === "red" ? "bg-rouge" : "bg-bleu")} />
@@ -231,7 +231,7 @@ export function SelecteurDeJoueur({ game }: { game: Recap }) {
               className="scene group relative h-20 -skew-x-[7deg] overflow-hidden bg-plan2 text-white"
             >
               <span aria-hidden className={cn("absolute inset-y-0 -inset-x-3 skew-x-[7deg] transition duration-300", !actuel && "brightness-60 grayscale-50 group-hover:brightness-90 group-hover:grayscale-0")}>
-                <PortraitJoueur playerId={p.playerId} prenom={p.prenom} champion={p.championId} className="object-[50%_12%]" />
+                <PortraitJoueur playerId={p.playerId} prenom={p.prenom} champion={p.championId} skin={p.skin} className="object-[50%_12%]" />
               </span>
               <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/85 to-transparent to-65%" />
               <span aria-hidden className={cn("absolute inset-x-0 bottom-0 transition-[height]", actuel ? "h-2" : "h-1", side === "red" ? "bg-rouge" : "bg-bleu")} />

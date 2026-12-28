@@ -166,6 +166,8 @@ disparaissent quand la draft est terminée (et avec un Reset). Pas de modératio
 - **Lien capitaine** : lien privé qui permet à un capitaine de jouer la Draft de  
 champions de son Équipe pendant toute la Série, sans se connecter. Le bot l'envoie en DM  
 au Capitaine ; sans bot, ou si le DM échoue, l'organisateur le copie à la main.
+- **Lien public** : ouvre à tous, sans compte, une Game ou une Série terminée qu'un Administrateur a rendue
+  publique. La rendre privée tue ce lien ; sur un site public, la game reste visible.
 - **Lien spectateur** : lien public, en lecture seule, pour regarder les Drafts de  
 champions d'une Série. Disponible dès la création de la Série ; le bot le poste dans le  
 salon général.
@@ -306,7 +308,8 @@ remettre à un Superadministrateur ou à un Administrateur, dont il affiche les 
 terminée, depuis l'Administration, pour y ajouter ses données Riot (stats, champion joué) et  
 recalculer les costs. Il est refusé en entier, avec la liste des écarts, si les participants,  
 leurs Sides ou le vainqueur du fichier diffèrent de la Game ; il ne change jamais le  
-vainqueur ni la composition.
+vainqueur ni la composition. Une Série en cours ou interrompue se complète aussi avec les Fichiers  
+de Rapport des games qui lui manquent.
 - **Chronologie** : la partie dans le temps, partie facultative du Rapport : des points datés  
 (secondes depuis le début) avec, par joueur, kills, morts, assists, CS, niveau, vision, valeur  
 des objets et état mort ou vivant, et des événements d'objectifs datés (dragon, héraut, baron,  
@@ -360,5 +363,7 @@ rangs SoloQ, mais pas les données des parties personnalisées.
 - **Clé Production** : clé qui donne accès à la Tournament API et aux games créées  
 avec un tournament code. Demandée, en attente.
 - **RiotId** : l'identifiant visible d'un compte Riot, `Nom#TAG`. Peut changer.
-- **PUUID** : l'identifiant permanent d'un compte Riot. Sert de clé stable.
+- **PUUID** : l'identifiant permanent d'un compte Riot. Sert de clé stable. Il y en a deux par compte :
+  celui de l'API Riot, chiffré avec la clé de l'Instance, et celui du client LoL, que l'Instance retient
+  (`PuuidClient`) quand un Rapport accepté donne aussi le RiotId.
 

@@ -9,6 +9,7 @@ export interface Lame {
   playerId: number;
   prenom: string;
   champion?: string | null;
+  skin?: number | null;
   /** Sous le nom : le rôle, le champion… */
   sous?: ReactNode;
   /** Au-dessus du nom : MVP, capitaine… */
@@ -49,7 +50,7 @@ export function Affiche({
       {equipes[equipe].map((j) => (
         <li key={j.playerId} className={cn("lame", gagnant && j.playerId === mvp && "grande mvp")}>
           <Link to="/joueurs/$playerId" params={{ playerId: String(j.playerId) }} className="absolute inset-0">
-            <PortraitJoueur playerId={j.playerId} prenom={j.prenom} champion={j.champion} className="image" />
+            <PortraitJoueur playerId={j.playerId} prenom={j.prenom} champion={j.champion} skin={j.skin} className="image" />
             <span className="bas flex flex-col gap-1">
               {j.dessus}
               <span className="nom titre block truncate text-[clamp(26px,2.5vw,46px)]">{j.prenom}</span>

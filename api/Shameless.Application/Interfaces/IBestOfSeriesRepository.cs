@@ -12,6 +12,9 @@ public interface IBestOfSeriesRepository
     /// <summary>La Série avec sa composition courante et ses games (participants et joueurs), games triées par id.</summary>
     Task<BestOfSeries?> GetWithGamesAsync(int id);
 
+    /// <summary>La Série de ce lien public, avec ses games, ou null.</summary>
+    Task<BestOfSeries?> GetByLienPublicAsync(string lien);
+
     /// <summary>Les Séries en cours avec leurs games, de la plus ancienne à la plus récente.</summary>
     Task<List<BestOfSeries>> GetEnCoursWithGamesAsync();
 

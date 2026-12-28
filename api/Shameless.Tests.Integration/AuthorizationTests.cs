@@ -27,7 +27,11 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
         "POST companion/jeton",
         "POST companion/moi",
         "DELETE companion/moi/lien",
-        "POST liaison-bot"
+        "POST liaison-bot",
+        // Une game ou une Série rendue publique : le lien secret suffit, ses propres tests le vérifient.
+        "GET partage/games/{lien}",
+        "GET partage/games/{lien}/replay",
+        "GET partage/series/{lien}"
     ];
 
     public static TheoryData<string> AdminActions() =>

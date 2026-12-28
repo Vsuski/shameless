@@ -22,7 +22,7 @@ type Recap = Schemas["GameRecapResponse"];
 
 /**
  * La page d'une Game, sous son en-tête : onglets de stats et replay, votes, pronostics et clips à côté. Une game de test
- * (testId) a la même page, sans votes, pronostics, clips ni correction : elle ne compte nulle part. Ouverte par son lien public, elle lit aussi son replay par ce lien.
+ * (testId) a la même page, sans votes, pronostics, clips ni correction : elle ne compte nulle part. Ouverte par son lien public, une game n'a que ce qui se lit sans compte, et lit aussi son replay par ce lien.
  */
 export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: number; lien?: string }) {
   const saisieAMain = estSaisieAMain(game);
@@ -36,11 +36,12 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
   };
 
   // Le replay prend toute la largeur, les votes et les clips passent dessous.
-  const enLarge = onglet === "replay" || testId != null;
+  const seule = testId != null || lien != null;
+  const enLarge = onglet === "replay" || seule;
 
   return (
     <>
-      <EnteteDeGame game={game} testId={testId} />
+      <EnteteDeGame game={game} testId={testId} lectureSeule={lien != null} />
       <Page className={cn("grid gap-x-10 gap-y-9 pt-4", !enLarge && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
         <Tabs value={onglet} onValueChange={changerOnglet} className="min-w-0 gap-4">
           <BarreDOngletsGame />
@@ -60,7 +61,7 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
             <OngletReplay game={game} testId={testId} lien={lien} />
           </TabsContent>
         </Tabs>
-        {testId == null && (
+        {!seule && (
           <aside className="flex min-w-0 flex-col gap-9">
             <VotesDeLaGame gameId={game.id} />
             <PronosticsDeLaGame gameId={game.id} />

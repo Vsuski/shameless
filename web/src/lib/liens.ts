@@ -20,6 +20,11 @@ export function lienDePartageUrl(lien: string, origin: string = window.location.
   return `${origin}/partage/${encodeURIComponent(lien)}`;
 }
 
+/** La page publique d'une vraie game, ou de toute une Série. */
+export function lienPublicUrl(quoi: "game" | "serie", lien: string, origin: string = window.location.origin): string {
+  return `${origin}/partage/${quoi}/${encodeURIComponent(lien)}`;
+}
+
 /** Le Companion pour Windows : toujours la dernière version publiée. */
 export const LIEN_DU_COMPANION = "https://github.com/thomas-bsn/shameless/releases/latest/download/Companion.exe";
 

@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { $api, type Schemas } from "@/api/client";
+import { AjouterDesGames } from "@/components/ajouter-des-games";
+import { BoutonsDePartage } from "@/components/boutons-de-partage";
 import { ChampionsJoues } from "@/components/champions-joues";
 import { DraftChampionsTerminee } from "@/components/draft-champions-organisateur";
 import { GameLinkCard } from "@/components/game-link-card";
@@ -60,6 +62,8 @@ function SerieView({ series }: { series: Series }) {
           <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
+          <AjouterDesGames seriesId={series.seriesId} outcome={series.outcome} equipes={{ A: series.teamA, B: series.teamB }} />
+          <BoutonsDePartage type="series" id={series.seriesId} />
           {connecte && (
             <Button asChild variant="outline">
               <Link to="/series/$seriesId/organisateur" params={{ seriesId: String(series.seriesId) }}>

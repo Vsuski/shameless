@@ -64,6 +64,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Id).UseSerialColumn();
 
             entity.Property(e => e.PUUID).HasColumnName("puuid").HasColumnType("character varying");
+            entity.Property(e => e.PuuidClient).HasMaxLength(100);
+            entity.HasIndex(e => e.PuuidClient);
             entity.Property(e => e.Prenom).HasColumnType("text");
             entity.Property(e => e.RiotId).HasColumnType("text");
             entity.Property(e => e.RankTier).HasColumnType("text");
@@ -158,6 +160,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.RiotMatchId).HasMaxLength(100);
             // Une partie Riot n'est rattachée qu'à une game (ADR 0004), même sous rapports simultanés.
             entity.HasIndex(e => e.RiotMatchId).IsUnique();
+            entity.Property(e => e.LienPublic).HasMaxLength(64);
+            entity.HasIndex(e => e.LienPublic).IsUnique();
             entity.Property(e => e.RiotMatchData).HasColumnType("jsonb");
             entity.Property(e => e.Chronologie).HasColumnType("jsonb");
             // Jeton de concurrence : le résultat d'une game ne se saisit qu'une fois, même simultanément.

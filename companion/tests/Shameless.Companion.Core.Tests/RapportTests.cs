@@ -52,10 +52,10 @@ public class RapportTests
         Assert.Equal(premier["championId"]!.GetValue<int>(), joueur.ChampionId);
         Assert.Equal(premier["puuid"]!.GetValue<string>(), joueur.Puuid);
         Assert.Equal($"{premier["riotIdGameName"]}#{premier["riotIdTagLine"]}", joueur.RiotId);
-        // 183 stats du client + teamPosition, items, spell1Id, spell2Id (ADR 0021).
-        Assert.Equal(187, joueur.Stats.EnumerateObject().Count());
+        // 183 stats du client + teamPosition, items, spell1Id, spell2Id, skinSplashPath (ADR 0021).
+        Assert.Equal(188, joueur.Stats.EnumerateObject().Count());
         var sansAjouts = JsonNode.Parse(joueur.Stats.GetRawText())!.AsObject();
-        foreach (var cle in new[] { "teamPosition", "items", "spell1Id", "spell2Id" }) sansAjouts.Remove(cle);
+        foreach (var cle in new[] { "teamPosition", "items", "spell1Id", "spell2Id", "skinSplashPath" }) sansAjouts.Remove(cle);
         Assert.True(JsonNode.DeepEquals(premier["stats"], sansAjouts));
     }
 
@@ -76,6 +76,7 @@ public class RapportTests
             Assert.True(JsonNode.DeepEquals(attendus[i]!["items"], stats["items"]));
             Assert.Equal(attendus[i]!["spell1Id"]!.GetValue<int>(), stats["spell1Id"]!.GetValue<int>());
             Assert.Equal(attendus[i]!["spell2Id"]!.GetValue<int>(), stats["spell2Id"]!.GetValue<int>());
+            Assert.Equal(attendus[i]!["skinSplashPath"]!.GetValue<string>(), stats["skinSplashPath"]!.GetValue<string>());
         }
         // Zed est Mid dans la capture : le rôle vient du client, pas d'une déduction.
         Assert.Equal("MIDDLE", JsonNode.Parse(rapport.Joueurs[2].Stats.GetRawText())!["teamPosition"]!.GetValue<string>());

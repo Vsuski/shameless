@@ -72,6 +72,7 @@ public sealed class FakeBot : HttpMessageHandler
             "/internal/shameless/webhook" => _reponsesWebhook.TryDequeue(out var reponse)
                 ? reponse()
                 : Json("""{"status":"processed"}"""),
+            "/internal/shameless/features/announces" => new HttpResponseMessage(HttpStatusCode.NoContent),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound)
         };
     }

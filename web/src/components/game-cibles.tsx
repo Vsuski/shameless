@@ -158,7 +158,7 @@ function Profil({ place: { joueur, side } }: { place: Place }) {
   return (
     <section aria-label={`Performance de ${joueur.prenom}`} className="scene relative flex min-h-116 flex-col justify-end overflow-hidden rounded-lg bg-black">
       <div key={joueur.playerId} aria-hidden className="croise absolute inset-0">
-        <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} className="zoom-lent h-3/4 object-[50%_20%]" />
+        <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} skin={joueur.skin} className="zoom-lent h-3/4 object-[50%_20%]" />
         <span className="absolute inset-0 bg-linear-to-b from-black/10 via-black/75 via-55% to-black to-75%" />
       </div>
       <div className="relative flex flex-col gap-4 p-5">

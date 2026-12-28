@@ -80,7 +80,7 @@ export function ModifierGameDialog({ gameId, onFermer, onSupprimee }: { gameId: 
               <OngletStats game={game.data} onFermer={fermer} onSale={setSale} />
             </TabsContent>
             <TabsContent value="rapport" className="pt-2">
-              <OngletRapport gameId={gameId} onFermer={onFermer} />
+              <OngletRapport game={game.data} onFermer={onFermer} />
             </TabsContent>
             <TabsContent value="supprimer" className="pt-2">
               <OngletSupprimer

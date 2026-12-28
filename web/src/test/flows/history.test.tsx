@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
-import { mockApi } from "@/test/api";
-import { ORIGINE_VIDE, STATS_VIDES, user } from "@/test/fixtures";
+import { json, mockApi } from "@/test/api";
+import { ORIGINE_VIDE, player, STATS_VIDES, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 const team = (premierId: number, ...prenoms: string[]): Schemas["GameHistoryParticipantDto"][] =>
@@ -100,6 +100,41 @@ describe("Historique", () => {
     expect(noms).toEqual(["Charles", "Fares", "Thomas", "Zoubir", "Qao"]);
     expect(within(lignes[2]!).getByRole("img", { name: "Mid" })).toBeInTheDocument();
     expect(within(lignes[4]!).queryByRole("img", { name: /^(Top|Jungle|Mid|ADC|Support)$/ })).not.toBeInTheDocument();
+  });
+
+  it("montre le champion joué avec son skin, et jamais le champion favori quand il est inconnu", async () => {
+    const [alice, bob, chloe] = team(1, "Alice", "Bob", "Chloé");
+    const teamA = [{ ...alice!, championId: "Zed", skin: 13 }, { ...bob!, championId: "Zed", skin: null }, { ...chloe!, championId: null }];
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [player({ id: 3, prenom: "Chloé", championFavori: "Ahri" })],
+      "GET /games/history/2026/10": { games: [{ ...october.games[0]!, games: [{ ...game(11, "A", "blue"), teamA }] }] },
+    });
+
+    renderApp("/historique?annee=2026&mois=10");
+
+    const equipe = await screen.findByRole("group", { name: "Équipe A · Blue side" });
+    const images = within(equipe).getAllByTestId("joueur-de-game").map((l) => l.querySelector("img.portrait")?.getAttribute("src"));
+    expect(images).toEqual([expect.stringMatching(/Zed_13\.jpg$/), expect.stringMatching(/Zed_0\.jpg$/), undefined]);
+  });
+
+  it("laisse un admin compléter une Série interrompue avec plusieurs rapports, dans l'ordre joué", async () => {
+    const fetch = mockApi({
+      "GET /auth/me": user({ isAdmin: true, role: "Administrateur" }),
+      "GET /games/history/2026/10": october,
+      "POST /series/6/games-importees": json({}),
+    });
+    renderApp("/historique?annee=2026&mois=10");
+    expect(within(await screen.findByRole("article", { name: "Série BO3" })).queryByRole("button", { name: "Ajouter des games" })).not.toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole("article", { name: "Série BO5" })).getByRole("button", { name: "Ajouter des games" }));
+    const fichier = (nom: string, fin: number) => new File([JSON.stringify({ riotMatchId: nom, donnees: { endOfGameTimestamp: fin } })], `${nom}.json`);
+    await userEvent.upload(screen.getByLabelText("Fichiers de rapport"), [fichier("EUW1_3", 3000), fichier("EUW1_2", 2000)]);
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter 2 games" }));
+
+    const bilan = await screen.findByRole("list", { name: "Résultat de l'ajout" });
+    expect(within(bilan).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["EUW1_2.json : ajoutée", "EUW1_3.json : ajoutée"]);
+    expect(fetch.mock.calls.filter(([r]) => r.url.endsWith("/series/6/games-importees"))).toHaveLength(2);
   });
 
   it("ouvre la game d'un clic n'importe où dans son bloc", async () => {

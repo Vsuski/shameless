@@ -61,6 +61,9 @@ public class CustomGameRepository : ICustomGameRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(g => g.Id == id);
 
+    public Task<CustomGame?> GetByLienPublicAsync(string lien) =>
+        _db.CustomGames.AsNoTracking().SingleOrDefaultAsync(g => g.LienPublic == lien);
+
     public Task<CustomGame?> GetByRiotMatchIdAsync(string riotMatchId) =>
         _db.CustomGames
             .AsNoTracking()

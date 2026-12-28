@@ -4,6 +4,11 @@ public class Player
 {
     public int Id { get; set; }
     public string PUUID { get; set; } = null!;  
+    /// <summary>
+    /// Le PUUID du même compte vu par le client LoL, appris d'un rapport accepté qui le nomme ; null avant. Riot chiffre
+    /// <see cref="PUUID"/> avec la clé d'API du site : les deux ne sont jamais égaux.
+    /// </summary>
+    public string? PuuidClient { get; set; }
     public string Prenom { get; set; } = null!;
     public string RiotId { get; set; } = null!;
     public string? RankTier { get; set; }

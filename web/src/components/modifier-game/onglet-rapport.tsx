@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { NommerLesJoueurs } from "@/components/nommer-les-joueurs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { grouperLesEcarts } from "@/lib/ecarts-import";
+import { equipesDe, type Rapport, sansNoms } from "@/lib/noms-du-rapport";
 import { Pied, type Retour } from "./pied";
 import { useRelire } from "./use-relire";
 
@@ -20,19 +22,23 @@ const resume = (noms: string[]) => (noms.length > 3 ? `${noms.slice(0, 3).join("
  * pu envoyer. Il doit correspondre à la game (participants, Sides, vainqueur), sinon il est refusé en
  * entier et les écarts s'affichent, regroupés.
  */
-export function OngletRapport({ gameId, onFermer }: { gameId: number; onFermer: () => void }) {
+export function OngletRapport({ game, onFermer }: { game: Schemas["GameRecapResponse"]; onFermer: () => void }) {
+  const gameId = game.id;
   const relire = useRelire();
+  const [aNommer, setANommer] = useState<Rapport | null>(null);
   const [fichier, setFichier] = useState<File | null>(null);
   const [retour, setRetour] = useState<Retour>(null);
   const [ecarts, setEcarts] = useState<string[] | null>(null);
   const [detail, setDetail] = useState(false);
   const importer = $api.useMutation("post", "/games/{id}/import-rapport", {
-    onError: (erreur) => {
+    onError: (erreur, { body }) => {
       const liste = ecartsDe(erreur);
-      if (liste) setEcarts(liste);
+      if (liste && sansNoms(body)) setANommer(body);
+      else if (liste) setEcarts(liste);
       else setRetour({ type: "erreur", erreur });
     },
     onSuccess: async () => {
+      setANommer(null);
       setRetour({ type: "ok", texte: "Rapport importé." });
       await relire();
     },
@@ -43,6 +49,7 @@ export function OngletRapport({ gameId, onFermer }: { gameId: number; onFermer: 
     setRetour(null);
     setEcarts(null);
     setDetail(false);
+    setANommer(null);
     let rapport: unknown;
     try {
       rapport = JSON.parse(await fichier.text());
@@ -72,6 +79,20 @@ export function OngletRapport({ gameId, onFermer }: { gameId: number; onFermer: 
           Importer le rapport
         </Button>
       </div>
+
+      {aNommer && (
+        <NommerLesJoueurs
+          key={aNommer.riotMatchId}
+          rapport={aNommer}
+          equipes={equipesDe(game)}
+          gagnant={game.winner}
+          enCours={importer.isPending}
+          onNommer={(rapport) => {
+            setANommer(null);
+            importer.mutate({ params: { path: { id: gameId } }, body: rapport });
+          }}
+        />
+      )}
 
       {ecarts && (
         <div className="flex flex-col gap-3 rounded-lg p-4 ring-2 ring-rouge ring-inset">

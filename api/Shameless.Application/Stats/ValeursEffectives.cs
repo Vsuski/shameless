@@ -120,6 +120,17 @@ public static class ValeursEffectives
         participant.Corrections.FirstOrDefault(c => c.Champ == ChampCorrigeable.Champion)?.Valeur
         ?? participant.ChampionId;
 
+    /// <summary>
+    /// Le numéro du skin joué (0 pour la tenue de base), lu à la fin du chemin d'illustration du client
+    /// (« zed_splash_centered_13.jpg ») ; null s'il est inconnu ou si le champion a été corrigé.
+    /// </summary>
+    public static int? Skin(CustomGameParticipant participant) =>
+        Champion(participant) == participant.ChampionId
+        && ChampsLcu.De(participant.RiotParticipantData, "stats", "timeline")?.Texte("skinSplashPath") is { } chemin
+        && int.TryParse(Path.GetFileNameWithoutExtension(chemin).Split('_')[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var skin)
+            ? skin
+            : null;
+
     /// <summary>La note de performance imposée par un admin, null si elle est calculée.</summary>
     public static int? NoteCorrigee(CustomGameParticipant participant) =>
         participant.Corrections.FirstOrDefault(c => c.Champ == ChampCorrigeable.Note) is { } c ? Entier(c) : null;

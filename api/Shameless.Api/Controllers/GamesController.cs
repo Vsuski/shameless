@@ -96,7 +96,26 @@ public sealed class GamesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<GameRecapResponse>> ImporterUnRapport(int id, [FromBody] RapportDeGameRequest request)
     {
-        var result = await _rapports.ImporterAsync(id, request.ToRapport());
+        return await ReponseDImportAsync(await _rapports.ImporterAsync(id, request.ToRapport()));
+    }
+
+    /// <summary>
+    /// Ajoute à une Série incomplète, en cours ou interrompue, une game retrouvée par son Fichier de Rapport
+    /// (Administrateur, ADR 0020). Refusé (409) si la Série est complète, si la partie est déjà sur le site ou, avec la
+    /// liste des écarts, si trop de joueurs ne sont pas ceux de la Série.
+    /// </summary>
+    [HttpPost("/series/{id:int}/games-importees")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType<GameRecapResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ImportDeRapportRefuseResponse>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<GameRecapResponse>> AjouterDepuisUnRapport(int id, [FromBody] RapportDeGameRequest request) =>
+        await ReponseDImportAsync(await _rapports.AjouterALaSerieAsync(id, request.ToRapport()));
+
+    private async Task<ActionResult<GameRecapResponse>> ReponseDImportAsync(CommandResult<ImportDeRapport> result)
+    {
         if (!result.IsOk) return this.Refusal(result);
         if (!result.Value!.EstAccepte)
             return new ObjectResult(new ImportDeRapportRefuseResponse(
@@ -106,7 +125,7 @@ public sealed class GamesController : ControllerBase
                 StatusCode = StatusCodes.Status409Conflict,
                 ContentTypes = { "application/problem+json" }
             };
-        return (await _gameService.GetRecapAsync(id))!;
+        return (await _gameService.GetRecapAsync(result.Value.Game!.Id))!;
     }
 
     /// <summary>

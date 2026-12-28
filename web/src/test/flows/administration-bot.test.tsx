@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
@@ -98,6 +98,36 @@ describe("Administration : onglet Bot", () => {
     expect(await screen.findByText("Uchuu ne répond pas.")).toBeInTheDocument();
     expect(within(await ligne("Adresse")).getByText("Problème")).toBeInTheDocument();
     expect(screen.queryByText("Signature")).not.toBeInTheDocument();
+  });
+
+  it("coupe les annonces dans Uchuu, et dit pourquoi si le bot refuse", async () => {
+    let active = true;
+    const fonctions = () => [{ cle: "announces", nom: "Annonces et récaps", active, salon: "annonces", ok: true, probleme: null }];
+    const envois: unknown[] = [];
+    mockApi({
+      ...base,
+      "GET /administration/bot": lie,
+      "GET /administration/bot/sante": () => json(sante(detail({ fonctions: fonctions() }))),
+      "PUT /administration/bot/fonctions/announces": async (r: Request) => {
+        const corps = (await r.json()) as { active: boolean };
+        envois.push(corps);
+        if (corps.active) return json({ status: 503, detail: "Uchuu ne répond pas." }, 503);
+        active = corps.active;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp("/administration?onglet=bot");
+
+    const interrupteur = await screen.findByRole("switch", { name: "Annonces et récaps" });
+    await userEvent.click(interrupteur);
+    expect(await screen.findByText("Désactivée")).toBeInTheDocument();
+    await waitFor(() => expect(interrupteur).toBeEnabled());
+    expect(interrupteur).not.toBeChecked();
+
+    await userEvent.click(interrupteur);
+    expect(await screen.findByText("Uchuu ne répond pas.")).toBeInTheDocument();
+    await waitFor(() => expect(interrupteur).not.toBeChecked());
+    expect(envois).toEqual([{ active: false }, { active: true }]);
   });
 
   it("ne délie qu'après confirmation", async () => {

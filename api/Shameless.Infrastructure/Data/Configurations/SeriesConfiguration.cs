@@ -18,6 +18,8 @@ public sealed class SeriesConfiguration : IEntityTypeConfiguration<BestOfSeries>
         entity.Property(e => e.Version).IsConcurrencyToken();
         entity.Property(e => e.CodeCompanion).HasColumnType("text").IsRequired();
         entity.HasIndex(e => e.CodeCompanion).IsUnique();
+        entity.Property(e => e.LienPublic).HasMaxLength(64);
+        entity.HasIndex(e => e.LienPublic).IsUnique();
         entity.Ignore(e => e.IsEnCours);
         entity.Ignore(e => e.WinsNeeded);
     }

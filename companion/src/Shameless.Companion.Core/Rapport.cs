@@ -123,7 +123,7 @@ public static class ConstructeurRapport
     private static string? RiotId(JsonElement joueur) =>
         Texte(joueur, "riotIdGameName") is { Length: > 0 } nom && Texte(joueur, "riotIdTagLine") is { Length: > 0 } tag ? $"{nom}#{tag}" : null;
 
-    /// <summary>Les stats du client, plus ce que le client met à côté d'elles : rôle joué, objets, sorts (ADR 0021). Rien n'est inventé : une absence reste une absence.</summary>
+    /// <summary>Les stats du client, plus ce que le client met à côté d'elles : rôle joué, objets, sorts, illustration du skin (ADR 0021). Rien n'est inventé : une absence reste une absence.</summary>
     private static JsonElement StatsEnrichies(JsonElement joueur, JsonElement stats)
     {
         var enrichies = JsonNode.Parse(stats.GetRawText())!.AsObject();
@@ -134,6 +134,7 @@ public static class ConstructeurRapport
         CopierSous(joueur, enrichies, "items", "items");
         CopierSous(joueur, enrichies, "spell1Id", "spell1Id");
         CopierSous(joueur, enrichies, "spell2Id", "spell2Id");
+        CopierSous(joueur, enrichies, "skinSplashPath", "skinSplashPath");
         return JsonSerializer.SerializeToElement(enrichies);
     }
 

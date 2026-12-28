@@ -8,7 +8,7 @@ const kill = (seconde: number, tueur: number, victime: number, x: number, y: num
 
 /** Une game inventée : le joueur 1 est celui qu'on observe, le 2 est son allié. */
 function sauts(releves: Releve[], { champion = "Garen", teleportation = false, niveau = 11, allie = [], evenements = [], rates = true }: { champion?: string; teleportation?: boolean | null; niveau?: number | null; allie?: Releve[]; evenements?: EvenementDeReplay[]; rates?: boolean } = {}) {
-  const joueur = (numero: number, championId: string): JoueurDeReplay => ({ joueur: numero, playerId: null, prenom: "Alix", championId, equipe: "A", side: "blue" });
+  const joueur = (numero: number, championId: string): JoueurDeReplay => ({ joueur: numero, playerId: null, prenom: "Alix", championId, skin: null, equipe: "A", side: "blue" });
   const positions = (numero: number, liste: Releve[]) => liste.map(([s, x, y]) => ({ t: s * 1000, joueur: numero, x, y }));
   const replay: Replay = {
     gameId: 0, dureeMs: 600_000, trajetsEstimes: true,

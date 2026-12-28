@@ -23,7 +23,7 @@ function Lame({ replay, lecteur, joueur, piste, suivi, onSuivre }: { replay: Rep
   return (
     <li className="flex min-h-0 min-w-0 flex-1">
       <button type="button" aria-pressed={suivi} title="Suivre avec la caméra" onClick={onSuivre} className={cn("group relative w-full overflow-hidden bg-black text-left max-lg:h-24", rouge && "text-right")}>
-        {joueur.championId && <img src={splashUrl(joueur.championId)} alt="" className={cn("absolute inset-0 size-full object-cover object-[50%_22%] transition-[scale,filter,opacity] duration-500 group-hover:scale-108", mort ? "opacity-40 grayscale" : "opacity-80")} />}
+        {joueur.championId && <img src={splashUrl(joueur.championId, joueur.skin ?? 0)} alt="" className={cn("absolute inset-0 size-full object-cover object-[50%_22%] transition-[scale,filter,opacity] duration-500 group-hover:scale-108", mort ? "opacity-40 grayscale" : "opacity-80")} />}
         <span className={cn("absolute inset-0 from-black/90 via-black/45 to-transparent", rouge ? "bg-linear-to-l" : "bg-linear-to-r")} />
         <span className={cn("absolute inset-y-0 w-1.5", rouge ? "right-0 bg-rouge" : "left-0 bg-bleu", suivi && "w-3 bg-white")} />
         {mort && (

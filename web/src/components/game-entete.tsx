@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Schemas } from "@/api/client";
 import { Affiche, type EquipeDeSerie } from "@/components/affiche";
+import { BoutonsDePartage } from "@/components/boutons-de-partage";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { BoutonModifierLaGame } from "@/components/modifier-game/bouton-modifier-la-game";
@@ -18,7 +19,7 @@ function killsDeLEquipe(joueurs: Participant[]): number | null {
 }
 
 /** L'en-tête d'une game : l'affiche des deux équipes et leurs kills, puis la Série, la date et la correction. */
-export function EnteteDeGame({ game, testId }: { game: Recap; testId?: number }) {
+export function EnteteDeGame({ game, testId, lectureSeule = false }: { game: Recap; testId?: number; lectureSeule?: boolean }) {
   const navigate = useNavigate();
   const winner = gameWinner(game);
   const mvp = [...game.teamA, ...game.teamB].find((p) => p.badge === "MeilleurePerf");
@@ -31,6 +32,7 @@ export function EnteteDeGame({ game, testId }: { game: Recap; testId?: number })
         playerId: p.playerId,
         prenom: p.prenom,
         champion: p.championId,
+        skin: p.skin,
         dessus: p === mvp ? <BadgeDeTitre titre="MVP" className="self-start" /> : undefined,
         sous: role && <IconeRole role={role} className="size-4" />,
       };
@@ -66,9 +68,13 @@ export function EnteteDeGame({ game, testId }: { game: Recap; testId?: number })
           <p className="text-doux">
             {game.seriesId != null && (
               <>
-                <Link to="/series/$seriesId" params={{ seriesId: String(game.seriesId) }} className="underline underline-offset-4 hover:text-white">
-                  Série BO{game.bestOf}
-                </Link>
+                {lectureSeule ? (
+                  `Série BO${game.bestOf}`
+                ) : (
+                  <Link to="/series/$seriesId" params={{ seriesId: String(game.seriesId) }} className="underline underline-offset-4 hover:text-white">
+                    Série BO{game.bestOf}
+                  </Link>
+                )}
                 , {game.teamAWins} – {game.teamBWins},{" "}
               </>
             )}
@@ -79,7 +85,12 @@ export function EnteteDeGame({ game, testId }: { game: Recap; testId?: number })
           </h1>
           {game.modifieeParAdminLe && <p className="text-doux">modifiée par un admin le {dateLabel(game.modifieeParAdminLe)}</p>}
         </div>
-        {testId == null && <BoutonModifierLaGame gameId={game.id} onSupprimee={() => void navigate({ to: "/historique" })} />}
+        {testId == null && !lectureSeule && (
+          <div className="flex flex-wrap items-center gap-2">
+            {winner && <BoutonsDePartage type="games" id={game.id} />}
+            <BoutonModifierLaGame gameId={game.id} onSupprimee={() => void navigate({ to: "/historique" })} />
+          </div>
+        )}
       </div>
     </section>
   );

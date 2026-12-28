@@ -46,6 +46,9 @@ public class CustomGame
     public int? SeriesId { get; set; }
     public BestOfSeries? Series { get; set; }
 
+    /// <summary>Le secret du lien public : qui l'a voit la game et son replay, même sans compte et sur un site privé. Null : pas de lien.</summary>
+    public string? LienPublic { get; set; }
+
     /// <summary>La Draft de champions de la game, null tant qu'elle n'est pas ouverte.</summary>
     public DraftChampions? DraftChampions { get; set; }
 

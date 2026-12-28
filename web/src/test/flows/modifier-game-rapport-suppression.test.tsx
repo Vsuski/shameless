@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { json, mockApi, problem } from "@/test/api";
-import { appelA, base, corps, onglet, ouvrir, ouvrirAvecRouteur, recap } from "@/test/modifier-game";
+import { appelA, base, NOMS_A, NOMS_B, corps, onglet, ouvrir, ouvrirAvecRouteur, recap } from "@/test/modifier-game";
 
 const deposer = async (dialogue: HTMLElement, contenu: string) => {
   await userEvent.upload(within(dialogue).getByLabelText("Fichier de Rapport"), new File([contenu], "rapport.json", { type: "application/json" }));
@@ -56,6 +56,35 @@ describe("Fenêtre Modifier la game : onglet Rapport", () => {
 
     await userEvent.click(within(dialogue).getByRole("button", { name: "Voir les 5 écarts" }));
     expect(within(dialogue).getByText("Alice est participant de la game mais absent du fichier.")).toBeInTheDocument();
+  });
+
+  it("demande qui a joué quoi quand le fichier n'a pas de pseudos, puis l'importe avec", async () => {
+    const joueurs = ["blue", "red"].flatMap((side) =>
+      ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"].map((teamPosition, i) => ({
+        puuid: `${side}-${i}`, side, championId: i + 1, victoire: side === "red", stats: { teamPosition },
+      })),
+    );
+    const envois: { joueurs: { puuid: string; riotId?: string }[] }[] = [];
+    const fetchMock = mockApi({ ...base(), "POST /games/42/import-rapport": json({ status: 409, title: "Import refusé", ecarts: ["Alice est participant de la game mais absent du fichier."] }, 409) });
+    const dialogue = await ouvrir();
+    await onglet(dialogue, "Rapport");
+    await deposer(dialogue, JSON.stringify({ riotMatchId: "EUW1_1", donnees: {}, joueurs }));
+
+    const noms = await within(dialogue).findByRole("group", { name: "Qui a joué quoi" });
+    expect(within(dialogue).queryByText(/rien n'a été importé/)).not.toBeInTheDocument();
+    const valider = within(noms).getByRole("button", { name: "C'est bon, importer" });
+    expect(valider).toBeEnabled();
+    const choix = within(noms).getAllByRole("combobox");
+    const [premier, second] = [choix[0]!, choix[1]!].map((c) => (c as HTMLSelectElement).value);
+    await userEvent.selectOptions(choix[0]!, second!);
+    expect(valider).toBeDisabled();
+    await userEvent.selectOptions(choix[1]!, premier!);
+    await userEvent.click(valider);
+
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([r]) => r.method === "POST")).toHaveLength(2));
+    for (const [requete] of fetchMock.mock.calls.filter(([r]) => r.method === "POST")) envois.push(await requete.clone().json());
+    expect(envois[1]!.joueurs[0]).toMatchObject({ puuid: "blue-0", riotId: `${[...NOMS_A, ...NOMS_B][Number(second) > 10 ? Number(second) - 6 : Number(second) - 1]}#EUW` });
+    expect(envois[1]!.joueurs.every((j) => j.riotId)).toBe(true);
   });
 
   it("refuse un fichier qui n'est pas du JSON sans appeler l'API", async () => {

@@ -42,6 +42,9 @@ public interface ICustomGameRepository
     /// </summary>
     Task<CustomGame?> GetByRiotMatchIdAsync(string riotMatchId);
 
+    /// <summary>La game de ce lien public, ou null.</summary>
+    Task<CustomGame?> GetByLienPublicAsync(string lien);
+
     /// <summary>Enregistre ce replay ; sans effet si sa partie Riot en a déjà un, même reçu simultanément.</summary>
     Task AjouterReplayAsync(ReplayDeGame replay);
 

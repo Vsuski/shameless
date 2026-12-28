@@ -126,7 +126,7 @@ public sealed class SeriesService
     /// l'Équipe A est tiré à pile ou face pour la première game, puis l'inverse de celui de la précédente.
     /// Ajoutée au contexte, non enregistrée.
     /// </summary>
-    private CustomGame NouvelleGame(BestOfSeries series)
+    internal CustomGame NouvelleGame(BestOfSeries series)
     {
         var side = Sides.ProchainDeLEquipeA(series.Games.LastOrDefault()?.TeamASide, _random);
 
@@ -278,6 +278,29 @@ public sealed class SeriesService
 
         await _costs.RecalculateCosts(game.Id);
 
+        return CommandResult<CustomGame>.Ok(game);
+    }
+
+    /// <summary>
+    /// Termine après coup une game retrouvée par son rapport (ADR 0020), à ses vraies heures : la Série, même
+    /// interrompue, finit si cette game la décide. Le bot n'annonce rien, la partie est passée ; les votes s'ouvrent maintenant.
+    /// </summary>
+    internal async Task<CommandResult<CustomGame>> TerminerApresCoupAsync(
+        CustomGame game, BestOfSeries series, string winningTeam, DateTime debut, DateTime fin)
+    {
+        game.WinningTeam = winningTeam;
+        game.Status = GameStatuses.Completed;
+        game.PlayedAt = debut;
+        game.StartedAt = debut;
+        game.CompletedAt = fin;
+        game.VotesFermentLe = _clock.MaintenantUtc() + _votes.Value.Duree;
+        series.ApplyResults(series.Games);
+        series.RemettrePasPrets();
+        series.Touch();
+        if (!await _games.TrySaveChangesAsync())
+            return CommandResult<CustomGame>.Conflict(ModifieeEntreTemps);
+
+        await _costs.RecalculateCosts(game.Id);
         return CommandResult<CustomGame>.Ok(game);
     }
 

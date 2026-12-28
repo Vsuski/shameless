@@ -167,6 +167,7 @@ public sealed record ReplayDuCompanion(
             joueurs.Add(new JoueurDuReplay(
                 numero, participant?.PlayerId, participant?.Player.Prenom ?? $"Joueur {numero}",
                 participant == null ? champion : ValeursEffectives.Champion(participant) ?? champion,
+                participant == null ? null : ValeursEffectives.Skin(participant),
                 game.EquipeOn(side), side));
         }
         return joueurs;

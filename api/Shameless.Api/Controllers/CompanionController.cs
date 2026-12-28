@@ -177,8 +177,9 @@ public sealed class CompanionController : ControllerBase
     public async Task<List<CompanionConnecteResponse>> Connectes()
     {
         var connectes = _presence.Connectes();
-        var joueurs = (await _players.GetByPuuidsAsync(connectes.Select(c => c.Puuid).ToList()))
-            .GroupBy(p => p.PUUID).ToDictionary(g => g.Key, g => g.First());
-        return connectes.Select(c => CompanionConnecteResponse.From(c, joueurs.GetValueOrDefault(c.Puuid))).ToList();
+        var joueurs = await _players.GetByPuuidsAsync(connectes.Select(c => c.Puuid).ToList());
+        return connectes
+            .Select(c => CompanionConnecteResponse.From(c, joueurs.FirstOrDefault(p => c.Puuid == p.PuuidClient || c.Puuid == p.PUUID)))
+            .ToList();
     }
 }

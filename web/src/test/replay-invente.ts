@@ -17,6 +17,7 @@ const joueurs = PRENOMS.map((prenom, i) => ({
   playerId: null,
   prenom,
   championId: CHAMPIONS[i]!,
+  skin: null,
   equipe: i < 5 ? ("A" as const) : ("B" as const),
   side: i < 5 ? ("blue" as const) : ("red" as const),
 }));

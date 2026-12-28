@@ -86,4 +86,4 @@ export const STATS_VIDES: Schemas["StatsDuParticipant"] = {
 };
 
 /** Un participant sans valeur d'origine : aucune correction n'est visible. */
-export const ORIGINE_VIDE = { statsOrigine: null, championOrigine: null } as const;
+export const ORIGINE_VIDE = { statsOrigine: null, championOrigine: null, skin: null } as const;

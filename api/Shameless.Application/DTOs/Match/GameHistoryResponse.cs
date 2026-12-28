@@ -46,7 +46,8 @@ public record GameHistoryParticipantDto(
     DetailsDuJoueur? Details = null, // rôle joué, objets, sorts, runes, valeurs par minute et parts d'équipe
     int? Place = null, // sa place de 1 à 10 d'après sa note ; null sans note
     BadgeDeGame? Badge = null, // « Meilleure perf » ou « ACE » ; null sans badge
-    ImpactDuJoueur? Impact = null // sous-scores par groupe (lettre, lignes de la note) et face-à-face à six axes ; null sans stats
+    ImpactDuJoueur? Impact = null, // sous-scores par groupe (lettre, lignes de la note) et face-à-face à six axes ; null sans stats
+    int? Skin = null // le numéro Data Dragon du skin joué ; null s'il est inconnu
 )
 {
     public static GameHistoryParticipantDto From(Entities.CustomGameParticipant participant, LectureDuJoueur lecture) =>
@@ -55,7 +56,7 @@ public record GameHistoryParticipantDto(
             ValeursEffectives.Stats(participant), lecture.Note,
             participant.Corrections.Select(c => Entities.ChampCorrigeableExtensions.Nom(c.Champ)).Order().ToList(),
             participant.Player.AvatarUrl, ValeursEffectives.StatsOrigine(participant), ValeursEffectives.ChampionOrigine(participant),
-            lecture.Details, lecture.Place, lecture.Badge, lecture.Impact);
+            lecture.Details, lecture.Place, lecture.Badge, lecture.Impact, ValeursEffectives.Skin(participant));
 }
 
 public record GameParticipantDto(

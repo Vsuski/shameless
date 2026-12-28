@@ -13,8 +13,8 @@ const replay = (r: Partial<Replay> = {}): Replay => ({
   dureeMs: 10 * MIN,
   trajetsEstimes: true,
   joueurs: [
-    { joueur: 1, playerId: null, prenom: "Alix", championId: "LeeSin", equipe: "A", side: "blue" },
-    { joueur: 6, playerId: null, prenom: "Farah", championId: null, equipe: "B", side: "red" },
+    { joueur: 1, playerId: null, prenom: "Alix", championId: "LeeSin", skin: null, equipe: "A", side: "blue" },
+    { joueur: 6, playerId: null, prenom: "Farah", championId: null, skin: null, equipe: "B", side: "red" },
   ],
   positions: [],
   mesures: [],

@@ -36,6 +36,10 @@ appelle `GET /bot/sante`. Un bot en panne est une réponse avec son problème en
 aucun secret n'y figure. Un Administrateur lit l'état et la santé ; lier et délier est réservé au
 Superadministrateur.
 
+**Couper ce que le bot publie.** Les interrupteurs de l'onglet (annonces, votes, pronostics…) sont ceux d'Uchuu,
+changés par `PUT {bot}/internal/shameless/features/{clé}` : Shameless n'en garde pas de copie. Les webhooks partent
+toujours, car `game_started` et `game_completed` servent aussi à relever les présences en vocal.
+
 **Le wizard ne parle plus du bot.** Il générait les trois secrets et affichait un bloc à recopier (ADR 0016) :
 il renvoie maintenant vers Admin > Bot une fois l'Instance prête. Une Instance installée avant garde ses
 variables dans `instance.env`.

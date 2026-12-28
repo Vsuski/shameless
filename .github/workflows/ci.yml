@@ -357,6 +357,7 @@ jobs:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
           build-contexts: ${{ matrix.build-contexts }}
+          build-args: VERSION=${{ steps.versions.outputs.version }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

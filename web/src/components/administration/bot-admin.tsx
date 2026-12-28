@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, KeyRoundIcon, MinusIcon, RefreshCwIcon, UnlinkIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Confirmer } from "@/components/confirmer";
 import { CopyField } from "@/components/copy-field";
@@ -8,6 +8,7 @@ import { useMaintenant } from "@/components/draft-champions-view";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { dateLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ export function BotAdmin({ superadmin }: { superadmin: boolean }) {
     <div className="flex flex-col gap-10">
       <Liaison etat={etat.data} superadmin={superadmin} />
       {/* Une nouvelle liaison relance la vérification aussitôt. */}
-      {etat.data.source !== "Aucune" && <Sante key={etat.data.lieeLe ?? etat.data.source} />}
+      {etat.data.source !== "Aucune" && <Sante key={etat.data.lieeLe ?? etat.data.source} superadmin={superadmin} />}
     </div>
   );
 }
@@ -112,9 +113,14 @@ function TempsRestant({ expireLe }: { expireLe: string }) {
 }
 
 /** La santé du bot dans les deux sens, relue toutes les 30 s et à la demande. */
-function Sante() {
+function Sante({ superadmin }: { superadmin: boolean }) {
+  const queryClient = useQueryClient();
   const sante = $api.useQuery("get", "/administration/bot/sante", undefined, { refetchInterval: POLLING_MS, staleTime: 0 });
   const detail = sante.data?.detail;
+  // En attente jusqu'à la relecture : l'interrupteur montre ce qu'Uchuu a vraiment retenu.
+  const regler = $api.useMutation("put", "/administration/bot/fonctions/{cle}", {
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["get", "/administration/bot/sante"] }),
+  });
 
   return (
     <section aria-labelledby="sante" className="flex flex-col gap-3">
@@ -168,7 +174,12 @@ function Sante() {
       )}
       {detail && detail.fonctions.length > 0 && (
         <>
-          <h3 className="titre mt-4 text-3xl">Ses fonctions</h3>
+          <h3 className="titre mt-4 text-3xl">Ce qu'il fait sur Discord</h3>
+          <p className="text-doux">
+            Une fonction coupée n'envoie plus aucun message. Sans les liens de draft, ceux des Capitaines se copient à la main.
+            {!superadmin && " Seul un Superadmin peut les changer."}
+          </p>
+          {regler.isError && <ErrorAlert error={regler.error} />}
           <ul className="grid gap-2 lg:grid-cols-2">
             {detail.fonctions.map((f) => (
               <Ligne
@@ -177,7 +188,16 @@ function Sante() {
                 ok={f.active ? f.ok : null}
                 texte={f.salon ? `#${f.salon}` : undefined}
                 probleme={f.probleme}
-              />
+              >
+                {superadmin && (
+                  <Switch
+                    aria-label={f.nom}
+                    disabled={regler.isPending}
+                    checked={regler.isPending && regler.variables.params.path.cle === f.cle ? regler.variables.body.active : f.active}
+                    onCheckedChange={(active) => regler.mutate({ params: { path: { cle: f.cle } }, body: { active } })}
+                  />
+                )}
+              </Ligne>
             ))}
           </ul>
         </>
@@ -187,7 +207,7 @@ function Sante() {
 }
 
 /** Un point vérifié. `ok` null : une fonction désactivée, ni bonne ni mauvaise. */
-function Ligne({ nom, ok, texte, probleme }: { nom: string; ok: boolean | null; texte?: string; probleme?: string | null }) {
+function Ligne({ nom, ok, texte, probleme, children }: { nom: string; ok: boolean | null; texte?: string; probleme?: string | null; children?: ReactNode }) {
   const Icone = ok === null ? MinusIcon : ok ? CheckIcon : XIcon;
   return (
     <li className="flex items-center gap-3 rounded-xl bg-plan p-3">
@@ -205,6 +225,7 @@ function Ligne({ nom, ok, texte, probleme }: { nom: string; ok: boolean | null; 
         {probleme && <span className="block break-words text-or">{probleme}</span>}
       </span>
       <span className="text-sm text-doux">{ok === null ? "Désactivée" : ok ? "OK" : "Problème"}</span>
+      {children}
     </li>
   );
 }

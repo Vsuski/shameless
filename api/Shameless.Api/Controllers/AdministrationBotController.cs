@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Api.Auth;
 using Shameless.Api.Extensions;
+using Shameless.Api.Models.Requests;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Services;
 
@@ -25,6 +26,17 @@ public sealed class AdministrationBotController(LiaisonBotService liaison, IBotD
     [ProducesResponseType<SanteDuBot>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public Task<SanteDuBot> Sante(CancellationToken ct) => bot.GetSanteAsync(ct);
+
+    /// <summary>Active ou coupe une fonction du bot (annonces, votes…). 503 si le bot ne l'a pas fait.</summary>
+    [HttpPut("fonctions/{cle:alpha}")]
+    [Authorize(Policy = Policies.Superadmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<IActionResult> ReglerFonction(string cle, FonctionDuBotRequest request, CancellationToken ct)
+    {
+        await bot.ReglerFonctionAsync(cle, request.Active, ct);
+        return NoContent();
+    }
 
     /// <summary>Un code à coller dans Uchuu, valable 10 minutes et une seule fois. Il annule le précédent.</summary>
     [HttpPost("code")]

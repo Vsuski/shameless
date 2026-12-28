@@ -1,6 +1,7 @@
 using Shameless.Application.Companion;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Stats;
 
 namespace Shameless.Application.Services;
 
@@ -75,6 +76,9 @@ public sealed class RapportsCompanionService
         if (dejaRecu != null)
             return dejaRecu;
 
+        if (series != null && await EnRetardAsync(series, rapport) is { } enRetard)
+            return enRetard;
+
         if (series is not { IsEnCours: true })
             return CommandResult<RapportTraite>.NotFound("Cette Série n'existe pas ou est terminée.");
 
@@ -90,7 +94,8 @@ public sealed class RapportsCompanionService
 
         var convertis = await ConvertirLesChampionsAsync(rapport);
         if (!convertis.IsOk) return convertis.As<RapportTraite>();
-        rapport = await AvecLesPuuidsDuSiteAsync(convertis.Value!);
+        var recu = convertis.Value!;
+        rapport = await AvecLesPuuidsDuSiteAsync(recu);
 
         var ecart = rapport.EcartAvec(game);
         if (!ecart.EstTolerable)
@@ -106,12 +111,45 @@ public sealed class RapportsCompanionService
         }
 
         game.AppliquerRapport(rapport);
+        await RetenirLesPuuidsAsync(recu);
         var terminee = Accepte(await _seriesService.TerminerAsync(game, series, rapport.EquipeGagnanteDans(game)));
         if (terminee.IsOk)
             return terminee;
 
         // Refusé par la base : un envoi simultané du même rapport a pu le rattacher entre-temps.
         return await DejaRecuAsync(seriesId, rapport) ?? terminee;
+    }
+
+    /// <summary>
+    /// Le rapport d'une partie finie avant l'ouverture de la game en attente : le Companion n'a pas pu l'envoyer à temps et
+    /// le vainqueur a été saisi à la main. Il complète sa game sans en changer le résultat, et ne touche jamais la suivante.
+    /// Null si le rapport n'est pas en retard, ou si rien ne permet de le dire.
+    /// </summary>
+    private async Task<CommandResult<RapportTraite>?> EnRetardAsync(BestOfSeries series, RapportDeGame rapport)
+    {
+        if (ChampsLcu.De(rapport.Donnees)?.Long("endOfGameTimestamp") is not (> 0 and var ms)) return null;
+        var fin = DateTime.UnixEpoch.AddMilliseconds(ms);
+        var ouverte = series.Games.SingleOrDefault(g => g.Status == GameStatuses.Pending);
+        if (ouverte != null && fin >= ouverte.PlayedAt) return null;
+
+        // Le vainqueur se saisit une fois la partie finie, à quelques minutes près. Une game ouverte après la fin de la
+        // partie n'est pas la sienne, sauf « déjà jouée », créée et terminée d'un coup.
+        var possibles = series.Games
+            .Where(g => g.Status == GameStatuses.Completed && g.RiotMatchId == null && g.CompletedAt is { } saisie
+                && saisie.AddMinutes(5) >= fin && (g.PlayedAt <= fin || saisie - g.PlayedAt < TimeSpan.FromMinutes(1)))
+            .OrderBy(g => g.CompletedAt)
+            .ToList();
+        // Deux games saisies à la suite : l'heure ne les distingue pas, on ne devine pas.
+        var sure = possibles.Count > 0 && (possibles.Count == 1 || possibles[1].CompletedAt - possibles[0].CompletedAt > TimeSpan.FromMinutes(15));
+        if (sure)
+        {
+            var import = await ImporterAsync(possibles[0].Id, rapport);
+            if (!import.IsOk) return await DejaRecuAsync(series.Id, rapport) ?? import.As<RapportTraite>();
+            if (import.Value!.Game is { } completee)
+                return CommandResult<RapportTraite>.Ok(new RapportTraite(completee, StatutRapport.Accepte));
+        }
+        return ouverte == null ? null : CommandResult<RapportTraite>.Conflict(
+            "Ce rapport est celui d'une game déjà terminée : un Administrateur peut l'importer depuis « Modifier la game ».");
     }
 
     /// <summary>
@@ -136,7 +174,8 @@ public sealed class RapportsCompanionService
 
         var convertis = await ConvertirLesChampionsAsync(rapport);
         if (!convertis.IsOk) return convertis.As<ImportDeRapport>();
-        rapport = await AvecLesPuuidsDuSiteAsync(convertis.Value!);
+        var recu = convertis.Value!;
+        rapport = await AvecLesPuuidsDuSiteAsync(recu);
 
         var ecarts = rapport.EcartsPourImport(game);
         if (ecarts.Count > 0)
@@ -150,12 +189,68 @@ public sealed class RapportsCompanionService
                 "Cette game porte déjà les données d'une autre partie Riot : elle ne les remplace pas.");
 
         game.AppliquerRapport(rapport);
+        await RetenirLesPuuidsAsync(recu);
         if (!await _games.TrySaveChangesAsync())
             return CommandResult<ImportDeRapport>.Conflict(
                 "Cette game ou cette partie Riot vient d'être modifiée par une autre commande : rechargez et réessayez.");
 
         await _costs.RecalculateCosts(game.Id);
         return CommandResult<ImportDeRapport>.Ok(ImportDeRapport.Accepte(game));
+    }
+
+    /// <summary>
+    /// Ajoute à une Série incomplète, en cours ou interrompue, une game retrouvée par son Fichier de Rapport (ADR 0020).
+    /// Composition courante de la Série, avec la même tolérance qu'à la réception ; Sides, vainqueur et heures du rapport.
+    /// </summary>
+    public async Task<CommandResult<ImportDeRapport>> AjouterALaSerieAsync(int seriesId, RapportDeGame rapport)
+    {
+        var invalidite = rapport.Invalidite();
+        if (invalidite != null)
+            return CommandResult<ImportDeRapport>.Invalid(invalidite);
+
+        var series = await _series.GetWithGamesAsync(seriesId);
+        if (series == null)
+            return CommandResult<ImportDeRapport>.NotFound("Cette Série n'existe pas.");
+        if (series.Outcome is not (SeriesOutcome.EnCours or SeriesOutcome.Interrompue))
+            return CommandResult<ImportDeRapport>.Conflict("Cette Série est complète : elle n'a plus de game à ajouter.");
+        if (series.Games.Any(g => g.Status == GameStatuses.Pending))
+            return CommandResult<ImportDeRapport>.Conflict("Une game de cette Série est déjà ouverte : termine-la d'abord.");
+        if (await _games.GetByRiotMatchIdAsync(rapport.RiotMatchId) != null)
+            return CommandResult<ImportDeRapport>.Conflict("Cette partie est déjà sur le site.");
+
+        var convertis = await ConvertirLesChampionsAsync(rapport);
+        if (!convertis.IsOk) return convertis.As<ImportDeRapport>();
+        var recu = convertis.Value!;
+        rapport = await AvecLesPuuidsDuSiteAsync(recu);
+
+        var (debut, fin) = HeuresDe(rapport, series);
+        var game = _seriesService.NouvelleGame(series);
+        if (!rapport.EcartAvec(game).EstTolerable)
+            return CommandResult<ImportDeRapport>.Ok(ImportDeRapport.Refuse(rapport.EcartsPourImport(game)));
+
+        game.AppliquerRapport(rapport);
+        await RetenirLesPuuidsAsync(recu);
+        var terminee = await _seriesService.TerminerApresCoupAsync(game, series, rapport.EquipeGagnanteDans(game), debut, fin);
+        return terminee.IsOk
+            ? CommandResult<ImportDeRapport>.Ok(ImportDeRapport.Accepte(game))
+            : terminee.As<ImportDeRapport>();
+    }
+
+    /// <summary>
+    /// Le début et la fin de la partie d'après le client LoL. Une fin absente ou hors de la Série (horloge déréglée)
+    /// place la game juste après la dernière.
+    /// </summary>
+    private (DateTime Debut, DateTime Fin) HeuresDe(RapportDeGame rapport, BestOfSeries series)
+    {
+        var duree = TimeSpan.FromSeconds(Math.Max(0, DonneesDuMatch.Lire(rapport.Donnees)?.DurationSeconds ?? 0));
+        var fin = ChampsLcu.De(rapport.Donnees)?.Long("endOfGameTimestamp");
+        if (fin >= new DateTimeOffset(series.PlayedAt).ToUnixTimeMilliseconds() && fin <= _clock.GetUtcNow().ToUnixTimeMilliseconds())
+        {
+            var vraieFin = DateTimeOffset.FromUnixTimeMilliseconds(fin.Value).UtcDateTime;
+            return (vraieFin - duree, vraieFin);
+        }
+        var debut = series.Games.Select(g => g.PlayedAt).Append(series.PlayedAt).Max().AddMinutes(1);
+        return (debut, debut + duree);
     }
 
     /// <summary>
@@ -219,19 +314,19 @@ public sealed class RapportsCompanionService
 
     /// <summary>
     /// Le rapport où chaque Joueur de l'Instance porte le PUUID que le site connaît. Riot chiffre les PUUID de son
-    /// API avec la clé de l'Instance : celui du client LoL n'y correspond jamais, seul le RiotId est commun.
+    /// API avec la clé de l'Instance : celui du client LoL n'y correspond jamais. Le RiotId relie les deux, à défaut le
+    /// PUUID du client déjà appris (<see cref="Player.PuuidClient"/>).
     /// </summary>
     internal async Task<RapportDeGame> AvecLesPuuidsDuSiteAsync(RapportDeGame rapport)
     {
-        var riotIds = rapport.Joueurs.Select(j => j.RiotId).OfType<string>().ToList();
-        if (riotIds.Count == 0) return rapport;
-
-        var parRiotId = (await _players.GetByRiotIdsAsync(riotIds))
-            .GroupBy(p => p.RiotId, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().PUUID, StringComparer.OrdinalIgnoreCase);
-        var duSite = rapport.Joueurs.ToDictionary(
-            j => j.Puuid, j => j.RiotId is { } riotId ? parRiotId.GetValueOrDefault(riotId, j.Puuid) : j.Puuid);
-        if (duSite.Values.Distinct().Count() != duSite.Count) return rapport; // deux joueurs sous un même RiotId : on ne devine pas
+        var parRiotId = await ParRiotIdAsync(rapport);
+        var parPuuidClient = (await _players.GetByPuuidsAsync(rapport.Joueurs.Select(j => j.Puuid).ToList()))
+            .Where(p => p.PuuidClient != null)
+            .GroupBy(p => p.PuuidClient!)
+            .ToDictionary(g => g.Key, g => g.First());
+        var duSite = rapport.Joueurs.ToDictionary(j => j.Puuid, j =>
+            (parRiotId.GetValueOrDefault(j.RiotId ?? "") ?? parPuuidClient.GetValueOrDefault(j.Puuid))?.PUUID ?? j.Puuid);
+        if (duSite.Values.Distinct().Count() != duSite.Count) return rapport; // deux joueurs pour un même Joueur du site : on ne devine pas
 
         return rapport with
         {
@@ -246,6 +341,26 @@ public sealed class RapportsCompanionService
                 }
                 : rapport.Chronologie
         };
+    }
+
+    private async Task<Dictionary<string, Player>> ParRiotIdAsync(RapportDeGame rapport) =>
+        (await _players.GetByRiotIdsAsync(rapport.Joueurs.Select(j => j.RiotId).OfType<string>().ToList()))
+            .GroupBy(p => p.RiotId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Apprend le PUUID du client de chaque Joueur que ce rapport nomme : il sera reconnu sans RiotId, ou après en avoir
+    /// changé. Réservé à un rapport accepté, tel que reçu ; enregistré avec la game.
+    /// </summary>
+    private async Task RetenirLesPuuidsAsync(RapportDeGame recu)
+    {
+        var parRiotId = await ParRiotIdAsync(recu);
+        foreach (var ancien in await _players.GetByPuuidsAsync(recu.Joueurs.Select(j => j.Puuid).ToList()))
+            if (recu.Joueurs.Any(j => j.Puuid == ancien.PuuidClient && parRiotId.ContainsKey(j.RiotId ?? "")))
+                ancien.PuuidClient = null; // le compte porte aujourd'hui le nom d'un autre Joueur
+        foreach (var joueur in recu.Joueurs)
+            if (parRiotId.GetValueOrDefault(joueur.RiotId ?? "") is { } player && player.PUUID != joueur.Puuid)
+                player.PuuidClient = joueur.Puuid;
     }
 
     /// <summary>

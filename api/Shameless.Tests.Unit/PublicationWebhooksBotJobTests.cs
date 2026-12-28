@@ -36,6 +36,8 @@ public class PublicationWebhooksBotJobTests
         public Task<CandidatsVocauxDuBot> GetCandidatsVocauxAsync(CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task ReglerFonctionAsync(string cle, bool active, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public Task<SanteDuBot> GetSanteAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<ResultatLivraison> EnvoyerWebhookAsync(WebhookDuBot webhook, CancellationToken cancellationToken = default)

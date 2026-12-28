@@ -19,9 +19,10 @@ public sealed record ReplayDeGameResponse(
 /// <param name="PlayerId">Le Joueur de la game, null s'il est introuvable (joueur remplacé par une correction).</param>
 /// <param name="Prenom">Son prénom, ou « Joueur N » s'il est introuvable.</param>
 /// <param name="ChampionId">L'id Data Dragon du champion joué, null si inconnu.</param>
+/// <param name="Skin">Le numéro Data Dragon du skin joué, null s'il est inconnu.</param>
 /// <param name="Equipe">« A » ou « B », d'après la game enregistrée.</param>
 /// <param name="Side">« blue » ou « red », d'après la game enregistrée.</param>
-public sealed record JoueurDuReplay(int Joueur, int? PlayerId, string Prenom, string? ChampionId, string Equipe, string Side);
+public sealed record JoueurDuReplay(int Joueur, int? PlayerId, string Prenom, string? ChampionId, int? Skin, string Equipe, string Side);
 
 public sealed record PositionDuReplay(int T, int Joueur, int X, int Y);
 

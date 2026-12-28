@@ -91,7 +91,7 @@ export function NoteDuJoueur({
 
   return (
     <section aria-label={`La note de ${joueur.prenom}`} className="scene deplie relative overflow-hidden rounded-b-lg bg-black">
-      <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} className="object-[50%_18%] opacity-70" />
+      <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} skin={joueur.skin} className="object-[50%_18%] opacity-70" />
       <span className="absolute inset-0 bg-linear-to-b from-black/40 to-black/85 md:bg-linear-to-r md:from-black/45 md:via-black/70 md:to-black/90" />
       <div className="relative flex flex-col gap-4 p-4 sm:p-5">
         <div className={cn("grid items-center gap-4", axes.length > 2 && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]")}>

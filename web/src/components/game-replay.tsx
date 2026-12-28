@@ -32,7 +32,7 @@ function SansReplay({ children }: { children: string }) {
 interface Source {
   game: Schemas["GameRecapResponse"];
   testId?: number;
-  /** Le lien public d'une game de test : le visiteur n'a pas d'autre accès. */
+  /** Le lien public de la game : le visiteur n'a pas d'autre accès. */
   lien?: string;
 }
 
@@ -53,10 +53,11 @@ export function OngletReplay({ game, testId, lien }: Source) {
 /** Les dix joueurs sur la carte, du début à la fin, ou pourquoi il n'y a rien à rejouer. */
 function Contenu({ game, testId, lien }: Source) {
   const options = { retry: false, staleTime: Infinity } as const;
-  const deLaGame = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { ...options, enabled: testId == null });
+  const deLaGame = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { ...options, enabled: testId == null && lien == null });
   const duTest = $api.useQuery("get", "/tests/{id}/replay", { params: { path: { id: testId ?? 0 } } }, { ...options, enabled: testId != null && lien == null });
-  const duLien = $api.useQuery("get", "/tests/publiques/{lien}/replay", { params: { path: { lien: lien ?? "" } } }, { ...options, enabled: lien != null });
-  const { data: replay, error, isPending, refetch } = lien != null ? duLien : testId != null ? duTest : deLaGame;
+  const duLien = $api.useQuery("get", "/tests/publiques/{lien}/replay", { params: { path: { lien: lien ?? "" } } }, { ...options, enabled: testId != null && lien != null });
+  const publique = $api.useQuery("get", "/partage/games/{lien}/replay", { params: { path: { lien: lien ?? "" } } }, { ...options, enabled: testId == null && lien != null });
+  const { data: replay, error, isPending, refetch } = lien != null ? (testId != null ? duLien : publique) : testId != null ? duTest : deLaGame;
   const teleporteurs = useMemo(() => {
     const participants = [...game.teamA, ...game.teamB];
     return Object.fromEntries(

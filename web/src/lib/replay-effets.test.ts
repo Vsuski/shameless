@@ -7,7 +7,7 @@ const evenement = (e: Partial<EvenementDeReplay>): EvenementDeReplay => ({
 });
 const replay = (r: Partial<Replay>): Replay => ({
   gameId: 1, dureeMs: 1_200_000, trajetsEstimes: true, positions: [], mesures: [], evenements: [],
-  joueurs: [{ joueur: 1, playerId: null, prenom: "Alix", championId: null, equipe: "A", side: "blue" }],
+  joueurs: [{ joueur: 1, playerId: null, prenom: "Alix", championId: null, skin: null, equipe: "A", side: "blue" }],
   ...r,
 });
 

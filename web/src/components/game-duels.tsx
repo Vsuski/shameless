@@ -97,7 +97,7 @@ function Duelliste({ joueur, side, perdu, droite = false }: { joueur: Participan
   return (
     <div data-perdu={perdu || undefined} className={cn("duel-cote", droite && "droite", side === "red" && "cote-rouge")}>
       <div className="duel-image">
-        <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} className="object-[50%_20%]" />
+        <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} skin={joueur.skin} className="object-[50%_20%]" />
       </div>
       <div className="duel-texte">
         {note != null && (

@@ -22,6 +22,7 @@ public sealed class BotDiscordClient : IBotDiscord
 {
     public const string CheminCandidatsVocaux = "internal/shameless/voice-candidates";
     public const string CheminSante = "internal/shameless/health";
+    public const string CheminFonctions = "internal/shameless/features";
     public const string CheminWebhook = "internal/shameless/webhook";
 
     /// <summary>Le JSON du contrat du bot : snake_case, nulls omis (tout champ du snapshot est optionnel).</summary>
@@ -104,6 +105,31 @@ public sealed class BotDiscordClient : IBotDiscord
         catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             return new SanteDuBot(false, null, "Uchuu ne répond pas : vérifie qu'il est lancé et que son adresse est la bonne.", null);
+        }
+    }
+
+    public async Task ReglerFonctionAsync(string cle, bool active, CancellationToken cancellationToken = default)
+    {
+        if (!_options.AppelsActifs)
+            throw new BotIndisponibleException("Aucun bot Discord n'est lié à cette Instance, ou sa clé manque.");
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, Url($"{CheminFonctions}/{cle}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.OutboundApiKey);
+        request.Content = JsonContent.Create(new { enabled = active });
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new BotIndisponibleException(response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized => "Uchuu refuse la clé de Shameless : refais la liaison avec un nouveau code.",
+                    HttpStatusCode.NotFound => "Uchuu ne sait pas encore faire ça : mets le bot à jour.",
+                    _ => $"Uchuu a répondu une erreur (HTTP {(int)response.StatusCode}) : rien n'est changé."
+                });
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new BotIndisponibleException("Uchuu ne répond pas : vérifie son état avant de réessayer.", ex);
         }
     }
 

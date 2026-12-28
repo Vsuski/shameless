@@ -66,6 +66,24 @@ public class RapportEnrichiTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Le_skin_joue_est_lu_dans_l_illustration_du_client_et_reste_inconnu_sans_elle()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await CreateSerieAsync(client);
+        var gameId = await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
+        await ReadJsonAsync(await EnvoyerRapportAsync(await CodeCompanionAsync(client, serie.SeriesId), Rapport("EUW1_7100000099", "blue", "A",
+            statsDe: i => i == 0
+                ? new { kills = 1, skinSplashPath = "/lol-game-data/assets/ASSETS/Characters/Zed/Skins/Skin13/Images/zed_splash_centered_13.jpg" }
+                : new { kills = 1 })));
+
+        var game = await ReadJsonAsync(await client.GetAsync($"/games/{gameId}", Ct));
+
+        var skins = game.GetProperty("teamA").EnumerateArray().ToDictionary(p => p.GetProperty("playerId").GetInt32(), p => p.GetProperty("skin"));
+        Assert.Equal(13, skins[serie.TeamA[0]].GetInt32());
+        Assert.Equal(JsonValueKind.Null, skins[serie.TeamA[1]].ValueKind);
+    }
+
+    [Fact]
     public async Task La_Serie_donne_le_role_joue_de_chaque_joueur_dans_la_composition_de_sa_game()
     {
         var client = Factory.CreateSignedInClient();

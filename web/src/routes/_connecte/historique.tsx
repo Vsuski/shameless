@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsDownUpIcon, ClapperboardIcon, ClockIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { AjouterDesGames } from "@/components/ajouter-des-games";
+import { BoutonsDePartage } from "@/components/boutons-de-partage";
 import { ClipMiniature } from "@/components/clip-video";
 import { FenetreDeRattachement, Lecteur } from "@/components/fil-de-clips";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
@@ -17,6 +19,7 @@ import { dureeLabel, roleJoue, trierParRole } from "@/lib/game";
 import { calendarCells, daysPlayed, gameWinner, jourDeSoiree, type Month, monthLabel, seriesScore, shiftMonth } from "@/lib/history";
 import { splashUrl } from "@/lib/images-de-champion";
 import { outcomeLabel } from "@/lib/series";
+import { equipesDe } from "@/lib/noms-du-rapport";
 import { sessionQuery } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -150,7 +153,7 @@ function Mois({ month, series, grand }: { month: Month; series: Serie[]; grand: 
           choisi ? "outline-3 -outline-offset-3 outline-white" : grand ? "hover:brightness-125" : "brightness-60 grayscale hover:brightness-100 hover:grayscale-0",
         )}
       >
-        {vedette && <PortraitJoueur large playerId={vedette.playerId} prenom={vedette.prenom} champion={vedette.championId} />}
+        {vedette && <PortraitJoueur large playerId={vedette.playerId} prenom={vedette.prenom} champion={vedette.championId} skin={vedette.skin} />}
         <span className="absolute inset-0 bg-linear-to-t from-black/85 to-transparent" />
         <span className="titre absolute bottom-1.5 left-2.5 text-2xl sm:text-4xl">{d}</span>
         {(grand || choisi) && (
@@ -219,14 +222,14 @@ function Soiree({
   const honte = lePlusVu(games.flatMap((g) => g.dofd));
   const leMvp = joueur(mvp?.id);
   const leDofd = joueur(honte?.id);
-  const image = games.map(mvpDe).find((p) => p?.playerId === mvp?.id)?.championId;
+  const image = games.map(mvpDe).find((p) => p?.playerId === mvp?.id);
   const titre = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" });
   const nbSeries = day.series.filter((s) => s.series.seriesId !== 0).length;
 
   return (
     <section aria-label={date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}>
       <header className="scene relative mt-3 flex min-h-[320px] items-end overflow-hidden">
-        <img src={image ? splashUrl(image) : splashUrl("Thresh", 2)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
+        <img src={image?.championId ? splashUrl(image.championId, image.skin ?? 0) : splashUrl("Thresh", 2)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
         <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/50 to-transparent" />
         <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-8 px-4 pb-6 sm:px-6">
           <div>
@@ -241,7 +244,7 @@ function Soiree({
             {leMvp && (
               <Link to="/joueurs/$playerId" params={{ playerId: String(leMvp.playerId) }} className="flex items-center gap-3">
                 <span className="relative h-20 w-12 overflow-hidden rounded-md ring-2 ring-or">
-                  <PortraitJoueur playerId={leMvp.playerId} prenom={leMvp.prenom} champion={image} />
+                  <PortraitJoueur playerId={leMvp.playerId} prenom={leMvp.prenom} champion={image?.championId} skin={image?.skin} />
                 </span>
                 <span>
                   <span className="text-or">MVP{mvp!.fois > 1 && `, ${mvp!.fois} fois`}</span>
@@ -318,12 +321,14 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h3 className="titre text-5xl">{titre}</h3>
         {!horsSerie && (
-          <p className="flex items-end gap-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <AjouterDesGames seriesId={series.seriesId} outcome={series.outcome} equipes={equipesDe(series.games[0]!)} />
+            <BoutonsDePartage type="series" id={series.seriesId} />
             {series.outcome && <span className="text-doux">{outcomeLabel({ outcome: series.outcome, winningTeam: series.winningTeam })}</span>}
             <span aria-label="Score de la série" className="titre text-5xl">
               <span className={cn(score.a < score.b && "text-doux")}>{score.a}</span> – <span className={cn(score.b < score.a && "text-doux")}>{score.b}</span>
             </span>
-          </p>
+          </div>
         )}
       </div>
       <ol className="flex flex-col gap-2">
@@ -407,12 +412,13 @@ function JoueurDeGame({ joueur, honte }: { joueur: Participant; honte: boolean }
   const role = roleJoue(joueur);
   const champion = champions.data?.find((c) => c.id === joueur.championId);
   return (
-    <span data-testid="joueur-de-game" className="relative flex w-12 flex-col items-center gap-1">
-      <span className="relative size-11 overflow-hidden rounded-md">
-        {champion ? <img src={champion.imageUrl} alt={champion.name} className="size-full object-cover" /> : <PortraitJoueur playerId={joueur.playerId} prenom={joueur.prenom} />}
+    <span data-testid="joueur-de-game" title={joueur.championId ? champion?.name : "Champion inconnu : pas de rapport"} className="relative flex w-14 flex-col items-center gap-1">
+      <span className="relative h-20 w-13 overflow-hidden rounded-md">
+        <PortraitJoueur playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} skin={joueur.skin} />
+        {champion && <span className="sr-only">{champion.name}</span>}
       </span>
       {role && (
-        <span className="absolute top-7 -right-0.5 flex rounded bg-fond p-0.5">
+        <span className="absolute top-15 -right-0.5 flex rounded bg-fond p-0.5">
           <IconeRole role={role} className="size-3.5" />
         </span>
       )}

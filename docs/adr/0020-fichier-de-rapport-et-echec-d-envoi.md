@@ -23,6 +23,10 @@ récupérer plus tard sans rendre le Companion plus puissant ni plus dangereux.
   (**Import d'un Rapport**). Même validation que le Rapport, plus : participants, Sides et
   vainqueur identiques à la Game, sinon refus complet avec la liste des écarts. L'import
   ne change jamais le vainqueur ni la composition ; il recalcule les costs.
+- (2026-12-28) Un Administrateur complète une Série en cours ou interrompue avec les Fichiers de
+  Rapport des games jouées sans le site. La composition est celle de la Série, avec la tolérance
+  de l'ADR 0004 (huit joueurs sur dix) ; Sides, vainqueur et heures viennent du fichier. La Série
+  finit si ces games la décident. Le bot n'annonce rien : la partie est passée.
 
 Alternatives écartées : un webhook Discord dans le Companion (secret copié chez tous les
 joueurs) ; un envoi par l'API et le bot (inutilisable quand l'API est injoignable, et le

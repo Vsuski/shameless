@@ -14,7 +14,8 @@ site affichait alors le rôle de l'Autorole ou le rôle principal du joueur, pas
 ## Décision
 - Le Companion copie dans le `stats` de chaque joueur : `teamPosition` (le
   `detectedTeamPosition` du client), `items` (les sept emplacements, vides tolérés),
-  `spell1Id` et `spell2Id`. Il ajoute à `donnees` les objectifs de chaque équipe lus dans
+  `spell1Id`, `spell2Id` et, depuis le 2026-12-28, `skinSplashPath` (l'API y lit le numéro du
+  skin joué). Il ajoute à `donnees` les objectifs de chaque équipe lus dans
   l'historique du client. Les runes (`PERK0` à `PERK5`, arbres) et `roleBoundItem` sont déjà
   dans les stats.
 - Le contrat de l'API ne change pas : `stats` et `donnees` sont des objets libres. Le rôle joué

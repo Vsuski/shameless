@@ -22,6 +22,9 @@ public class BestOfSeriesRepository : IBestOfSeriesRepository
     public Task<BestOfSeries?> GetWithGamesAsync(int id) =>
         WithGames().SingleOrDefaultAsync(s => s.Id == id);
 
+    public Task<BestOfSeries?> GetByLienPublicAsync(string lien) =>
+        WithGames().AsNoTracking().SingleOrDefaultAsync(s => s.LienPublic == lien);
+
     public Task<List<BestOfSeries>> GetEnCoursWithGamesAsync() =>
         WithGames().Where(s => s.Outcome == SeriesOutcome.EnCours).OrderBy(s => s.Id).ToListAsync();
 

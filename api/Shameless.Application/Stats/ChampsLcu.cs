@@ -57,6 +57,10 @@ internal sealed class ChampsLcu
             : null;
     }
 
+    /// <summary>Le premier grand entier (un horodatage en millisecondes) trouvé sous <paramref name="nom"/>.</summary>
+    public long? Long(string nom) =>
+        Premier([nom], JsonValueKind.Number) is { } valeur && valeur.TryGetInt64(out var entier) ? entier : null;
+
     /// <summary>La première chaîne non vide trouvée sous l'un des <paramref name="noms"/>.</summary>
     public string? Texte(params string[] noms) =>
         noms.Select(nom => Premier([nom], JsonValueKind.String)?.GetString())

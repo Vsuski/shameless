@@ -30,6 +30,8 @@ import { Route as ConnecteSoireePickerRouteImport } from './routes/_connecte/soi
 import { Route as ConnecteTestsTestIdRouteImport } from './routes/_connecte/tests/$testId'
 import { Route as DraftCapitaineLienRouteImport } from './routes/draft/capitaine.$lien'
 import { Route as DraftSpectateurLienRouteImport } from './routes/draft/spectateur.$lien'
+import { Route as PartageGameLienRouteImport } from './routes/partage_.game.$lien'
+import { Route as PartageSerieLienRouteImport } from './routes/partage_.serie.$lien'
 import { Route as ConnecteSeriesSeriesIdOrganisateurRouteImport } from './routes/_connecte/series/$seriesId_.organisateur'
 import { Route as ConnecteSeriesSeriesIdPreparationRouteImport } from './routes/_connecte/series/$seriesId_.preparation'
 
@@ -137,6 +139,16 @@ const DraftSpectateurLienRoute = DraftSpectateurLienRouteImport.update({
   path: '/draft/spectateur/$lien',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartageGameLienRoute = PartageGameLienRouteImport.update({
+  id: '/partage_/game/$lien',
+  path: '/partage/game/$lien',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartageSerieLienRoute = PartageSerieLienRouteImport.update({
+  id: '/partage_/serie/$lien',
+  path: '/partage/serie/$lien',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnecteSeriesSeriesIdOrganisateurRoute =
   ConnecteSeriesSeriesIdOrganisateurRouteImport.update({
     id: '/series/$seriesId_/organisateur',
@@ -169,6 +181,8 @@ export interface FileRoutesByFullPath {
   '/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
+  '/partage/game/$lien': typeof PartageGameLienRoute
+  '/partage/serie/$lien': typeof PartageSerieLienRoute
   '/joueurs/': typeof ConnecteJoueursIndexRoute
   '/soiree/': typeof ConnecteSoireeIndexRoute
   '/series/$seriesId/organisateur': typeof ConnecteSeriesSeriesIdOrganisateurRoute
@@ -193,6 +207,8 @@ export interface FileRoutesByTo {
   '/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
+  '/partage/game/$lien': typeof PartageGameLienRoute
+  '/partage/serie/$lien': typeof PartageSerieLienRoute
   '/joueurs': typeof ConnecteJoueursIndexRoute
   '/soiree': typeof ConnecteSoireeIndexRoute
   '/series/$seriesId/organisateur': typeof ConnecteSeriesSeriesIdOrganisateurRoute
@@ -219,6 +235,8 @@ export interface FileRoutesById {
   '/_connecte/tests/$testId': typeof ConnecteTestsTestIdRoute
   '/draft/capitaine/$lien': typeof DraftCapitaineLienRoute
   '/draft/spectateur/$lien': typeof DraftSpectateurLienRoute
+  '/partage_/game/$lien': typeof PartageGameLienRoute
+  '/partage_/serie/$lien': typeof PartageSerieLienRoute
   '/_connecte/joueurs/': typeof ConnecteJoueursIndexRoute
   '/_connecte/soiree/': typeof ConnecteSoireeIndexRoute
   '/_connecte/series/$seriesId_/organisateur': typeof ConnecteSeriesSeriesIdOrganisateurRoute
@@ -245,6 +263,8 @@ export interface FileRouteTypes {
     | '/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
+    | '/partage/game/$lien'
+    | '/partage/serie/$lien'
     | '/joueurs/'
     | '/soiree/'
     | '/series/$seriesId/organisateur'
@@ -269,6 +289,8 @@ export interface FileRouteTypes {
     | '/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
+    | '/partage/game/$lien'
+    | '/partage/serie/$lien'
     | '/joueurs'
     | '/soiree'
     | '/series/$seriesId/organisateur'
@@ -294,6 +316,8 @@ export interface FileRouteTypes {
     | '/_connecte/tests/$testId'
     | '/draft/capitaine/$lien'
     | '/draft/spectateur/$lien'
+    | '/partage_/game/$lien'
+    | '/partage_/serie/$lien'
     | '/_connecte/joueurs/'
     | '/_connecte/soiree/'
     | '/_connecte/series/$seriesId_/organisateur'
@@ -309,6 +333,8 @@ export interface RootRouteChildren {
   PartageLienRoute: typeof PartageLienRoute
   DraftCapitaineLienRoute: typeof DraftCapitaineLienRoute
   DraftSpectateurLienRoute: typeof DraftSpectateurLienRoute
+  PartageGameLienRoute: typeof PartageGameLienRoute
+  PartageSerieLienRoute: typeof PartageSerieLienRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -460,6 +486,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DraftSpectateurLienRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partage_/game/$lien': {
+      id: '/partage_/game/$lien'
+      path: '/partage/game/$lien'
+      fullPath: '/partage/game/$lien'
+      preLoaderRoute: typeof PartageGameLienRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partage_/serie/$lien': {
+      id: '/partage_/serie/$lien'
+      path: '/partage/serie/$lien'
+      fullPath: '/partage/serie/$lien'
+      preLoaderRoute: typeof PartageSerieLienRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_connecte/series/$seriesId_/organisateur': {
       id: '/_connecte/series/$seriesId_/organisateur'
       path: '/series/$seriesId/organisateur'
@@ -528,6 +568,8 @@ const rootRouteChildren: RootRouteChildren = {
   PartageLienRoute: PartageLienRoute,
   DraftCapitaineLienRoute: DraftCapitaineLienRoute,
   DraftSpectateurLienRoute: DraftSpectateurLienRoute,
+  PartageGameLienRoute: PartageGameLienRoute,
+  PartageSerieLienRoute: PartageSerieLienRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

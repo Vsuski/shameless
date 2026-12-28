@@ -5,7 +5,9 @@ WORKDIR /web
 COPY --from=web package.json package-lock.json ./
 RUN npm ci
 COPY --from=web . .
-RUN npm run build
+# La version affichée en pied de page ; après npm ci pour ne pas le refaire à chaque version.
+ARG VERSION=
+RUN VITE_VERSION="$VERSION" npm run build
 
 FROM caddy:2.10-alpine
 COPY Caddyfile Caddyfile.setup /etc/caddy/

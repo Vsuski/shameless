@@ -263,6 +263,25 @@ public class LiaisonDuBotTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("Salon introuvable", fonctions[1].GetProperty("probleme").GetString());
     }
 
+    [Fact]
+    public async Task Le_superadministrateur_coupe_une_fonction_dans_le_bot_et_une_fonction_inconnue_est_expliquee()
+    {
+        var admin = Factory.CreateAdminClient();
+        var corps = new { active = false };
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await (await SimpleAdministrateurAsync()).PutAsJsonAsync("/administration/bot/fonctions/announces", corps, Ct)).StatusCode);
+        Assert.Empty(Factory.Bot.Requetes);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/administration/bot/fonctions/announces", corps, Ct)).StatusCode);
+        var requete = Assert.Single(Factory.Bot.Requetes);
+        Assert.Equal(("PUT", "/internal/shameless/features/announces", $"Bearer {FakeBot.ApiKey}", """{"enabled":false}"""),
+            (requete.Method, requete.Path, requete.Authorization, requete.Texte));
+
+        var refus = await admin.PutAsJsonAsync("/administration/bot/fonctions/inconnue", corps, Ct);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refus.StatusCode);
+        Assert.Contains("mets le bot à jour", (await refus.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString());
+    }
+
     public static TheoryData<string, bool, bool?> Pannes() => new()
     {
         { "panne", false, null }, { "401", true, false }, { "404", true, null }, { "503", true, null }, { "html", true, null }

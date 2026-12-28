@@ -47,6 +47,9 @@ public class BestOfSeries
     /// </summary>
     public string CodeCompanion { get; set; } = SecretAleatoire.Nouveau();
 
+    /// <summary>Le secret du lien public : qui l'a voit la Série et ses games terminées, même sans compte et sur un site privé. Null : pas de lien.</summary>
+    public string? LienPublic { get; set; }
+
     /// <summary>Remplace le code Companion : l'ancien est refusé.</summary>
     public void RenouvelerCodeCompanion() => CodeCompanion = SecretAleatoire.Nouveau();
 

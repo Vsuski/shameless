@@ -38,6 +38,7 @@ export function PiedDePage() {
             </Button>
           </div>
         </div>
+        <p className="mx-auto max-w-7xl px-4 pb-2 text-sm text-zinc-300 sm:px-6">Version {import.meta.env.VITE_VERSION || "de développement"}</p>
         <p className="mx-auto max-w-7xl px-4 pb-8 text-xs text-doux sm:px-6">
           Fait par {DISCORD}, open source sous licence MIT. Shameless n'est ni approuvé ni sponsorisé par Riot Games. League of Legends et ses images appartiennent à Riot Games, Inc.
         </p>
