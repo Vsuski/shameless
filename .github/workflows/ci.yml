@@ -401,6 +401,7 @@ jobs:
             exit 0
           fi
           avant=$(git rev-list -n 1 "$derniere")
+          echo "avant=$avant" >> "$GITHUB_OUTPUT"
           resultat=$(.github/scripts/companion-a-change.sh "$avant" "$APRES")
           echo "Depuis $derniere : changement de l'exécutable = $resultat"
           if [[ $resultat == oui ]]; then echo "publier=true" >> "$GITHUB_OUTPUT"; else echo "publier=false" >> "$GITHUB_OUTPUT"; fi
@@ -426,17 +427,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          AVANT: ${{ steps.changement.outputs.avant }}
+          APRES: ${{ needs.version.outputs.sha }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           set -euo pipefail
           exe=companion/publish/Shameless.Companion.App.exe
           [[ -f $exe ]] || { echo "::error::$exe absent : dotnet publish n'a pas produit l'exécutable attendu."; exit 1; }
           cp "$exe" Companion.exe
+          .github/scripts/notes-du-companion.sh "$VERSION" Companion.exe "$AVANT" "$APRES" > notes.md
           if sortie=$(gh release view "v$VERSION" 2>&1); then
             gh release upload "v$VERSION" Companion.exe --clobber
+            gh release edit "v$VERSION" --notes-file notes.md
           elif grep -qi 'not found' <<<"$sortie"; then
             gh release create "v$VERSION" Companion.exe \
               --title "Companion $VERSION" --latest \
-              --notes "Exécutable Windows du Companion (Windows 10/11 seulement). Il n'est pas signé : Windows affiche un avertissement « éditeur inconnu » au premier lancement."
+              --notes-file notes.md
           else
             echo "::error::Lecture de la Release v$VERSION impossible : $sortie"
             exit 1
