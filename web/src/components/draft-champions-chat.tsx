@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronsDownIcon, MessageSquareIcon, SendIcon } from "lucide-react";
+import { ChevronsRightIcon, MessageSquareIcon, SendIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { $api } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
@@ -47,7 +47,7 @@ export function spectateurId(): string {
 
 /** Ouvert d'office seulement là où il tient à côté de la draft ; ensuite, le dernier choix fait. */
 function ouvertAuDepart(): boolean {
-  const large = window.innerWidth >= 1024;
+  const large = window.innerWidth >= 1280;
   try {
     return (localStorage.getItem(CLE_CHAT_OUVERT) ?? (large ? "oui" : "non")) === "oui";
   } catch {
@@ -119,8 +119,8 @@ export function BoutonDuChat({ chat: { nonLus, basculer } }: { chat: Chat }) {
   );
 }
 
-/** Le chat : sous la colonne bleue sur un grand écran, comme dans le client LoL ; un volet en bas sinon. */
-export function ChatDeLaDraft({ lien, chat, equipeBlue }: { lien: string; chat: Chat; equipeBlue?: string }) {
+/** Le volet du chat : à droite de la draft sur un grand écran, en bas sinon. */
+export function ChatDeLaDraft({ lien, chat }: { lien: string; chat: Chat }) {
   const { liste, basculer, noterEcrit } = chat;
   const queryClient = useQueryClient();
   const [texte, setTexte] = useState("");
@@ -137,35 +137,31 @@ export function ChatDeLaDraft({ lien, chat, equipeBlue }: { lien: string; chat: 
     if (fil.current) fil.current.scrollTop = fil.current.scrollHeight;
   }, [liste.length]);
 
-  const dire = (contenu: string) => ecrire.mutate({ params: { path: { lien } }, body: { contenu, spectateurId: spectateurId() } });
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    if (texte.trim()) dire(texte.trim());
+    const contenu = texte.trim();
+    if (contenu) ecrire.mutate({ params: { path: { lien } }, body: { contenu, spectateurId: spectateurId() } });
   };
 
   return (
     <section
       aria-label="Chat"
-      className="chat z-40 flex flex-col"
+      className="chat fixed inset-x-0 bottom-0 z-40 flex h-[55vh] flex-col rounded-t-2xl bg-plan shadow-2xl xl:absolute xl:inset-y-0 xl:right-0 xl:left-auto xl:h-auto xl:w-72 xl:rounded-none xl:bg-black/60 xl:shadow-none"
     >
-      <div className="flex items-center justify-between pl-3">
-        <h2>Chat</h2>
+      <div className="flex items-center justify-between py-2 pr-2 pl-4">
+        <h2 className="titre text-2xl">Chat</h2>
         <Button variant="ghost" size="icon" aria-label="Rabattre le chat" title="Rabattre le chat" aria-expanded onClick={basculer}>
-          <ChevronsDownIcon className="size-5" />
+          <ChevronsRightIcon className="size-5 rotate-90 xl:rotate-0" />
         </Button>
       </div>
-      <ul ref={fil} role="log" aria-label="Messages" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-1">
+      <ul ref={fil} role="log" aria-label="Messages" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-2">
         {liste.length === 0 && <li className="mt-auto text-doux">Aucun message.</li>}
         {liste.map((m, i) => (
-          <li key={m.id} className={cn("message flex items-start gap-2 text-sm leading-snug", i === 0 && "mt-auto")}>
-            <AvatarJoueur prenom={m.auteur} avatarUrl={m.avatarUrl} className="size-6 text-xs" />
-            <div className="min-w-0 pt-0.5 wrap-anywhere">
-              <strong className={cn("mr-1.5 font-semibold", !m.equipe ? "spectateur" : equipeBlue && (m.equipe === equipeBlue ? "blue" : "red"))}>{m.auteur}</strong>
-              {EMOTES[m.contenu] ? (
-                <img src={`${EMOTES_DE_LOL}/${EMOTES[m.contenu]!.image}`} alt={EMOTES[m.contenu]!.nom} className="tampon block size-[74px] object-contain" />
-              ) : (
-                <span>{m.contenu}</span>
-              )}
+          <li key={m.id} className={cn("surgit flex items-start gap-2 text-[15px] leading-snug", i === 0 && "mt-auto")}>
+            <AvatarJoueur prenom={m.auteur} avatarUrl={m.avatarUrl} className="mt-0.5 size-6 text-xs" />
+            <div className="min-w-0">
+              <strong className={cn("block text-sm", m.equipe ? "text-white" : "text-doux")}>{m.auteur}</strong>
+              {EMOTES[m.contenu] ? <img src={`${EMOTES_DE_LOL}/${EMOTES[m.contenu]!.image}`} alt={EMOTES[m.contenu]!.nom} className="tampon size-20 object-contain" /> : <span className="break-words">{m.contenu}</span>}
             </div>
           </li>
         ))}
@@ -177,12 +173,12 @@ export function ChatDeLaDraft({ lien, chat, equipeBlue }: { lien: string; chat: 
       )}
       <div role="group" aria-label="Emotes" className="flex justify-between px-3">
         {Object.entries(EMOTES).map(([code, { nom, image }]) => (
-          <button key={code} type="button" title={nom} aria-label={nom} disabled={ecrire.isPending} onClick={() => dire(code)} className="size-10 transition-transform hover:-translate-y-0.5 hover:scale-125">
+          <button key={code} type="button" title={nom} aria-label={nom} disabled={ecrire.isPending} onClick={() => ecrire.mutate({ params: { path: { lien } }, body: { contenu: code, spectateurId: spectateurId() } })} className="size-10 transition-transform hover:-translate-y-1 hover:scale-125">
             <img src={`${EMOTES_DE_LOL}/${image}`} alt="" className="size-full object-contain" />
           </button>
         ))}
       </div>
-      <form onSubmit={envoyer} className="flex gap-2 p-2">
+      <form onSubmit={envoyer} className="flex gap-2 p-3">
         <Input
           aria-label="Message"
           placeholder="Écrire à tous"

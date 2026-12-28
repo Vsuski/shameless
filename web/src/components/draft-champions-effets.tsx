@@ -1,16 +1,26 @@
-import { useEffect, useRef } from "react";
+import { BanIcon, SwordsIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { TourDeLaDraft } from "@/lib/draft-champions";
 import { splashUrl } from "@/lib/images-de-champion";
 import { cn } from "@/lib/utils";
 
-/** Le fond du champ select du client LoL. Une image de Riot : servie par CommunityDragon, jamais copiée dans le dépôt (MIT). */
-const FOND =
-  "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/content/src/leagueclient/gamemodeassets/classic_sru/img/champ-select-planning-intro.jpg";
+/** Le fond suit le champion visé ou choisi : le nouveau balaie l'ancien, en biais. */
+export function Fond({ champion, side }: { champion: string | null; side: string }) {
+  const [pile, setPile] = useState<string[]>([]);
+  if (champion && pile[0] !== champion) setPile([champion, ...pile.filter((c) => c !== champion)].slice(0, 2));
+  return <div aria-hidden className={cn("draft-fond", side)}>{[...pile].reverse().map((c) => <img key={c} src={splashUrl(c)} alt="" />)}</div>;
+}
 
-export function FondDuClient() {
+/** Le changement de phase : deux lames se croisent et annoncent la suite. */
+export function Phase({ action }: { action: string }) {
+  const [vue, setVue] = useState({ action, n: 0 });
+  if (vue.action !== action) setVue({ action, n: vue.n + 1 });
+  if (!vue.n) return null;
+  const Icone = action === "ban" ? BanIcon : SwordsIcon;
   return (
-    <div aria-hidden className="fond-client">
-      <img src={FOND} alt="" />
+    <div key={vue.n} aria-hidden className="draft-phase">
+      <i /><i />
+      <span className="titre"><Icone strokeWidth={2.5} />{action === "ban" ? "Phase de bans" : "Phase de picks"}</span>
     </div>
   );
 }
@@ -45,7 +55,7 @@ interface Grain {
   teinte: string;
 }
 
-const OR = "#c8aa6e";
+const OR = "#f2c14e";
 
 /** Des braises montent derrière la draft, et une gerbe part de la case de chaque champion verrouillé. */
 export function Particules({ tour }: { tour: TourDeLaDraft | null }) {
@@ -91,7 +101,7 @@ export function Particules({ tour }: { tour: TourDeLaDraft | null }) {
   }, []);
 
   const numero = tour?.numero;
-  const teinte = tour?.action === "pick" && tour.side === "blue" ? "#0acbe6" : "#e84057";
+  const teinte = tour?.action === "pick" && tour.side === "blue" ? "#4c9aff" : "#ff5a4f";
   useEffect(() => {
     const place = numero && document.querySelector(`.draft [data-tour="${numero}"]`)?.getBoundingClientRect();
     if (!place || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
