@@ -39,6 +39,9 @@ public class PlayerMonthlyCost
     public int GamesPlayed { get; set; }
     public int Wins { get; set; }
 
+    /// <summary>Assez de Games terminées, dont une notée, pour que le cost ait évolué ce mois-là.</summary>
+    public bool AEvolue => GamesPlayed >= ReglesDuCost.GamesMinimum && NoteMoyenne is not null;
+
     // Navigation property
     public Player Player { get; set; } = null!;
 }

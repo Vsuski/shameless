@@ -197,6 +197,8 @@ terminées dans le mois, dont au moins une notée : le winrate seul ne le fait p
 mois précédent ; sans historique de cost, celui du Rang SoloQ actuel, division  
 comprise (pas du Peak). Le  
 cost n'est jamais remis à zéro.
+- **Placement** : l'état d'un joueur tant qu'aucun mois n'a fait évoluer son cost (cinq games  
+terminées, dont une notée). Une étiquette le dit à côté de son cost ; une fois fini, il ne revient pas.
 - **Cost mensuel** : le cost d'un joueur pour un mois, conservé mois par mois dans  
 `PlayerMonthlyCost` ; un nouveau mois n'efface pas l'historique.
 - **Note de performance** : la note de 0 à 100 d'un joueur pour une game, calculée depuis  

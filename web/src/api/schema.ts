@@ -10256,6 +10256,8 @@ export interface components {
             playerId: number;
             role: null | components["schemas"]["Role"];
             avatarUrl: null | string;
+            /** @default false */
+            isPlacement: boolean;
         };
         GameRecapResponse: {
             /** Format: int32 */
@@ -10747,6 +10749,7 @@ export interface components {
             peakLp: number;
             /** Format: double */
             currentCost: number;
+            isPlacement: boolean;
             avatarUrl: null | string;
             banniereUrl: null | string;
             /** Format: double */
@@ -10769,6 +10772,7 @@ export interface components {
             lp: null | number;
             /** Format: double */
             currentCost: number;
+            isPlacement: boolean;
         };
         PointDeChronologieDto: {
             /** Format: int32 */

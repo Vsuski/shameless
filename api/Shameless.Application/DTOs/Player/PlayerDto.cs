@@ -19,6 +19,8 @@ public class PlayerDto
     public string? PeakSeason { get; set; }
     public int PeakLp { get; set; } = 0;
     public decimal CurrentCost { get; set; }
+    /// <summary>En placement : son cost n'est pas encore définitif, faute d'un mois à cinq Games terminées.</summary>
+    public bool IsPlacement { get; set; } = true;
     /// <summary>La photo du Joueur : choisie, sinon son icône Riot, sinon Discord ; null sans aucune des trois.</summary>
     public string? AvatarUrl { get; set; }
 

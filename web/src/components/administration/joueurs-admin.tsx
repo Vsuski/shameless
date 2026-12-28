@@ -7,7 +7,7 @@ import { ActualisationRiotPanel, BoutonActualiserJoueur } from "@/components/adm
 import { EmblemeDeRang } from "@/components/emblemes-de-rang";
 import { Pagination } from "@/components/pagination";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { LogoDuCost } from "@/components/rank";
+import { EtiquettePlacement, LogoDuCost } from "@/components/rank";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { SelecteurDePeak } from "@/components/selecteur-de-peak";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -220,7 +220,10 @@ function Ligne({
             <span className={cn("titre text-3xl", costTierTexte[palier])}>{palier}</span>
             <span className="titre text-4xl">{costText(cost)}</span>
           </span>
-          {etat?.data && <span className="text-xs whitespace-nowrap text-doux">{etat.data.sourceDuCostDeDepart === "FixeParAdmin" ? "Fixé à la main" : "Calculé"}</span>}
+          <span className="flex items-center gap-2">
+            <EtiquettePlacement joueur={joueur} />
+            {etat?.data && <span className="text-xs whitespace-nowrap text-doux">{etat.data.sourceDuCostDeDepart === "FixeParAdmin" ? "Fixé à la main" : "Calculé"}</span>}
+          </span>
         </output>
         <Button
           variant="ghost"

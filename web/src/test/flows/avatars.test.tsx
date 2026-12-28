@@ -30,6 +30,7 @@ describe("Avatars des joueurs", () => {
     playerId,
     prenom,
     riotId: `${prenom}#EUW`,
+    isPlacement: false,
     rankTier: null,
     rankDivision: null,
     cost: 3,

@@ -13763,7 +13763,8 @@
           "cost",
           "playerId",
           "role",
-          "avatarUrl"
+          "avatarUrl",
+          "isPlacement"
         ],
         "type": "object",
         "properties": {
@@ -13812,6 +13813,10 @@
               "null",
               "string"
             ]
+          },
+          "isPlacement": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -15646,6 +15651,7 @@
           "peakSeason",
           "peakLp",
           "currentCost",
+          "isPlacement",
           "avatarUrl",
           "banniereUrl",
           "costEvolution",
@@ -15743,6 +15749,9 @@
             "type": "number",
             "format": "double"
           },
+          "isPlacement": {
+            "type": "boolean"
+          },
           "avatarUrl": {
             "type": [
               "null",
@@ -15795,7 +15804,8 @@
           "rankTier",
           "rankDivision",
           "lp",
-          "currentCost"
+          "currentCost",
+          "isPlacement"
         ],
         "type": "object",
         "properties": {
@@ -15832,6 +15842,9 @@
           "currentCost": {
             "type": "number",
             "format": "double"
+          },
+          "isPlacement": {
+            "type": "boolean"
           }
         }
       },

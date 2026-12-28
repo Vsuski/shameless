@@ -9,4 +9,5 @@ public class PlayerResponse
     public int? RankDivision { get; set; }
     public int? Lp { get; set; }
     public decimal CurrentCost { get; set; }
+    public bool IsPlacement { get; set; }
 }

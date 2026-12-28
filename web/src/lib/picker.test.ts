@@ -9,6 +9,7 @@ const participant = (playerId: number, overrides: Partial<Participant> = {}): Pa
   prenom: `Joueur ${playerId}`,
   riotId: `J${playerId}#EUW`,
   avatarUrl: null,
+  isPlacement: false,
   rankTier: null,
   rankDivision: null,
   cost: 3,

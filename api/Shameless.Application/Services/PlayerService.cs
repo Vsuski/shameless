@@ -133,7 +133,8 @@ public class PlayerService : IPlayerService
         RankTier = player.RankTier,
         RankDivision = player.RankDivision,
         Lp = player.Lp,
-        CurrentCost = player.CurrentCost
+        CurrentCost = player.CurrentCost,
+        IsPlacement = player.IsPlacement
     };
 
     public async Task<RetirerJoueurResult> RetirerAsync(int playerId)

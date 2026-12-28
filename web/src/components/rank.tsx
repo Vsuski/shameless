@@ -38,6 +38,22 @@ export function LogoDuCost({ tier, className }: { tier: CostTier; className: str
   return <img src={`/cost/${tier.toLowerCase()}.webp`} alt="" className={cn("shrink-0", className)} />;
 }
 
+/** À côté du cost d'un Joueur : il n'est pas encore définitif. Rien une fois le placement fini. */
+export function EtiquettePlacement({ joueur, className }: { joueur: { isPlacement?: boolean }; className?: string }) {
+  if (!joueur.isPlacement) return null;
+  return (
+    <span
+      title="Cost provisoire : il devient définitif après 5 games dans le même mois"
+      className={cn(
+        "inline-block shrink-0 rounded border border-or/60 bg-black/70 px-1.5 py-0.5 font-sans text-[11px] leading-none font-semibold tracking-normal whitespace-nowrap text-[#f2c14e] normal-case",
+        className,
+      )}
+    >
+      Placement
+    </span>
+  );
+}
+
 export function RoleIcon({ role, className }: { role: string | null; className?: string }) {
   const label = roleLabel(role);
   if (!label || !role) return null;

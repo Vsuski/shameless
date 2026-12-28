@@ -112,6 +112,28 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Le_placement_finit_a_la_cinquieme_game_et_ne_revient_pas_le_mois_suivant()
+    {
+        var client = Factory.CreateSignedInClient();
+        Factory.Clock.SetUtcNow(Mars);
+        var serie = await CreateSerieAsync(client, format: 5);
+        async Task<bool> EnPlacementAsync() =>
+            (await JoueurDeLaListeAsync(client, serie.TeamA[0])).GetProperty("isPlacement").GetBoolean();
+        Assert.True(await EnPlacementAsync()); // aucune game jouée
+
+        foreach (var gagnante in new[] { "A", "A", "B", "B" })
+            await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante);
+        Assert.True(await EnPlacementAsync());
+
+        await JouerUneGameNoteeAsync(client, serie.SeriesId, "A");
+        Assert.False(await EnPlacementAsync());
+
+        Factory.Clock.SetUtcNow(Avril);
+        await PlayAndWinAsync(client, await RevancheAsync(client, serie.SeriesId), "A");
+        Assert.False(await EnPlacementAsync());
+    }
+
+    [Fact]
     public async Task L_evolution_du_cost_est_inconnue_quand_le_mois_precedent_n_a_pas_de_ligne()
     {
         var client = Factory.CreateSignedInClient();

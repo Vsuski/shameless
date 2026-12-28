@@ -9,7 +9,7 @@ import { Page } from "@/components/page";
 import { DraftDesJoueurs, PileOuFace } from "@/components/picker-draft";
 import { Tirage, TirageDeRole } from "@/components/picker-tirage";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { LogoDuCost } from "@/components/rank";
+import { EtiquettePlacement, LogoDuCost } from "@/components/rank";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { BoutonRetour } from "@/components/retour";
@@ -308,7 +308,7 @@ function CarteACocher({ joueur, coche, bloque, onClick }: { joueur: Joueur; coch
       type="button"
       role="checkbox"
       aria-checked={coche}
-      aria-label={`${joueur.prenom}, cost ${joueur.currentCost.toFixed(1)}`}
+      aria-label={`${joueur.prenom}, cost ${joueur.currentCost.toFixed(1)}${joueur.isPlacement ? ", en placement" : ""}`}
       disabled={bloque}
       onClick={onClick}
       className={cn(
@@ -325,11 +325,12 @@ function CarteACocher({ joueur, coche, bloque, onClick }: { joueur: Joueur; coch
       )}
       <span className="absolute inset-x-2 bottom-2">
         <span className="titre block truncate text-[26px]">{joueur.prenom}</span>
-        <span className="mt-1 flex items-center gap-1.5 text-sm">
+        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
           {role && <IconeRole role={role} className="size-4" />}
           <LogoDuCost tier={tier} className="size-6" />
           <span className={cn("titre text-lg", costTierTexte[tier])}>{tier}</span>
           <span className="chiffre text-xs text-zinc-300">{joueur.currentCost.toFixed(1)}</span>
+          <EtiquettePlacement joueur={joueur} />
         </span>
       </span>
     </button>

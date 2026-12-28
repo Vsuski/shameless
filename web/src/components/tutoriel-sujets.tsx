@@ -120,7 +120,7 @@ export const sujets: Sujet[] = [
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Quand il bouge</h3>
-          <p className="mt-1">À partir de 5 games terminées dans le mois, puis après chaque game. Il faut au moins une game avec les stats du Companion : sans note, il ne bouge pas.</p>
+          <p className="mt-1">À partir de 5 games terminées dans le mois, puis après chaque game. Il faut au moins une game avec les stats du Companion : sans note, il ne bouge pas. D'ici là, l'étiquette « Placement » dit que ton cost n'est pas encore définitif ; une fois partie, elle ne revient pas.</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Un exemple</h3>

@@ -13,6 +13,7 @@ const participant = (playerId: number, prenom: string): Participant => ({
   prenom,
   riotId: `${prenom}#EUW`,
   avatarUrl: null,
+  isPlacement: false,
   rankTier: null,
   rankDivision: null,
   cost: 3,

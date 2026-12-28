@@ -295,6 +295,7 @@ public class PlayerRepository : IPlayerRepository
         PeakSeason = p.PeakSeason,
         PeakLp = p.PeakLp,
         CurrentCost = p.CurrentCost,
+        IsPlacement = p.IsPlacement,
         AvatarUrl = p.AvatarUrl,
         BanniereUrl = p.User?.BanniereAffichee,
     };

@@ -62,6 +62,19 @@ describe("Joueurs", () => {
     expect(within(bob).getByText("–")).toBeInTheDocument();
   });
 
+  it("marque « Placement » à côté du cost de ceux qui n'ont pas fini le leur, et d'eux seuls", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [player({ id: 1, prenom: "Alice", isPlacement: true }), player({ id: 2, prenom: "Bob", riotId: "Bob#EUW" })],
+      "GET /classements/5v5": { joueurs: [] },
+    });
+
+    renderApp("/joueurs?vue=liste");
+
+    expect(within(await screen.findByRole("row", { name: /Alice/ })).getByText("Placement")).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: /Bob/ })).queryByText("Placement")).not.toBeInTheDocument();
+  });
+
   it("sorts by the clicked column and reverses on a second click", async () => {
     mockApi({
       "GET /auth/me": user(),

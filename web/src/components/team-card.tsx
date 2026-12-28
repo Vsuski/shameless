@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { LogoDuCost } from "@/components/rank";
+import { EtiquettePlacement, LogoDuCost } from "@/components/rank";
 import { costTier, points } from "@/lib/cost";
 import { parRole } from "@/lib/picker";
 import { costTierTexte } from "@/lib/tier-styles";
@@ -33,7 +33,7 @@ export function CarteDeJoueur({ joueur, couronne = false, children }: { joueur: 
       )}
       <span className="absolute inset-x-2 bottom-2">
         <span className="titre block truncate text-[clamp(18px,2.2vw,30px)]">{joueur.prenom}</span>
-        <span className="mt-1 flex items-center gap-1.5 text-sm">
+        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
           {joueur.role && (
             <>
               <span aria-hidden>
@@ -45,6 +45,7 @@ export function CarteDeJoueur({ joueur, couronne = false, children }: { joueur: 
           <LogoDuCost tier={costTier(cost)} className="size-6 max-sm:hidden" />
           <span className={cn("titre text-lg", costTierTexte[costTier(cost)])}>{costTier(cost)}</span>
           <span className="chiffre hidden text-xs text-zinc-300 sm:inline">{cost.toFixed(1)}</span>
+          <EtiquettePlacement joueur={joueur} className="max-sm:px-0.5 max-sm:text-[9px]" />
         </span>
       </span>
       {children}

@@ -9,6 +9,7 @@ const participant = (playerId: number, prenom: string): Schemas["GameParticipant
   prenom,
   riotId: `${prenom}#EUW`,
   avatarUrl: null,
+  isPlacement: false,
   rankTier: null,
   rankDivision: null,
   cost: null,

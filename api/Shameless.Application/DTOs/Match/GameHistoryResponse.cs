@@ -67,9 +67,10 @@ public record GameParticipantDto(
     decimal? Cost,
     int PlayerId,
     Picker.Role? Role = null, // le rôle attribué par l'Autorole, quand il y en a un
-    string? AvatarUrl = null // la photo du Joueur
+    string? AvatarUrl = null, // la photo du Joueur
+    bool IsPlacement = false // son cost n'est pas encore définitif
 )
 {
     public static GameParticipantDto From(Entities.Player player, Picker.Role? role = null) =>
-        new(player.Prenom, player.RiotId, player.RankTier, player.RankDivision, player.CurrentCost, player.Id, role, player.AvatarUrl);
+        new(player.Prenom, player.RiotId, player.RankTier, player.RankDivision, player.CurrentCost, player.Id, role, player.AvatarUrl, player.IsPlacement);
 }

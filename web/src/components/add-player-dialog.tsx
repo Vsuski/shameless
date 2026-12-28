@@ -4,7 +4,7 @@ import { CheckIcon, Loader2Icon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert } from "@/components/query-state";
-import { LogoDuCost, RankBadge } from "@/components/rank";
+import { EtiquettePlacement, LogoDuCost, RankBadge } from "@/components/rank";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -126,8 +126,9 @@ function AjoutEnCours({ prenom, riotId, ajoute }: { prenom: string; riotId: stri
         </Etape>
         <Etape titre="Calcul de son cost" etat={ajoute ? "fait" : "aVenir"}>
           {ajoute && (
-            <span className="font-semibold">
+            <span className="flex items-center gap-2 font-semibold">
               {tier} · {costText(ajoute.currentCost)}
+              <EtiquettePlacement joueur={ajoute} />
             </span>
           )}
         </Etape>

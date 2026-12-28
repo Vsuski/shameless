@@ -116,7 +116,7 @@ public class CostCalculationService
         }
 
         player.CurrentCost = cost!.Cost;
-        player.IsPlacement = !cost.Evolue;
+        player.IsPlacement = !historique.Any(m => m.AEvolue);
         await _playerRepo.UpdateAsync(player);
     }
 

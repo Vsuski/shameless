@@ -19,6 +19,7 @@ const participant = (playerId: number): Schemas["GameParticipantDto"] => ({
   prenom: `J${playerId}`,
   riotId: `J${playerId}#EUW`,
   avatarUrl: null,
+  isPlacement: false,
   rankTier: null,
   rankDivision: null,
   cost: null,
