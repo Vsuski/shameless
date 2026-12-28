@@ -82,7 +82,7 @@
         </ScrollViewer>
       </Border>
       <Panel Grid.Row="2">
-        <TextBlock Classes="doux" Text="Le fichier JSON de chaque game apparaîtra ici." IsVisible="{Binding Diagnostic.SansFichier}" />
+        <TextBlock Classes="doux" Text="Aucune game pour l'instant : le fichier JSON de chacune apparaîtra ici." IsVisible="{Binding Diagnostic.SansFichier}" />
         <ItemsControl ItemsSource="{Binding Diagnostic.Fichiers}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="app:FichierDeGame">
