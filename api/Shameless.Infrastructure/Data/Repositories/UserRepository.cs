@@ -120,6 +120,12 @@ public class UserRepository : IUserRepository
             : RetraitDuDernierResult.PasSuperadmin;
     }
 
+    public async Task<bool> SupprimerAsync(long discordId) =>
+        await _db.Users
+            .Where(u => u.DiscordId == discordId
+                        && (u.Role != UserRole.Superadministrateur || _db.Users.Count(s => s.Role == UserRole.Superadministrateur) > 1))
+            .ExecuteDeleteAsync() > 0;
+
     private static UserDto ToDto(User u) => new()
     {
         Id = u.Id,

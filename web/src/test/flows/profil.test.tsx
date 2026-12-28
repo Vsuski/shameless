@@ -408,4 +408,20 @@ describe("Paramètres (les lames)", () => {
     expect(document.documentElement).toHaveClass("dark");
     expect(within(prefs).getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument();
   });
+
+  it("supprime le compte après confirmation, et dit pourquoi quand c'est refusé", async () => {
+    let essais = 0;
+    const supprimer = vi.fn(() => (++essais === 1 ? problem(409, "Tu es le dernier Superadministrateur.") : new Response(null, { status: 204 })));
+    mockApi(routes({ "DELETE /auth/me": supprimer }));
+    const { router } = renderApp("/compte");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Supprimer mon compte" }));
+    const fenetre = await screen.findByRole("dialog", { name: "Supprimer ton compte ?" });
+    expect(supprimer).not.toHaveBeenCalled();
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Supprimer définitivement" }));
+    expect(await within(fenetre).findByText("Tu es le dernier Superadministrateur.")).toBeInTheDocument();
+
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Supprimer définitivement" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
 });

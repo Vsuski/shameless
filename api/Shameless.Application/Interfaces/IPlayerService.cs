@@ -1,4 +1,5 @@
-﻿using Shameless.Application.DTOs.Players;
+﻿using Shameless.Application.Services;
+using Shameless.Application.DTOs.Players;
 
 namespace Shameless.Application.Interfaces;
 
@@ -28,6 +29,12 @@ public interface IPlayerService
     Task<LinkResult> LinkPlayerAsync(string discordUserId, int playerId, string? username, string? avatarUrl);
     /// <summary>Retire seulement l'association entre l'Utilisateur et son Joueur ; false s'il n'en avait pas.</summary>
     Task<bool> UnlinkPlayerAsync(string discordUserId);
+
+    /// <summary>
+    /// Efface le compte de l'Utilisateur (profil, images, rôle, lien). Son Joueur, les games, clips, votes et pronostics
+    /// restent. Refusé au dernier Superadministrateur.
+    /// </summary>
+    Task<CommandResult<bool>> SupprimerLeCompteAsync(string discordUserId);
     /// <summary>
     /// Un Administrateur change le prénom et le Compte Riot. Un autre compte remplace le PUUID, puis les rangs et le
     /// rôle sont relus ; les games jouées et le cost restent au Joueur.

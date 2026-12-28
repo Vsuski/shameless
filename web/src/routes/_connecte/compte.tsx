@@ -22,7 +22,7 @@ import { matchesPlayer, myPlayerQuery } from "@/lib/players";
 import { problemMessage } from "@/lib/problem";
 import { normalizeTier, rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
 import { useTheme } from "@/lib/theme";
-import { useDeconnexion } from "@/lib/use-deconnexion";
+import { useDeconnexion, useSuppressionDuCompte } from "@/lib/use-deconnexion";
 import { useJoueurs } from "@/lib/use-joueurs";
 import { cn } from "@/lib/utils";
 import { exigerSession } from "@/lib/session";
@@ -521,7 +521,44 @@ function Preferences({ large }: { large?: boolean }) {
             Se déconnecter
           </Button>
         </div>
+        <SupprimerMonCompte />
       </div>
     </Lame>
+  );
+}
+
+function SupprimerMonCompte() {
+  const [ouvert, setOuvert] = useState(false);
+  const supprimer = useSuppressionDuCompte();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+      <span className="text-doux">Compte</span>
+      <Button variant="outline" onClick={() => setOuvert(true)}>
+        Supprimer mon compte
+      </Button>
+      <Dialog open={ouvert} onOpenChange={setOuvert}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Supprimer ton compte ?</DialogTitle>
+            <DialogDescription>
+              Ton profil, tes images, ton rôle sur le site et le lien avec ton joueur sont effacés, sans retour possible. Ton joueur, ses games et ses stats restent, comme tes clips, tes votes et tes pronostics.
+            </DialogDescription>
+          </DialogHeader>
+          {supprimer.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>{problemMessage(supprimer.error)}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOuvert(false)}>
+              Annuler
+            </Button>
+            <Button variant="destructive" disabled={supprimer.isPending} onClick={() => supprimer.mutate({})}>
+              Supprimer définitivement
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

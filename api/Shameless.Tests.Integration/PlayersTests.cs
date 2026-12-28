@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Joueurs;
 using Shameless.Tests.Integration.Infrastructure;
@@ -88,6 +90,50 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(HttpStatusCode.OK, relink.StatusCode);
         var me = await ReadJsonAsync(await client.GetAsync("/players/me", Ct));
         Assert.Equal(playerId, me.GetProperty("id").GetInt32());
+    }
+
+    [Fact]
+    public async Task Supprimer_son_compte_efface_l_utilisateur_sur_tous_ses_appareils_et_garde_le_joueur()
+    {
+        var client = Factory.CreateSignedInClient("6101", "parti");
+        var autreAppareil = Factory.CreateSignedInClient("6101", "parti");
+        var second = Factory.CreateSignedInClient("6102", "reste");
+        var serie = await CreateSerieAsync(client, format: 1);
+        var gameId = await PlayAndWinAsync(client, serie.SeriesId, "A");
+        var playerId = serie.TeamA[0];
+        await ReadJsonAsync(await client.PostAsJsonAsync("/players/link", new { playerId }, Ct));
+        await ReadJsonAsync(await second.PostAsJsonAsync("/players/link", new { playerId }, Ct));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/auth/me", Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await autreAppareil.GetAsync("/auth/me", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync($"/games/{gameId}", Ct)).StatusCode);
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.Users.AnyAsync(u => u.DiscordId == 6101, Ct));
+        var joueur = await db.Players.Include(p => p.User).SingleAsync(p => p.Id == playerId, Ct);
+        Assert.Equal(6102, joueur.User!.DiscordId);
+    }
+
+    [Fact]
+    public async Task Le_dernier_superadministrateur_ne_supprime_pas_son_compte()
+    {
+        var client = Factory.CreateSignedInClient("6103", "chef");
+        await using (var db = Factory.CreateDbContext())
+        {
+            await db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, UserRole.Utilisateur), Ct);
+            await db.Users.Where(u => u.DiscordId == 6103).ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, UserRole.Superadministrateur), Ct);
+        }
+
+        await AssertRefusAsync(await client.DeleteAsync("/auth/me", Ct), HttpStatusCode.Conflict, "dernier Superadministrateur");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/auth/me", Ct)).StatusCode);
+
+        await using (var db = Factory.CreateDbContext())
+        {
+            db.Users.Add(new User { DiscordId = 6104, Role = UserRole.Superadministrateur });
+            await db.SaveChangesAsync(Ct);
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/auth/me", Ct)).StatusCode);
     }
 
     [Fact]

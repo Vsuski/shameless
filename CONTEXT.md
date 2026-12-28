@@ -30,7 +30,8 @@ le Joueur, ses stats et les autres liens restent.
 plus longtemps. Sa photo et son identité s'affichent partout pour le Joueur. S'il se  
 délie, le suivant devient principal (ADR 0018).
 - **Profil** : la page où un Utilisateur voit et gère son Compte Discord et son Joueur  
-lié.
+lié. Il peut y **supprimer son compte** : l'Utilisateur, ses images, son rôle et son lien sont effacés ;  
+le Joueur, les games, clips, votes et pronostics restent. Le dernier Superadministrateur ne le peut pas.
 - **Administrateur** : un Utilisateur qui a reçu ce rôle d'un autre Administrateur ou d'un  
 Superadministrateur (ADR 0017). Il corrige les games, fixe les costs et les peaks,  
 modifie le prénom, le Compte Riot et les Comptes Discord liés des Joueurs, gère les  

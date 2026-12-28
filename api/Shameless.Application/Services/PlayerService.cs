@@ -195,6 +195,20 @@ public class PlayerService : IPlayerService
         return user is not null && await _players.UnlinkUserAsync(user.Id);
     }
 
+    public async Task<CommandResult<bool>> SupprimerLeCompteAsync(string discordUserId)
+    {
+        const string Dernier = "Tu es le dernier Superadministrateur : nommes-en un autre avant de supprimer ton compte.";
+        var discordId = long.Parse(discordUserId);
+        // Déjà supprimé, depuis un autre onglet : rien à refaire.
+        if (await _users.GetByDiscordIdAsync(discordId) is not { } user) return CommandResult<bool>.Ok(true);
+        if (user.Role == UserRole.Superadministrateur && (await _users.ListByRoleAsync(UserRole.Superadministrateur)).Count == 1)
+            return CommandResult<bool>.Conflict(Dernier);
+
+        // Délier d'abord : un autre Compte Discord du Joueur devient le principal.
+        await _players.UnlinkUserAsync(user.Id);
+        return await _users.SupprimerAsync(discordId) ? CommandResult<bool>.Ok(true) : CommandResult<bool>.Conflict(Dernier);
+    }
+
     public async Task<ModifierJoueurResult> ModifierAsync(int playerId, string prenom, string riotId)
     {
         var player = await _players.GetByIdAsync(playerId);

@@ -3,15 +3,18 @@ import { useNavigate } from "@tanstack/react-router";
 import { $api } from "@/api/client";
 import { sessionQuery } from "@/lib/session";
 
-/** La déconnexion : termine la session, vide le cache et renvoie à l'accueil. */
-export function useDeconnexion() {
+/** Une fois la session terminée par l'API : vide le cache et renvoie à l'accueil. */
+function useFinDeSession() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  return $api.useMutation("post", "/auth/logout", {
-    onSuccess: async () => {
-      queryClient.removeQueries();
-      queryClient.setQueryData(sessionQuery.queryKey, null);
-      await navigate({ to: "/" });
-    },
-  });
+  return async () => {
+    queryClient.removeQueries();
+    queryClient.setQueryData(sessionQuery.queryKey, null);
+    await navigate({ to: "/" });
+  };
 }
+
+export const useDeconnexion = () => $api.useMutation("post", "/auth/logout", { onSuccess: useFinDeSession() });
+
+/** Supprime le compte de la personne connectée ; ses games restent. */
+export const useSuppressionDuCompte = () => $api.useMutation("delete", "/auth/me", { onSuccess: useFinDeSession() });

@@ -28,6 +28,9 @@ public interface IUserRepository
     /// </summary>
     Task<UserDto?> SetRoleAsync(long discordId, UserRole role, string promotedBy, DateTime promotedAt, bool createIfMissing);
 
+    /// <summary>Efface la ligne et ses images, sauf si c'est le dernier Superadministrateur (une seule instruction SQL). False si rien n'est effacé.</summary>
+    Task<bool> SupprimerAsync(long discordId);
+
     /// <summary>Remet un Superadministrateur au rang d'utilisateur, sauf s'il est le dernier (une seule instruction SQL).</summary>
     Task<RetraitDuDernierResult> DemoteSuperadminAsync(long discordId);
 }

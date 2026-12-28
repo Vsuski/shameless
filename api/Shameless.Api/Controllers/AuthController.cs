@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Shameless.Api.Auth;
+using Shameless.Api.Extensions;
 using Shameless.Api.Interfaces;
 using Shameless.Api.Models.Responses.Auth;
 using Shameless.Application.Entities;
@@ -159,20 +160,39 @@ public sealed class AuthController : ControllerBase
     {
         // Le profil vient de la base (relu à chaque connexion et au rafraîchissement), pas des claims figés du cookie.
         var row = await users.GetByDiscordIdAsync(User.DiscordIdOrNull() ?? 0);
-        var role = row?.Role ?? UserRole.Utilisateur;
+        // Compte supprimé depuis un autre appareil : le cookie de celui-ci est encore bon, sa session se ferme ici.
+        if (row is null)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Unauthorized();
+        }
+        var role = row.Role;
         return Ok(new AuthUserResponse(
             Valid: true,
             DiscordUserId: User.DiscordId(),
-            Username: row?.DiscordUsername ?? User.Username(),
-            AvatarUrl: row?.AvatarUrl ?? User.AvatarUrl(),
+            Username: row.DiscordUsername ?? User.Username(),
+            AvatarUrl: row.AvatarUrl ?? User.AvatarUrl(),
             IsAdmin: role is UserRole.Administrateur or UserRole.Superadministrateur,
             Role: role,
-            BannerUrl: row?.BannerUrl,
-            BannerColor: row?.BannerColor,
-            DiscordAvatarUrl: row?.DiscordAvatarUrl,
-            BanniereChoisieUrl: row?.BanniereAffichee,
-            IconeRiotUrl: row?.IconeRiotUrl
+            BannerUrl: row.BannerUrl,
+            BannerColor: row.BannerColor,
+            DiscordAvatarUrl: row.DiscordAvatarUrl,
+            BanniereChoisieUrl: row.BanniereAffichee,
+            IconeRiotUrl: row.IconeRiotUrl
         ));
+    }
+
+    /// <summary>
+    /// Supprime le compte de l'Utilisateur connecté et ferme sa session. Son Joueur, les games, clips, votes et pronostics
+    /// restent. 409 pour le dernier Superadministrateur.
+    /// </summary>
+    [HttpDelete("me")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> SupprimerLeCompte([FromServices] IPlayerService joueurs)
+    {
+        var result = await joueurs.SupprimerLeCompteAsync(User.DiscordId());
+        return result.IsOk ? await Logout() : this.Refusal(result);
     }
 
     [HttpPost("logout")]
