@@ -400,7 +400,7 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
             <span
               role="group"
               aria-label={`Équipe ${equipe} · ${equipe === bleu ? "Blue" : "Red"} side`}
-              className={cn("flex gap-1 border-b-4 pb-1.5", winner === equipe ? "border-vert" : "border-transparent", winner && winner !== equipe && "opacity-45")}
+              className={cn("flex gap-1 border-b-4 pb-1.5", winner === equipe ? "border-vert" : "border-transparent", winner && winner !== equipe && "brightness-60 saturate-50")}
             >
               {trierParRole(equipe === "A" ? game.teamA : game.teamB).map((p) => (
                 <JoueurDeGame key={p.playerId} joueur={p} honte={game.dofd.includes(p.playerId)} />
@@ -428,11 +428,12 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
   );
 }
 
-/** Le champion du MVP en fond de la ligne : l'image elle-même s'efface vers les équipes, certains thèmes ayant un fond transparent. */
+/** Le champion du MVP en fond de la ligne : l'image elle-même s'efface vers les équipes, certains thèmes ayant un fond transparent.
+ * Sa largeur suit la place libre à droite des dix portraits (40 rem) : le visage, au centre de l'image, tombe entre eux et le nom. */
 function FondDuMvp({ mvp }: { mvp: Participant }) {
   return (
     <span aria-hidden className="absolute inset-0 overflow-hidden rounded-xl">
-      <span className="absolute inset-y-0 right-0 w-[48%] overflow-hidden max-sm:w-full max-sm:opacity-35 sm:[mask-image:linear-gradient(to_right,transparent,#000_65%)]">
+      <span className="absolute inset-y-0 right-0 w-[max(20rem,100%-40rem)] overflow-hidden max-sm:w-full max-sm:opacity-35 sm:[mask-image:linear-gradient(to_right,transparent,#000_40%)]">
         <PortraitJoueur
           large
           playerId={mvp.playerId}
