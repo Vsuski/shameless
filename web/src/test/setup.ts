@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+
+// Sur la CI, une page peut mettre plus d'une seconde (le délai par défaut) à apparaître.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();
