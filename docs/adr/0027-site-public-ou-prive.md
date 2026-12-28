@@ -18,6 +18,10 @@ un Clip…), les liens d'accès, le code Companion, la liste des Utilisateurs et
 **Une game de test publique** fait exception : son lien secret, créé par un Administrateur, ouvre cette game et son
 replay sans compte, même sur un site privé. La rendre privée invalide le lien.
 
+**Une game ou une Série privée** se ferme aux visiteurs, même sur un site public. `LectureHandler` refuse toute route de
+lecture `games/{id}`, `series/{id}` ou `clips/{id}` qui la touche ; les listes (historique, séries, fiches, clips) la
+retirent. Tout compte connecté la voit. Une nouvelle liste ouverte aux visiteurs doit faire ce tri aussi.
+
 `GET /instance` est ouvert : le site y lit s'il doit demander une connexion.
 
 ## Conséquences

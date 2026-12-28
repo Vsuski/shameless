@@ -17,6 +17,9 @@ public static class ClaimsPrincipalExtensions
     public static long? DiscordIdOrNull(this ClaimsPrincipal user) =>
         long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
+    /// <summary>Personne de connecté : il ne voit rien d'une game privée.</summary>
+    public static bool EstVisiteur(this ClaimsPrincipal user) => user.Identity?.IsAuthenticated != true;
+
     public static string? Username(this ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Name);
 
     public static string? AvatarUrl(this ClaimsPrincipal user) => user.FindFirstValue(AvatarClaim);

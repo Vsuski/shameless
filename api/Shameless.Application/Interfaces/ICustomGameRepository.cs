@@ -11,6 +11,9 @@ public interface ICustomGameRepository
 
     Task<bool> ExisteAsync(int id);
 
+    /// <summary>La game est privée, ou sa Série l'est. Faux si elle n'existe pas.</summary>
+    Task<bool> EstPriveeAsync(int id);
+
     /// <summary>Les ids des games lancées (<c>CreatedAt</c>) dans l'intervalle [debut, fin] (UTC).</summary>
     Task<List<int>> GetIdsLanceesEntreAsync(DateTime debut, DateTime fin);
 
@@ -42,7 +45,7 @@ public interface ICustomGameRepository
     /// </summary>
     Task<CustomGame?> GetByRiotMatchIdAsync(string riotMatchId);
 
-    /// <summary>La game de ce lien public, ou null.</summary>
+    /// <summary>La game de ce lien public, avec sa Série, ou null.</summary>
     Task<CustomGame?> GetByLienPublicAsync(string lien);
 
     /// <summary>Enregistre ce replay ; sans effet si sa partie Riot en a déjà un, même reçu simultanément.</summary>

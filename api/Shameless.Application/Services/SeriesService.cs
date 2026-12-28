@@ -429,29 +429,49 @@ public sealed class SeriesService
             fearless);
     }
 
-    public async Task<SeriesResponse?> GetAsync(int seriesId)
+    public async Task<SeriesResponse?> GetAsync(int seriesId, bool visiteur = false)
     {
         var series = await _series.GetWithGamesAsync(seriesId);
-        return series == null ? null : await ToResponseAsync(series);
+        return series == null ? null : await ToResponseAsync(series, visiteur);
+    }
+
+    /// <summary>
+    /// Change l'ordre, donc le numéro, des games terminées d'une Série. <paramref name="games"/> les donne toutes, une
+    /// fois chacune, de la première à la dernière ; une game en cours reste après elles.
+    /// </summary>
+    public async Task<CommandResult<SeriesResponse>> OrdonnerAsync(int seriesId, IReadOnlyList<int> games)
+    {
+        if (await _series.GetWithGamesAsync(seriesId) is not { } series)
+            return CommandResult<SeriesResponse>.NotFound("Cette Série n'existe pas.");
+        var terminees = series.Games.Where(g => g.Status == GameStatuses.Completed).ToDictionary(g => g.Id);
+        if (games.Count != terminees.Count || !terminees.Keys.ToHashSet().SetEquals(games))
+            return CommandResult<SeriesResponse>.Invalid("L'ordre doit contenir chaque game terminée de la Série, une seule fois.");
+
+        for (var i = 0; i < games.Count; i++) terminees[games[i]].Ordre = i + 1;
+        series.Touch();
+        if (!await _series.TrySaveChangesAsync())
+            return CommandResult<SeriesResponse>.Conflict("La Série vient d'être modifiée par une autre commande : recharge et réessaie.");
+        return CommandResult<SeriesResponse>.Ok((await GetAsync(seriesId))!);
     }
 
     /// <summary>Les Séries en cours, de la plus ancienne à la plus récente.</summary>
-    public async Task<List<SeriesResponse>> GetEnCoursAsync() =>
-        await ToResponsesAsync(await _series.GetEnCoursWithGamesAsync());
+    public async Task<List<SeriesResponse>> GetEnCoursAsync(bool visiteur = false) =>
+        await ToResponsesAsync(await _series.GetEnCoursWithGamesAsync(), visiteur);
 
     /// <summary>Les Séries d'une Soirée avec leur issue, de la plus ancienne à la plus récente.</summary>
-    public async Task<List<SeriesResponse>> GetOfSoireeAsync(int soireeId) =>
-        await ToResponsesAsync(await _series.GetBySoireeWithGamesAsync(soireeId));
+    public async Task<List<SeriesResponse>> GetOfSoireeAsync(int soireeId, bool visiteur = false) =>
+        await ToResponsesAsync(await _series.GetBySoireeWithGamesAsync(soireeId), visiteur);
 
-    private async Task<SeriesResponse> ToResponseAsync(BestOfSeries series) =>
-        (await ToResponsesAsync([series])).Single();
+    private async Task<SeriesResponse> ToResponseAsync(BestOfSeries series, bool visiteur = false) =>
+        (await ToResponsesAsync([series], visiteur)).Single();
 
     /// <summary>
     /// Les Séries lues ; les joueurs détectés inattendus de leurs rapports en revue sont reconnus par
-    /// leur PUUID quand ils sont enregistrés dans Shameless.
+    /// leur PUUID quand ils sont enregistrés dans Shameless. Un visiteur ne reçoit ni les games privées, ni les Séries privées des listes.
     /// </summary>
-    private async Task<List<SeriesResponse>> ToResponsesAsync(IReadOnlyCollection<BestOfSeries> series)
+    private async Task<List<SeriesResponse>> ToResponsesAsync(IReadOnlyCollection<BestOfSeries> series, bool visiteur = false)
     {
+        if (visiteur) series = series.Where(s => !s.Privee).ToList();
         var puuids = series.SelectMany(s => s.Games)
             .Select(g => g.RapportEnRevue)
             .OfType<RapportCompanion>()
@@ -461,11 +481,11 @@ public sealed class SeriesService
         var joueursConnus = puuids.Count == 0
             ? new Dictionary<string, Player>()
             : (await _players.GetByPuuidsAsync(puuids)).GroupBy(p => p.PUUID).ToDictionary(g => g.Key, g => g.First());
-        return series.Select(s => ToResponse(s, joueursConnus)).ToList();
+        return series.Select(s => ToResponse(s, joueursConnus, visiteur)).ToList();
     }
 
     /// <summary>La Série lue ; les rôles de l'Autorole n'y figurent pas pendant une Draft de champions.</summary>
-    private static SeriesResponse ToResponse(BestOfSeries series, IReadOnlyDictionary<string, Player> joueursConnus) => new(
+    private static SeriesResponse ToResponse(BestOfSeries series, IReadOnlyDictionary<string, Player> joueursConnus, bool visiteur) => new(
         SeriesId: series.Id,
         SoireeId: series.SoireeId,
         Format: series.Format,
@@ -478,5 +498,5 @@ public sealed class SeriesService
         TeamB: series.PlayersOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, series.RolesCaches ? null : p.Role)).ToList(),
         CapitaineA: series.CapitaineOf(Equipes.A),
         CapitaineB: series.CapitaineOf(Equipes.B),
-        Games: series.Games.Select(g => SeriesGameResponse.From(g, joueursConnus)).ToList());
+        Games: series.Games.DansLOrdre().Where(g => !visiteur || !g.Privee).Select(g => SeriesGameResponse.From(g, joueursConnus)).ToList());
 }

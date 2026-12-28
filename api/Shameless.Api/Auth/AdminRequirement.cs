@@ -33,11 +33,30 @@ public sealed class AdminHandler(IUserRepository users) : AuthorizationHandler<A
 
 public sealed record LectureRequirement : IAuthorizationRequirement;
 
-public sealed class LectureHandler(IOptions<InstanceOptions> instance) : AuthorizationHandler<LectureRequirement>
+/// <summary>
+/// Un visiteur lit un site public, sauf ce qui touche une game ou une Série privée : toute route de lecture « games/{id} »,
+/// « series/{id} » ou « clips/{id} » est vérifiée ici, les listes le sont dans leur service.
+/// </summary>
+public sealed class LectureHandler(
+    IOptions<InstanceOptions> instance, ICustomGameRepository games, IBestOfSeriesRepository series, IClipRepository clips)
+    : AuthorizationHandler<LectureRequirement>
 {
-    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, LectureRequirement requirement)
+    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, LectureRequirement requirement)
     {
-        if (instance.Value.SitePublic || context.User.Identity?.IsAuthenticated == true) context.Succeed(requirement);
-        return Task.CompletedTask;
+        if (!context.User.EstVisiteur() || (instance.Value.SitePublic && !await EstPriveAsync(context.Resource as HttpContext)))
+            context.Succeed(requirement);
+    }
+
+    private async Task<bool> EstPriveAsync(HttpContext? http)
+    {
+        if ((http?.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText is not { } route) return false;
+        if (!int.TryParse((http.GetRouteValue("gameId") ?? http.GetRouteValue("id"))?.ToString(), out var id)) return false;
+        return route.Split('/')[0] switch
+        {
+            "games" => await games.EstPriveeAsync(id),
+            "series" => await series.GetByIdAsync(id) is { Privee: true },
+            "clips" => await clips.DUneGamePriveeAsync(id),
+            _ => false,
+        };
     }
 }

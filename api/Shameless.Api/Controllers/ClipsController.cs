@@ -48,7 +48,7 @@ public sealed class ClipsController : ControllerBase
                 return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "La soirée est un jour au format AAAA-MM-JJ.");
             jour = lu;
         }
-        var result = await _clips.ListerAsync(auteur, jour, sansGame, masques, page, taille);
+        var result = await _clips.ListerAsync(auteur, jour, sansGame, masques, page, taille, User.EstVisiteur());
         if (!result.IsOk) return this.Refusal(result);
         return result.Value!;
     }
@@ -64,7 +64,7 @@ public sealed class ClipsController : ControllerBase
     [HttpGet("clips/fond")]
     [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<List<ClipDuFond>>(StatusCodes.Status200OK)]
-    public async Task<List<ClipDuFond>> GetDuFond() => await _clips.GetDuFondAsync();
+    public async Task<List<ClipDuFond>> GetDuFond() => await _clips.GetDuFondAsync(User.EstVisiteur());
 
     /// <summary>
     /// Les games à proposer pour rattacher le clip : lancées la veille ou le jour de sa publication

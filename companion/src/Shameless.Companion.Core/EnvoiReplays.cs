@@ -27,6 +27,9 @@ public sealed class EnvoiReplays(
     private readonly Func<TimeSpan, CancellationToken, Task> _attendre = attendre ?? Task.Delay;
     private readonly Dictionary<string, Task<string?>> _lectures = [];
 
+    /// <summary>Le replay d'une partie vient d'être lu : il complète son Fichier de Rapport.</summary>
+    public event Action<string, JsonObject>? ReplayLu;
+
     /// <summary>La game vient de finir : lit sa timeline sans attendre. Ne lève rien.</summary>
     public void Preparer(string riotMatchId, CancellationToken ct = default) => Lecture(riotMatchId, ct);
 
@@ -79,16 +82,24 @@ public sealed class EnvoiReplays(
 
     private async Task<string?> LireAsync(string riotMatchId, CancellationToken ct)
     {
+        if (await LireAsync(client, riotMatchId, ct) is not { } replay) return null;
+        ReplayLu?.Invoke(riotMatchId, (JsonObject)replay.DeepClone());
+        replay.Insert(0, "riotMatchId", riotMatchId);
+        return replay.ToJsonString();
+    }
+
+    /// <summary>Le replay d'une partie, lu dans le client LoL ; null s'il ne l'a pas (encore).</summary>
+    public static async Task<JsonObject?> LireAsync(IClientLol client, string riotMatchId, CancellationToken ct)
+    {
         var gameId = riotMatchId[(riotMatchId.LastIndexOf('_') + 1)..];
-        var timeline = await LireJsonAsync($"/lol-match-history/v1/game-timelines/{gameId}", ct);
+        var timeline = await LireJsonAsync(client, $"/lol-match-history/v1/game-timelines/{gameId}", ct);
         if (timeline?["frames"] is not JsonArray { Count: > 0 }) return null;
-        var historique = await LireJsonAsync($"/lol-match-history/v1/games/{gameId}", ct);
+        var historique = await LireJsonAsync(client, $"/lol-match-history/v1/games/{gameId}", ct);
         if (historique?["participants"] is not JsonArray { Count: > 0 } participants) return null;
 
         // Liste blanche : de l'historique, seulement ce que la timeline ne dit pas (qui est le participant n° 1 à 10).
         return new JsonObject
         {
-            ["riotMatchId"] = riotMatchId,
             ["timeline"] = timeline,
             ["participantIdentities"] = new JsonArray((historique["participantIdentities"] as JsonArray ?? []).Select(i => (JsonNode)new JsonObject
             {
@@ -101,10 +112,10 @@ public sealed class EnvoiReplays(
                 ["teamId"] = p?["teamId"]?.DeepClone(),
                 ["championId"] = p?["championId"]?.DeepClone(),
             }).ToArray()),
-        }.ToJsonString();
+        };
     }
 
-    private async Task<JsonObject?> LireJsonAsync(string chemin, CancellationToken ct)
+    private static async Task<JsonObject?> LireJsonAsync(IClientLol client, string chemin, CancellationToken ct)
     {
         var reponse = await client.LireAsync(chemin, ct);
         return reponse.Statut == 200 ? JsonNode.Parse(reponse.Corps) as JsonObject : null;

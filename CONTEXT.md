@@ -68,7 +68,8 @@ avant les variables d'environnement ; **Délier** l'oublie et y revient. À ne p
 ## Jeu
 
 - **Game** : une partie personnalisée 5v5 jouée par dix joueurs. Entité `CustomGame`.  
-Statut : `pending`, `completed`, `error`.
+Statut : `pending`, `completed`, `error`. Son numéro dans la Série (« Game 2 ») suit l'ordre où elle a été
+jouée, sauf si un Administrateur a changé cet ordre.
 - **Équipe** : les cinq joueurs d'un même camp dans une série. Une équipe garde son  
 identité d'une game à l'autre, même si elle change de side.
 - **Side** : le camp sur la carte pour une game donnée, `blue` ou `red`. À ne pas  
@@ -166,8 +167,11 @@ disparaissent quand la draft est terminée (et avec un Reset). Pas de modératio
 - **Lien capitaine** : lien privé qui permet à un capitaine de jouer la Draft de  
 champions de son Équipe pendant toute la Série, sans se connecter. Le bot l'envoie en DM  
 au Capitaine ; sans bot, ou si le DM échoue, l'organisateur le copie à la main.
-- **Lien public** : ouvre à tous, sans compte, une Game ou une Série terminée qu'un Administrateur a rendue
-  publique. La rendre privée tue ce lien ; sur un site public, la game reste visible.
+- **Game ou Série privée** : une Game et une Série sont publiques au départ. Un Administrateur peut les rendre privées :
+  il faut alors un compte pour les voir, même sur un site public (page, replay, clips, historique, fiches). Une Série
+  privée cache toutes ses Games. Les classements comptent toujours toutes les Games.
+- **Lien public** : ouvre à tous, sans compte, une Game ou une Série terminée, même sur un site privé. La rendre
+  privée tue ce lien.
 - **Lien spectateur** : lien public, en lecture seule, pour regarder les Drafts de  
 champions d'une Série. Disponible dès la création de la Série ; le bot le poste dans le  
 salon général.
@@ -304,6 +308,7 @@ refuse définitivement le Rapport, ou si le Companion est passé à une autre S�
 (il n'envoie jamais un Rapport à une autre Série que la sienne), le Companion le garde et dit à son utilisateur de le  
 remettre à un Superadministrateur ou à un Administrateur, dont il affiche les pseudos Discord  
 (lus à la connexion, gardés en cache) ; rien ne part tout seul vers Discord (ADR 0020).
+Le Companion y ajoute aussi le Replay, que l'Import garde (ADR 0026).
 - **Import d'un Rapport** : un Administrateur dépose un Fichier de Rapport sur une Game  
 terminée, depuis l'Administration, pour y ajouter ses données Riot (stats, champion joué) et  
 recalculer les costs. Il est refusé en entier, avec la liste des écarts, si les participants,  

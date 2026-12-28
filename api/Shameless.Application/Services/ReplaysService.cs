@@ -41,14 +41,21 @@ public sealed class ReplaysService
         if (game.SeriesId != seriesId)
             return CommandResult<bool>.Conflict("Cette partie Riot est déjà rattachée à une game d'une autre Série.");
 
+        await GarderAsync(game.Id, riotMatchId, replay);
+        return CommandResult<bool>.Ok(true);
+    }
+
+    /// <summary>Garde le replay de cette game ; inutilisable ou déjà reçu, il est ignoré.</summary>
+    public async Task GarderAsync(int gameId, string riotMatchId, ReplayDuCompanion replay)
+    {
+        if (replay.Invalidite() != null) return;
         await _games.AjouterReplayAsync(new ReplayDeGame
         {
-            GameId = game.Id,
+            GameId = gameId,
             RiotMatchId = riotMatchId,
             Contenu = replay.ToJson(),
             RecuLe = _clock.GetUtcNow().UtcDateTime
         });
-        return CommandResult<bool>.Ok(true);
     }
 
     /// <summary>Le replay de cette game, ou null si elle n'existe pas ou n'en a pas.</summary>

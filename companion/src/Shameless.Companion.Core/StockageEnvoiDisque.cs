@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Shameless.Companion.Core;
 
@@ -15,8 +16,7 @@ public sealed class StockageEnvoiDisque(string dossierDonnees, string dossierRap
 
     public string EcrireFichierRapport(string riotMatchId, string json)
     {
-        var nomSur = string.Concat(riotMatchId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        var nom = $"rapport-{nomSur}.json";
+        var nom = NomDuFichier(riotMatchId);
         try
         {
             return EcrireDans(dossierRapports, nom, json);
@@ -26,6 +26,29 @@ public sealed class StockageEnvoiDisque(string dossierDonnees, string dossierRap
             // Windows peut interdire Documents à un exécutable non signé : le Rapport ne doit pas être perdu.
             return EcrireDans(Path.Combine(dossierDonnees, "Rapports"), nom, json);
         }
+    }
+
+    private static string NomDuFichier(string riotMatchId) =>
+        $"rapport-{string.Concat(riotMatchId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c))}.json";
+
+    /// <summary>Ajoute le replay au Fichier de Rapport : importé à la main, il donne alors tout à la game.</summary>
+    public void AjouterReplayAuFichier(string riotMatchId, JsonObject replay)
+    {
+        foreach (var dossier in new[] { dossierRapports, Path.Combine(dossierDonnees, "Rapports") })
+        {
+            var chemin = Path.Combine(dossier, NomDuFichier(riotMatchId));
+            if (!File.Exists(chemin) || JsonNode.Parse(File.ReadAllText(chemin)) is not JsonObject rapport) continue;
+            rapport["replay"] = replay;
+            RemplacerFichier(chemin, rapport);
+            return;
+        }
+    }
+
+    /// <summary>Écrit à côté puis déplacé : une coupure ne laisse jamais un Rapport à moitié écrit.</summary>
+    internal static void RemplacerFichier(string chemin, JsonObject rapport)
+    {
+        File.WriteAllText(chemin + ".tmp", rapport.ToJsonString(new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        File.Move(chemin + ".tmp", chemin, overwrite: true);
     }
 
     private static string EcrireDans(string dossier, string nom, string json)

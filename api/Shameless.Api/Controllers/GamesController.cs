@@ -96,7 +96,7 @@ public sealed class GamesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<GameRecapResponse>> ImporterUnRapport(int id, [FromBody] RapportDeGameRequest request)
     {
-        return await ReponseDImportAsync(await _rapports.ImporterAsync(id, request.ToRapport()));
+        return await ReponseDImportAsync(await _rapports.ImporterAsync(id, request.ToRapport()), request);
     }
 
     /// <summary>
@@ -112,9 +112,9 @@ public sealed class GamesController : ControllerBase
     [ProducesResponseType<ImportDeRapportRefuseResponse>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<GameRecapResponse>> AjouterDepuisUnRapport(int id, [FromBody] RapportDeGameRequest request) =>
-        await ReponseDImportAsync(await _rapports.AjouterALaSerieAsync(id, request.ToRapport()));
+        await ReponseDImportAsync(await _rapports.AjouterALaSerieAsync(id, request.ToRapport()), request);
 
-    private async Task<ActionResult<GameRecapResponse>> ReponseDImportAsync(CommandResult<ImportDeRapport> result)
+    private async Task<ActionResult<GameRecapResponse>> ReponseDImportAsync(CommandResult<ImportDeRapport> result, RapportDeGameRequest request)
     {
         if (!result.IsOk) return this.Refusal(result);
         if (!result.Value!.EstAccepte)
@@ -125,6 +125,8 @@ public sealed class GamesController : ControllerBase
                 StatusCode = StatusCodes.Status409Conflict,
                 ContentTypes = { "application/problem+json" }
             };
+        if (request.Replay is { } replay)
+            await _replays.GarderAsync(result.Value.Game!.Id, request.RiotMatchId, replay.ToReplay());
         return (await _gameService.GetRecapAsync(result.Value.Game!.Id))!;
     }
 
@@ -233,7 +235,7 @@ public sealed class GamesController : ControllerBase
     [ProducesResponseType<GameHistoryListResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHistory(int year, int month)
     {
-        var games = await _gameService.GetHistoryAsync(year, month);
+        var games = await _gameService.GetHistoryAsync(year, month, User.EstVisiteur());
         return Ok(new GameHistoryListResponse(games));
     }
 }

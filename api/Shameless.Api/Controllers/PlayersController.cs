@@ -64,7 +64,7 @@ public sealed class PlayersController : ControllerBase
         [FromQuery] string? champion = null,
         [FromQuery] ResultatFiltre? resultat = null)
     {
-        var fiche = await fiches.GetAsync(playerId, new FiltreDeGames(regroupement, role, serieId, champion, resultat));
+        var fiche = await fiches.GetAsync(playerId, new FiltreDeGames(regroupement, role, serieId, champion, resultat), User.EstVisiteur());
         return fiche == null ? JoueurIntrouvable() : Ok(fiche);
     }
 

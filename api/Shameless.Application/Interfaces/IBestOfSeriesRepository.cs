@@ -9,7 +9,7 @@ public interface IBestOfSeriesRepository
 
     Task<BestOfSeries?> GetByIdAsync(int id);
 
-    /// <summary>La Série avec sa composition courante et ses games (participants et joueurs), games triées par id.</summary>
+    /// <summary>La Série avec sa composition courante et ses games (participants et joueurs), games dans l'ordre affiché.</summary>
     Task<BestOfSeries?> GetWithGamesAsync(int id);
 
     /// <summary>La Série de ce lien public, avec ses games, ou null.</summary>

@@ -18,6 +18,9 @@ public class CustomGameRepository : ICustomGameRepository
 
     public Task<bool> ExisteAsync(int id) => _db.CustomGames.AnyAsync(g => g.Id == id);
 
+    public Task<bool> EstPriveeAsync(int id) =>
+        _db.CustomGames.AnyAsync(g => g.Id == id && (g.Privee || (g.Series != null && g.Series.Privee)));
+
     public Task<List<int>> GetIdsLanceesEntreAsync(DateTime debut, DateTime fin) =>
         _db.CustomGames
             .Where(g => g.CreatedAt >= debut && g.CreatedAt <= fin)
@@ -62,7 +65,7 @@ public class CustomGameRepository : ICustomGameRepository
             .SingleOrDefaultAsync(g => g.Id == id);
 
     public Task<CustomGame?> GetByLienPublicAsync(string lien) =>
-        _db.CustomGames.AsNoTracking().SingleOrDefaultAsync(g => g.LienPublic == lien);
+        _db.CustomGames.AsNoTracking().Include(g => g.Series).SingleOrDefaultAsync(g => g.LienPublic == lien);
 
     public Task<CustomGame?> GetByRiotMatchIdAsync(string riotMatchId) =>
         _db.CustomGames

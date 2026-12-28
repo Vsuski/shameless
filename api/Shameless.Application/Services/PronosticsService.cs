@@ -103,7 +103,7 @@ public sealed class PronosticsService
         if (await _games.GetRecitAsync(gameId) is not { } game) return null;
         var votes = (await _votes.GetResultatsAsync(gameId))!;
         var pronostics = game.SeriesId is { } seriesId
-            ? await _pronostics.GetDeLaGameAsync(seriesId, game.NumeroDansLaSerie)
+            ? await _pronostics.GetDeLaGameAsync(seriesId, game.RangDeLancement)
             : [];
         return PronosticsDeLaGame.Evaluer(game, pronostics, votes);
     }

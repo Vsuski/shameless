@@ -94,6 +94,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("played_at");
 
+                    b.Property<bool>("Privee")
+                        .HasColumnType("boolean")
+                        .HasColumnName("privee");
+
                     b.Property<int?>("SoireeId")
                         .HasColumnType("integer")
                         .HasColumnName("soiree_id");
@@ -318,9 +322,17 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("modifiee_par_admin_le");
 
+                    b.Property<int?>("Ordre")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordre");
+
                     b.Property<DateTime>("PlayedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("played_at");
+
+                    b.Property<bool>("Privee")
+                        .HasColumnType("boolean")
+                        .HasColumnName("privee");
 
                     b.Property<string>("RiotMatchData")
                         .HasColumnType("jsonb")

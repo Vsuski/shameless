@@ -11,9 +11,11 @@ namespace Shameless.Api.Models.Requests.Companion;
 /// <c>Chronologie</c> est facultative (ADR 0022) : sans elle le rapport reste valide. Elle donne des points
 /// datés (<c>t</c> en secondes depuis le début) avec, par joueur, kills, deaths, assists, cs, level, vision,
 /// itemsValue et dead, et des événements d'objectifs datés.
+/// <c>Replay</c> n'est que dans le Fichier de Rapport et ne sert qu'à l'import ; le Companion l'envoie sinon à part (ADR 0026).
 /// </remarks>
 public sealed record RapportDeGameRequest(
-    string RiotMatchId, JsonElement Donnees, List<JoueurDuRapportRequest> Joueurs, ChronologieRequest? Chronologie = null)
+    string RiotMatchId, JsonElement Donnees, List<JoueurDuRapportRequest> Joueurs, ChronologieRequest? Chronologie = null,
+    ReplayDuRapportRequest? Replay = null)
 {
     public RapportDeGame ToRapport() => new(
         RiotMatchId ?? "",
@@ -35,6 +37,12 @@ public sealed record RapportDeGameRequest(
 /// le joueur du client à celui du site ; absent des Companions d'avant la v0.1.59.
 /// </summary>
 public sealed record JoueurDuRapportRequest(string Puuid, string Side, int ChampionId, bool Victoire, JsonElement Stats, string? RiotId = null);
+
+/// <summary>Le replay dans le Fichier de Rapport : le même contenu que <see cref="ReplayDeGameRequest"/>.</summary>
+public sealed record ReplayDuRapportRequest(JsonElement Timeline, JsonElement ParticipantIdentities, JsonElement Participants)
+{
+    public ReplayDuCompanion ToReplay() => new(Timeline, ParticipantIdentities, Participants);
+}
 
 /// <summary>La chronologie facultative du rapport (ADR 0022) : points datés par joueur et événements d'objectifs.</summary>
 public sealed record ChronologieRequest(List<PointDeChronologieRequest?>? Points, List<EvenementDeChronologieRequest?>? Evenements)

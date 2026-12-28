@@ -33,7 +33,7 @@ public sealed class ClipRepository : IClipRepository
 
     public async Task<(List<Clip> Clips, int Total)> ListerAsync(FiltreDesClips filtre, int page, int taille)
     {
-        var requete = _db.Clips.AsNoTrackingWithIdentityResolution().AsQueryable();
+        var requete = Visibles(_db.Clips.AsNoTrackingWithIdentityResolution(), filtre.Visiteur);
         if (!string.IsNullOrWhiteSpace(filtre.Auteur))
         {
             var morceau = $"%{filtre.Auteur.Trim()}%";
@@ -58,8 +58,15 @@ public sealed class ClipRepository : IClipRepository
         return (await AvecPrenomsAsync(clips), total);
     }
 
-    public async Task<List<Clip>> GetDuFondAuHasardAsync(int limite) =>
-        await AvecPrenomsAsync(await _db.Clips.AsNoTracking().Where(c => !c.MasqueDuFond).OrderBy(_ => EF.Functions.Random()).Take(limite).ToListAsync());
+    public async Task<List<Clip>> GetDuFondAuHasardAsync(int limite, bool visiteur) =>
+        await AvecPrenomsAsync(await Visibles(_db.Clips.AsNoTracking(), visiteur).Where(c => !c.MasqueDuFond).OrderBy(_ => EF.Functions.Random()).Take(limite).ToListAsync());
+
+    public Task<bool> DUneGamePriveeAsync(int id) => _db.Clips.AnyAsync(c => c.Id == id && c.Game != null
+        && (c.Game.Privee || (c.Game.Series != null && c.Game.Series.Privee)));
+
+    /// <summary>Un visiteur ne voit pas les clips des games privées.</summary>
+    private static IQueryable<Clip> Visibles(IQueryable<Clip> clips, bool visiteur) => !visiteur ? clips
+        : clips.Where(c => c.Game == null || (!c.Game.Privee && (c.Game.Series == null || !c.Game.Series.Privee)));
 
     /// <summary>Le prénom de chaque auteur lié à un Joueur : relu ici plutôt que gardé au dépôt, il suit les liens faits après coup.</summary>
     private async Task<List<Clip>> AvecPrenomsAsync(List<Clip> clips)

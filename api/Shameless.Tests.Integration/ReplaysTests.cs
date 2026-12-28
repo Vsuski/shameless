@@ -99,6 +99,26 @@ public class ReplaysTests(ApiFactory factory) : IntegrationTest(factory)
         replay.GetProperty("joueurs").EnumerateArray().Single(j => j.GetProperty("joueur").GetInt32() == Numero(prenom));
 
     [Fact]
+    public async Task Un_Fichier_de_Rapport_importe_donne_aussi_son_replay_meme_a_une_game_deja_importee()
+    {
+        var client = Factory.CreateSignedInClient();
+        var admin = Factory.CreateAdminClient();
+        var serie = await CreateSerieAsync(client);
+        var gameId = await PlayAndWinAsync(client, serie.SeriesId, "A");
+        var side = (await ReadJsonAsync(await client.GetAsync($"/games/{gameId}", Ct))).GetProperty("teamASide").GetString()!;
+        var fichier = JsonSerializer.SerializeToNode(Rapport(Partie, side, "A"), JsonSerializerOptions.Web)!.AsObject();
+
+        await ReadJsonAsync(await admin.PostAsJsonAsync($"/games/{gameId}/import-rapport", fichier, Ct));
+        Assert.Equal(HttpStatusCode.NotFound, (await LireAsync(client, gameId)).StatusCode);
+
+        fichier["replay"] = JsonSerializer.SerializeToNode(Replay(), JsonSerializerOptions.Web);
+        await ReadJsonAsync(await admin.PostAsJsonAsync($"/games/{gameId}/import-rapport", fichier, Ct));
+
+        var replay = await ReadJsonAsync(await LireAsync(client, gameId));
+        Assert.Equal(serie.TeamA[0], Joueur(replay, "A1").GetProperty("playerId").GetInt32());
+    }
+
+    [Fact]
     public async Task Le_replay_envoye_apres_le_Rapport_se_lit_avec_les_joueurs_de_la_game()
     {
         var (client, serie, gameId, code) = await GameTermineeAsync();

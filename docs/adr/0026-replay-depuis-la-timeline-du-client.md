@@ -16,7 +16,10 @@ qui est le participant n° 1 à 10 : ni PUUID, ni champion.
   le même identifiant Riot et le même Code. Il y joint, par liste blanche, ce qui relie un participant
   à son joueur dans `/lol-match-history/v1/games/{gameId}` : numéro, PUUID, `teamId`, `championId`.
 - Le replay est un bonus : essais espacés en arrière-plan, puis abandon avec une ligne de journal. Il
-  ne passe ni par le Rapport, ni par sa file, ni par son Fichier (ADR 0020), et ne montre rien.
+  ne passe ni par le Rapport, ni par sa file, et ne montre rien.
+- (2026-12-28) Le Fichier de Rapport, lui, porte tout : le Companion y ajoute le replay (`replay`) dès
+  qu'il l'a lu, et complète au démarrage les anciens fichiers tant que le client LoL a encore la partie.
+  Un import (ADR 0020) garde ce replay ; réimporter un fichier complété le donne à une game déjà importée.
 - L'API garde le brut dans une table à part (`replays`), sans navigation depuis la game : aucune liste
   de games ne le charge. Un seul replay par identifiant Riot, le premier reçu.
 - Un replay est accepté si la Série du code a reçu le Rapport de cette partie, même si elle est
@@ -43,8 +46,8 @@ stats) ; convertir à la réception (une meilleure conversion ne profiterait pas
 reçues) ; remplacer la Chronologie, qui reste la source des Courbes.
 
 ## Conséquences
-- Pas de replay pour les games d'avant, les games saisies à la main, ni avec un ancien Companion ; un
-  Rapport refusé puis importé (ADR 0020) n'en a pas non plus.
+- Pas de replay pour les games d'avant, les games saisies à la main, ni avec un ancien Companion,
+  sauf si leur Fichier de Rapport, complété depuis, est importé.
 - Une position par minute : le lecteur estime les trajets.
 - Avec un relevé par minute, la plupart des Téléportations restent invisibles : rien ne les prouve.
 - Le retour des inhibiteurs est estimé à cinq minutes.

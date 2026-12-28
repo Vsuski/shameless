@@ -9478,6 +9478,106 @@
         }
       }
     },
+    "/series/{id}/ordre": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdreDesGamesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdreDesGamesRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdreDesGamesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/series/{id}/stop": {
       "post": {
         "tags": [
@@ -14464,7 +14564,8 @@
       },
       "LienPublicResponse": {
         "required": [
-          "lien"
+          "lien",
+          "privee"
         ],
         "type": "object",
         "properties": {
@@ -14473,6 +14574,9 @@
               "null",
               "string"
             ]
+          },
+          "privee": {
+            "type": "boolean"
           }
         }
       },
@@ -15019,6 +15123,21 @@
                 "$ref": "#/components/schemas/SoireeResponse"
               }
             ]
+          }
+        }
+      },
+      "OrdreDesGamesRequest": {
+        "required": [
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -16061,7 +16180,8 @@
           "riotMatchId",
           "donnees",
           "joueurs",
-          "chronologie"
+          "chronologie",
+          "replay"
         ],
         "type": "object",
         "properties": {
@@ -16084,6 +16204,16 @@
               },
               {
                 "$ref": "#/components/schemas/ChronologieRequest"
+              }
+            ]
+          },
+          "replay": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReplayDuRapportRequest"
               }
             ]
           }
@@ -16518,6 +16648,25 @@
             "items": {
               "$ref": "#/components/schemas/EvenementDuReplay"
             }
+          }
+        }
+      },
+      "ReplayDuRapportRequest": {
+        "required": [
+          "timeline",
+          "participantIdentities",
+          "participants"
+        ],
+        "type": "object",
+        "properties": {
+          "timeline": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "participantIdentities": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "participants": {
+            "$ref": "#/components/schemas/JsonElement"
           }
         }
       },

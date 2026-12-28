@@ -8626,6 +8626,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/series/{id}/ordre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OrdreDesGamesRequest"];
+                    "text/json": components["schemas"]["OrdreDesGamesRequest"];
+                    "application/*+json": components["schemas"]["OrdreDesGamesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeriesResponse"];
+                        "application/json": components["schemas"]["SeriesResponse"];
+                        "text/json": components["schemas"]["SeriesResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/series/{id}/stop": {
         parameters: {
             query?: never;
@@ -10360,6 +10441,7 @@ export interface components {
         LienDuCompanion: "Aucun" | "Lie" | "VientDEtreLie" | "AConfirmer";
         LienPublicResponse: {
             lien: null | string;
+            privee: boolean;
         };
         LiensSerieResponse: {
             /** Format: int32 */
@@ -10504,6 +10586,9 @@ export interface components {
         };
         OpenSoireeResponse: {
             soiree: null | components["schemas"]["SoireeResponse"];
+        };
+        OrdreDesGamesRequest: {
+            games: number[];
         };
         /** @enum {unknown} */
         PartieDuProfil: "Photo" | "Banniere";
@@ -10775,6 +10860,7 @@ export interface components {
             donnees: components["schemas"]["JsonElement"];
             joueurs: components["schemas"]["JoueurDuRapportRequest"][];
             chronologie: null | components["schemas"]["ChronologieRequest"];
+            replay: null | components["schemas"]["ReplayDuRapportRequest"];
         };
         RapportEnRevueResponse: {
             /** Format: int32 */
@@ -10887,6 +10973,11 @@ export interface components {
             positions: components["schemas"]["PositionDuReplay"][];
             mesures: components["schemas"]["MesureDuReplay"][];
             evenements: components["schemas"]["EvenementDuReplay"][];
+        };
+        ReplayDuRapportRequest: {
+            timeline: components["schemas"]["JsonElement"];
+            participantIdentities: components["schemas"]["JsonElement"];
+            participants: components["schemas"]["JsonElement"];
         };
         RepondreResetRequest: {
             accepte: boolean;

@@ -11,7 +11,8 @@ récupérer plus tard sans rendre le Companion plus puissant ni plus dangereux.
 ## Décision
 - Le **Fichier de Rapport** est le corps JSON exact du Rapport envoyé à
   `POST /companion/{code}/rapports`, rien d'autre : un seul format sert l'envoi normal, la
-  file de renvoi, le fichier remis à la main et l'import sur le site.
+  file de renvoi, le fichier remis à la main et l'import sur le site. (2026-12-28) Le Companion y
+  ajoute ensuite le replay, qui part à part dans l'envoi normal (ADR 0026).
 - Le Companion garde le Rapport dans une file locale persistante et le renvoie avec
   backoff (l'API dédoublonne par `riotMatchId`). Sur un refus définitif, il l'abandonne
   de la file mais garde le fichier.

@@ -29,7 +29,10 @@ public interface IClipRepository
     Task<(List<Clip> Clips, int Total)> ListerAsync(FiltreDesClips filtre, int page, int taille);
 
     /// <summary>Au plus <paramref name="limite"/> clips non masqués du Fond, tirés au hasard par la base.</summary>
-    Task<List<Clip>> GetDuFondAuHasardAsync(int limite);
+    Task<List<Clip>> GetDuFondAuHasardAsync(int limite, bool visiteur);
+
+    /// <summary>Ce clip est rattaché à une game privée, ou dont la Série l'est.</summary>
+    Task<bool> DUneGamePriveeAsync(int id);
 
     /// <summary>Enregistre ; false si une autre commande a déposé la même pièce jointe entre-temps.</summary>
     Task<bool> TrySaveChangesAsync();

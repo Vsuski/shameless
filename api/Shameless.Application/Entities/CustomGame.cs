@@ -49,6 +49,12 @@ public class CustomGame
     /// <summary>Le secret du lien public : qui l'a voit la game et son replay, même sans compte et sur un site privé. Null : pas de lien.</summary>
     public string? LienPublic { get; set; }
 
+    /// <summary>Vrai : un visiteur sans compte ne la voit pas, même sur un site public. Voir aussi <see cref="EstPrivee"/>.</summary>
+    public bool Privee { get; set; }
+
+    /// <summary>Privée elle-même, ou dans une Série privée. Demande <c>Series</c> chargée.</summary>
+    public bool EstPrivee => Privee || Series?.Privee == true;
+
     /// <summary>La Draft de champions de la game, null tant qu'elle n'est pas ouverte.</summary>
     public DraftChampions? DraftChampions { get; set; }
 
@@ -64,11 +70,17 @@ public class CustomGame
 
     public string TeamBSide => Sides.Other(TeamASide);
 
+    /// <summary>Sa place dans la Série quand un Administrateur a changé l'ordre des games ; null : l'ordre de lancement, après celles-ci.</summary>
+    public int? Ordre { get; set; }
+
     /// <summary>
-    /// Le rang de la game enregistrée dans sa Série, à partir de 1, dans l'ordre de lancement ; 1 pour
-    /// une game legacy hors Série. Demande <c>Series.Games</c> chargé.
+    /// Le numéro affiché (« Game 2 ») de la game dans sa Série, à partir de 1 ; 1 pour une game legacy hors
+    /// Série. Demande <c>Series.Games</c> chargé.
     /// </summary>
-    public int NumeroDansLaSerie => Series == null ? 1 : Series.Games.Count(g => g.Id <= Id);
+    public int NumeroDansLaSerie => Series == null ? 1 : Series.Games.DansLOrdre().TakeWhile(g => g.Id != Id).Count() + 1;
+
+    /// <summary>Son rang de lancement, que changer l'ordre ne touche pas : les pronostics sont enregistrés sous ce numéro.</summary>
+    public int RangDeLancement => Series == null ? 1 : Series.Games.Count(g => g.Id <= Id);
 
     /// <summary>L'Équipe qui joue le Side donné dans cette game.</summary>
     public string EquipeOn(string side) => side == TeamASide ? Equipes.A : Equipes.B;
@@ -104,4 +116,11 @@ public class CustomGame
     /// <summary>La composition d'une Équipe pour cette game.</summary>
     public IEnumerable<CustomGameParticipant> ParticipantsOf(string equipe) =>
         Participants.Where(p => EquipeOn(p.Side) == equipe);
+}
+
+public static class OrdreDesGames
+{
+    /// <summary>Les games d'une Série dans l'ordre affiché : celui choisi par un Administrateur, puis celui de lancement.</summary>
+    public static IEnumerable<CustomGame> DansLOrdre(this IEnumerable<CustomGame> games) =>
+        games.OrderBy(g => g.Ordre ?? int.MaxValue).ThenBy(g => g.Id);
 }

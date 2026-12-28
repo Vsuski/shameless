@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
 import { ORIGINE_VIDE, player, STATS_VIDES, user } from "@/test/fixtures";
+import { corps } from "@/test/modifier-game";
 import { renderApp } from "@/test/render";
 
 const team = (premierId: number, ...prenoms: string[]): Schemas["GameHistoryParticipantDto"][] =>
@@ -60,6 +61,48 @@ const october: Schemas["GameHistoryListResponse"] = {
 afterEach(() => vi.useRealTimers());
 
 describe("Historique", () => {
+  it("montre le MVP de la soirée sur le champion de sa meilleure game, dans la bulle comme en tête", async () => {
+    // Alice est MVP des games 11 et 13 : Orianna notée 81, Fizz notée 93. Dan ne l'est qu'une fois, mieux noté.
+    const mvp = (g: Schemas["GameHistoryResponse"], id: number, championId: string, note: number) => {
+      const marque = (p: Schemas["GameHistoryParticipantDto"]) =>
+        p.playerId === id
+          ? { ...p, championId, badge: "MeilleurePerf" as const, performance: { note, role: null, sourceDuRole: "Inconnu" as const, composantes: [], noteOrigine: null } }
+          : p;
+      return { ...g, teamA: g.teamA.map(marque), teamB: g.teamB.map(marque) };
+    };
+    const serie = october.games[0]!;
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /games/history/2026/10": {
+        games: [{ ...serie, games: [mvp(game(11, "A", "blue"), 1, "Orianna", 81), mvp(game(12, "B", "red"), 4, "Zed", 97), mvp(game(13, "A", "red"), 1, "Fizz", 93)] }],
+      },
+    });
+    const { container } = renderApp("/historique?annee=2026&mois=10");
+
+    const bulle = await screen.findByRole("button", { name: /3 octobre, 3 games/ });
+    expect(bulle.innerHTML).toContain("Fizz");
+    expect(container.querySelector("header.scene img")).toHaveAttribute("src", expect.stringContaining("Fizz"));
+    expect(screen.getByText("MVP, 2 fois")).toBeInTheDocument();
+  });
+
+  it("laisse un administrateur changer l'ordre des games d'une Série", async () => {
+    const fetchMock = mockApi({
+      "GET /auth/me": user({ isAdmin: true }),
+      "GET /games/history/2026/10": { games: [october.games[0]!] },
+      "PUT /series/5/ordre": {},
+    });
+    renderApp("/historique?annee=2026&mois=10");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Changer l'ordre" }));
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Monter la game 3" }));
+    await userEvent.click(screen.getByRole("button", { name: "Monter la game 2" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(JSON.parse(await corps(fetchMock, "PUT", "/series/5/ordre"))).toEqual({ games: [13, 11, 12] });
+  });
+
   it("shows the series of the month with their teams, score and winners", async () => {
     mockApi({ "GET /auth/me": user(), "GET /games/history/2026/10": october });
 

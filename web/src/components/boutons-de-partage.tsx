@@ -4,12 +4,14 @@ import { $api } from "@/api/client";
 import { BoutonCopier } from "@/components/bouton-copier";
 import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
+import { instanceQuery } from "@/lib/instance";
 import { lienPublicUrl } from "@/lib/liens";
 import { sessionQuery } from "@/lib/session";
 
-/** Le lien public d'une game ou d'une Série, pour les Administrateurs : qui l'a la voit sans compte, jusqu'à ce qu'elle redevienne privée. */
+/** Publique ou privée, pour les Administrateurs. Publique au départ ; privée, une game ou une Série ne se voit plus sans compte. */
 export function BoutonsDePartage({ type, id }: { type: "games" | "series"; id: number }) {
   const session = useQuery(sessionQuery);
+  const instance = useQuery(instanceQuery);
   const queryClient = useQueryClient();
   const admin = session.data?.isAdmin === true && id > 0;
   // Les deux routes ont le même contrat.
@@ -21,19 +23,28 @@ export function BoutonsDePartage({ type, id }: { type: "games" | "series"; id: n
   const retirer = $api.useMutation("delete", chemin, apres);
   if (!admin || !actuel.data) return null;
 
-  const { lien } = actuel.data;
+  const { lien, privee } = actuel.data;
   const enCours = publier.isPending || retirer.isPending;
   const erreur = publier.error ?? retirer.error;
+  // Sur un site public, l'adresse de la page suffit ; sur un site privé, il faut un lien qui ouvre sans compte.
+  const adresse = lien !== null ? lienPublicUrl(type === "games" ? "game" : "serie", lien)
+    : instance.data?.sitePublic ? `${window.location.origin}/${type}/${id}` : null;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {lien === null ? (
-        <Button variant="outline" size="sm" disabled={enCours} title="Crée un lien que tout le monde peut ouvrir, sans compte" onClick={() => publier.mutate(params)}>
+      {privee ? (
+        <Button variant="outline" size="sm" disabled={enCours} title="Privée : il faut un compte pour la voir. La rendre visible par tous." onClick={() => publier.mutate(params)}>
           <GlobeIcon /> Rendre publique
         </Button>
       ) : (
         <>
-          <BoutonCopier nom="Copier le lien public" valeur={lienPublicUrl(type === "games" ? "game" : "serie", lien)} icone={LinkIcon} />
-          <Button variant="outline" size="sm" disabled={enCours} title="Le lien ne marchera plus" onClick={() => retirer.mutate(params)}>
+          {adresse !== null ? (
+            <BoutonCopier nom="Copier le lien public" valeur={adresse} icone={LinkIcon} />
+          ) : (
+            <Button variant="outline" size="sm" disabled={enCours} title="Crée un lien que tout le monde peut ouvrir, sans compte" onClick={() => publier.mutate(params)}>
+              <LinkIcon /> Créer un lien public
+            </Button>
+          )}
+          <Button variant="outline" size="sm" disabled={enCours} title="Il faudra un compte pour la voir, et son lien public ne marchera plus" onClick={() => retirer.mutate(params)}>
             <LockIcon /> Rendre privée
           </Button>
         </>

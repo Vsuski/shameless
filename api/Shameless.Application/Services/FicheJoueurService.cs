@@ -23,11 +23,12 @@ public class FicheJoueurService
         _votes = votes;
     }
 
-    /// <summary>La fiche du Joueur, null s'il n'existe pas.</summary>
-    public async Task<FicheJoueur?> GetAsync(int playerId, FiltreDeGames? filtre = null)
+    /// <summary>La fiche du Joueur, null s'il n'existe pas. Pour un visiteur, les games privées n'y comptent pas.</summary>
+    public async Task<FicheJoueur?> GetAsync(int playerId, FiltreDeGames? filtre = null, bool visiteur = false)
     {
         if (await _players.GetWithUserAsync(playerId) is not { } joueur) return null;
         var games = await _games.GetCompletedGamesOfPlayerAsync(playerId);
+        if (visiteur) games.RemoveAll(g => g.EstPrivee);
         return FicheJoueur.Calculer(joueur, games, await _votes.GetResultatsDesGamesAsync(games), filtre, _fuseau);
     }
 }

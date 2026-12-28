@@ -76,6 +76,30 @@ public class ReplaysTests
     }
 
     [Fact]
+    public async Task Le_replay_lu_rejoint_le_Fichier_de_Rapport_sans_rien_y_changer_d_autre()
+    {
+        var dossier = Directory.CreateTempSubdirectory("replay-fichier").FullName;
+        try
+        {
+            var stockage = new StockageEnvoiDisque(Path.Combine(dossier, "donnees"), Path.Combine(dossier, "rapports"));
+            var chemin = stockage.EcrireFichierRapport(Partie, """{"riotMatchId":"EUW1_100","joueurs":[]}""");
+            var replays = Replays();
+            replays.ReplayLu += stockage.AjouterReplayAuFichier;
+
+            await replays.EnvoyerAsync(Partie, _ids.Lire()!, Ct);
+
+            var fichier = JsonNode.Parse(await File.ReadAllTextAsync(chemin, Ct))!;
+            Assert.Equal(["riotMatchId", "joueurs", "replay"], fichier.AsObject().Select(c => c.Key));
+            Assert.Equal(Timeline, fichier["replay"]!["timeline"]!.ToJsonString());
+            Assert.Single(Envoyes());
+        }
+        finally
+        {
+            Directory.Delete(dossier, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Une_timeline_en_retard_est_relue_a_intervalles_croissants()
     {
         _client.Reponses[UriTimeline] = [new(404, "{}"), new(200, """{"frames":[]}"""), new(200, "pas du json"), new(200, Timeline)];

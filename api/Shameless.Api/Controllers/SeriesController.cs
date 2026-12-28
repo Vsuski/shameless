@@ -111,7 +111,7 @@ public sealed class SeriesController : ControllerBase
     [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ActiveSeriesResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ActiveSeriesResponse>> GetActiveSeries() =>
-        new ActiveSeriesResponse(await _seriesService.GetEnCoursAsync());
+        new ActiveSeriesResponse(await _seriesService.GetEnCoursAsync(User.EstVisiteur()));
 
     [HttpGet("{id:int}")]
     [Authorize(Policy = Policies.Lecture)]
@@ -119,9 +119,22 @@ public sealed class SeriesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SeriesResponse>> GetSeriesStatus(int id)
     {
-        var series = await _seriesService.GetAsync(id);
+        var series = await _seriesService.GetAsync(id, User.EstVisiteur());
         if (series == null) return NotFound();
         return series;
+    }
+
+    /// <summary>Change l'ordre des games terminées d'une Série (Administrateur) : la première devient la « Game 1 ».</summary>
+    [HttpPut("{id:int}/ordre")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType<SeriesResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<SeriesResponse>> Ordonner(int id, [FromBody] OrdreDesGamesRequest request)
+    {
+        var result = await _seriesService.OrdonnerAsync(id, request.Games);
+        return result.IsOk ? result.Value! : this.Refusal(result);
     }
 
     /// <summary>

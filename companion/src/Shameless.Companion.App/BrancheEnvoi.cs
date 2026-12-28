@@ -23,9 +23,15 @@ internal static class BrancheEnvoi
     public static EnvoiViewModel Brancher(
         IClientLol client, SurveillanceFinDeGame surveillance, ConnexionCompanion connexion, Action reverifierCode, IStockageIdentifiants identifiants, CompteDiscord compte, HttpClient http, IJournal journal, CancellationToken arret)
     {
-        var envoi = new EnvoiRapports(new StockageEnvoiDisque(Donnees, Rapports), identifiants, http, journal);
+        var stockage = new StockageEnvoiDisque(Donnees, Rapports);
+        var envoi = new EnvoiRapports(stockage, identifiants, http, journal);
         // Replay (ADR 0026) : lu dès la fin de la game, envoyé en arrière-plan une fois le Rapport reçu.
         var replays = new EnvoiReplays(client, http, journal);
+        replays.ReplayLu += (riotMatchId, replay) =>
+        {
+            try { stockage.AjouterReplayAuFichier(riotMatchId, replay); }
+            catch (Exception e) { journal.Ecrire($"Replay {riotMatchId} absent du Fichier de Rapport : {e.Message}"); }
+        };
         surveillance.RapportConstruit += rapport =>
         {
             // Une custom jouée hors de Shameless : sans cela, elle attendrait en file et partirait vers la Série suivante.

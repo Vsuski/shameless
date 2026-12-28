@@ -107,7 +107,7 @@ public sealed class ClipsService
     /// jour du calendrier des soirées (<see cref="JourDeSoiree"/>) : celui du lancement de la Game du clip, ou
     /// de sa publication sans Game.
     /// </summary>
-    public async Task<CommandResult<ClipsPage>> ListerAsync(string? auteur, DateOnly? soiree, bool? sansGame, bool? masques, int page, int taille)
+    public async Task<CommandResult<ClipsPage>> ListerAsync(string? auteur, DateOnly? soiree, bool? sansGame, bool? masques, int page, int taille, bool visiteur)
     {
         if (page < 1) return CommandResult<ClipsPage>.Invalid("La page commence à 1.");
         if (taille is < 1 or > TailleMaxDePage)
@@ -120,13 +120,13 @@ public sealed class ClipsService
             fin = JourDeSoiree.Debut(jour.AddDays(1), _fuseau);
         }
 
-        var (clips, total) = await _clips.ListerAsync(new FiltreDesClips(auteur, debut, fin, sansGame, masques), page, taille);
+        var (clips, total) = await _clips.ListerAsync(new FiltreDesClips(auteur, debut, fin, sansGame, masques, visiteur), page, taille);
         return CommandResult<ClipsPage>.Ok(new ClipsPage(clips.Select(ClipDeLaListe.From).ToList(), total, page, taille));
     }
 
     /// <summary>Au plus <see cref="TailleDuFond"/> clips éligibles au Fond (non masqués), tirés au hasard.</summary>
-    public async Task<List<ClipDuFond>> GetDuFondAsync() =>
-        (await _clips.GetDuFondAuHasardAsync(TailleDuFond)).Select(ClipDuFond.From).ToList();
+    public async Task<List<ClipDuFond>> GetDuFondAsync(bool visiteur) =>
+        (await _clips.GetDuFondAuHasardAsync(TailleDuFond, visiteur)).Select(ClipDuFond.From).ToList();
 
     /// <summary>
     /// Les games à proposer pour rattacher le clip à la main, de la plus récente à la plus ancienne, ou

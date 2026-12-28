@@ -5,21 +5,36 @@ import { base, recap } from "@/test/modifier-game";
 import { renderApp } from "@/test/render";
 
 describe("Liens publics", () => {
-  it("laisse un admin rendre une game publique, et pas les autres", async () => {
+  it("copie l'adresse d'une game publique au départ, et laisse un admin la rendre privée puis publique", async () => {
     const geste = userEvent.setup();
-    let lien: string | null = null;
-    const fetch = mockApi({
+    let etat: { lien: string | null; privee: boolean } = { lien: null, privee: false };
+    mockApi({
       ...base(),
-      "GET /games/42/lien-public": () => json({ lien }),
-      "PUT /games/42/lien-public": () => json({ lien: (lien = "secret") }),
+      "GET /instance": { sitePublic: true, fondEnClips: true, theme: "Aucun" },
+      "GET /games/42/lien-public": () => json(etat),
+      "DELETE /games/42/lien-public": () => json((etat = { lien: null, privee: true })),
+      "PUT /games/42/lien-public": () => json((etat = { lien: "secret", privee: false })),
     });
     renderApp("/games/42");
-    await screen.findByRole("button", { name: "Modifier la game" });
-    await geste.click(await screen.findByRole("button", { name: "Rendre publique" }));
     await geste.click(await screen.findByRole("button", { name: "Copier le lien public" }));
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/games/42`);
+
+    await geste.click(screen.getByRole("button", { name: "Rendre privée" }));
+    await geste.click(await screen.findByRole("button", { name: "Rendre publique" }));
+    expect(await screen.findByRole("button", { name: "Rendre privée" })).toBeInTheDocument();
+    await geste.click(screen.getByRole("button", { name: "Copier le lien public" }));
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/partage/game/secret`);
-    expect(screen.getByRole("button", { name: "Rendre privée" })).toBeInTheDocument();
-    expect(fetch.mock.calls.some(([r]) => r.method === "PUT")).toBe(true);
+  });
+
+  it("propose de créer un lien sans compte quand le site est privé", async () => {
+    mockApi({
+      ...base(),
+      "GET /instance": { sitePublic: false, fondEnClips: true, theme: "Aucun" },
+      "GET /games/42/lien-public": { lien: null, privee: false },
+    });
+    renderApp("/games/42");
+    expect(await screen.findByRole("button", { name: "Créer un lien public" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copier le lien public" })).not.toBeInTheDocument();
   });
 
   it("ouvre une Série publique sans compte, une game à la fois, sans rien pour modifier", async () => {

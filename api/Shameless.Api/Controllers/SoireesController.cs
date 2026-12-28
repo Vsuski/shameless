@@ -43,7 +43,7 @@ public sealed class SoireesController : ControllerBase
         if (await _soireeService.GetAsync(id) == null)
             return Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette Soirée n'existe pas.");
 
-        return new SoireeSeriesResponse(await _seriesService.GetOfSoireeAsync(id));
+        return new SoireeSeriesResponse(await _seriesService.GetOfSoireeAsync(id, User.EstVisiteur()));
     }
 
     [HttpPost]

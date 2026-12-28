@@ -50,12 +50,13 @@ public class CustomGameService
         await _gameRepo.GetRecitAsync(gameId) is { } game ? GameDuBot.From(game) : null;
 
     /// <summary>Les games terminées des soirées du mois (<see cref="JourDeSoiree"/>), rangées par Série.</summary>
-    public async Task<List<SeriesHistoryResponse>> GetHistoryAsync(int year, int month)
+    public async Task<List<SeriesHistoryResponse>> GetHistoryAsync(int year, int month, bool visiteur = false)
     {
         if (year is < 1 or > 9998 || month is < 1 or > 12) return [];
         var premier = new DateOnly(year, month, 1);
         var games = await _gameRepo.GetTermineesEntreAsync(
             JourDeSoiree.Debut(premier, _fuseau), JourDeSoiree.Debut(premier.AddMonths(1), _fuseau));
+        if (visiteur) games.RemoveAll(g => g.EstPrivee);
         var votes = await _votes.GetResultatsDesGamesAsync(games);
 
         return games
@@ -71,7 +72,7 @@ public class CustomGameService
                     PlayedAt: series?.PlayedAt ?? firstGame.PlayedAt,
                     Outcome: series?.Outcome,
                     WinningTeam: series?.WinningTeam,
-                    Games: group.Select(g =>
+                    Games: group.DansLOrdre().Select(g =>
                     {
                         var lectures = LectureDeLaGame.Calculer(g);
                         List<GameHistoryParticipantDto> Equipe(string equipe) => g.ParticipantsOf(equipe)

@@ -9,6 +9,7 @@ import { ClipMiniature } from "@/components/clip-video";
 import { FenetreDeRattachement, Lecteur } from "@/components/fil-de-clips";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
+import { OrdreDesGames } from "@/components/ordre-des-games";
 import { Page } from "@/components/page";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
@@ -120,6 +121,13 @@ function lePlusVu(ids: number[]): { id: number; fois: number } | undefined {
   return premier && { id: premier[0], fois: premier[1] };
 }
 
+/** Le MVP de la soirée (le plus souvent MVP, puis le mieux noté), tel qu'il était dans sa meilleure game de MVP. */
+function mvpDeLaSoiree(games: Game[]) {
+  const mvps = games.flatMap((g) => mvpDe(g) ?? []).sort((a, b) => (b.performance?.note ?? 0) - (a.performance?.note ?? 0));
+  const mvp = lePlusVu(mvps.map((p) => p.playerId));
+  return mvp && { fois: mvp.fois, joueur: mvps.find((p) => p.playerId === mvp.id)! };
+}
+
 function Mois({ month, series, grand }: { month: Month; series: Serie[]; grand: boolean }) {
   const days = daysPlayed(series);
   const joues = [...days.keys()].sort((a, b) => a - b);
@@ -137,7 +145,7 @@ function Mois({ month, series, grand }: { month: Month; series: Serie[]; grand: 
         </span>
       );
     }
-    const vedette = played.series.flatMap((s) => s.games).map(mvpDe).findLast((p) => p !== undefined);
+    const vedette = mvpDeLaSoiree(played.series.flatMap((s) => s.games))?.joueur;
     const choisi = d === selected;
     const date = new Date(month.year, month.month - 1, d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
     return (
@@ -218,18 +226,17 @@ function Soiree({
   const clip = ordre.find((c) => c.id === ouvert?.id);
 
   const joueur = (id: number | undefined) => games.flatMap(joueursDe).find((p) => p.playerId === id);
-  const mvp = lePlusVu(games.flatMap((g) => mvpDe(g)?.playerId ?? []));
+  const mvp = mvpDeLaSoiree(games);
   const honte = lePlusVu(games.flatMap((g) => g.dofd));
-  const leMvp = joueur(mvp?.id);
+  const leMvp = mvp?.joueur;
   const leDofd = joueur(honte?.id);
-  const image = games.map(mvpDe).find((p) => p?.playerId === mvp?.id);
   const titre = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" });
   const nbSeries = day.series.filter((s) => s.series.seriesId !== 0).length;
 
   return (
     <section aria-label={date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}>
       <header className="scene relative mt-3 flex min-h-[320px] items-end overflow-hidden">
-        <img src={image?.championId ? splashUrl(image.championId, image.skin ?? 0) : splashUrl("Thresh", 2)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
+        <img src={leMvp?.championId ? splashUrl(leMvp.championId, leMvp.skin ?? 0) : splashUrl("Thresh", 2)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
         <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/50 to-transparent" />
         <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-8 px-4 pb-6 sm:px-6">
           <div>
@@ -244,7 +251,7 @@ function Soiree({
             {leMvp && (
               <Link to="/joueurs/$playerId" params={{ playerId: String(leMvp.playerId) }} className="flex items-center gap-3">
                 <span className="relative h-20 w-12 overflow-hidden rounded-md ring-2 ring-or">
-                  <PortraitJoueur playerId={leMvp.playerId} prenom={leMvp.prenom} champion={image?.championId} skin={image?.skin} />
+                  <PortraitJoueur playerId={leMvp.playerId} prenom={leMvp.prenom} champion={leMvp.championId} skin={leMvp.skin} />
                 </span>
                 <span>
                   <span className="text-or">MVP{mvp!.fois > 1 && `, ${mvp!.fois} fois`}</span>
@@ -323,6 +330,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
         {!horsSerie && (
           <div className="flex flex-wrap items-end gap-4">
             <AjouterDesGames seriesId={series.seriesId} outcome={series.outcome} equipes={equipesDe(series.games[0]!)} />
+            <OrdreDesGames seriesId={series.seriesId} games={series.games} />
             <BoutonsDePartage type="series" id={series.seriesId} />
             {series.outcome && <span className="text-doux">{outcomeLabel({ outcome: series.outcome, winningTeam: series.winningTeam })}</span>}
             <span aria-label="Score de la série" className="titre text-5xl">
