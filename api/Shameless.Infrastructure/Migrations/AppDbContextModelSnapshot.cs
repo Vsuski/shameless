@@ -193,11 +193,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("content_type");
 
-                    b.Property<long>("DiscordAttachmentId")
+                    b.Property<long?>("DiscordAttachmentId")
                         .HasColumnType("bigint")
                         .HasColumnName("discord_attachment_id");
 
-                    b.Property<long>("DiscordMessageId")
+                    b.Property<long?>("DiscordMessageId")
                         .HasColumnType("bigint")
                         .HasColumnName("discord_message_id");
 

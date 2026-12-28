@@ -46,8 +46,8 @@ public sealed class ClipRepository : IClipRepository
             requete = requete.Where(c => c.MasqueDuFond == masques);
         if (filtre is { SoireeDebut: { } debut, SoireeFin: { } fin })
             requete = requete.Where(c =>
-                (c.Game != null ? c.Game.CreatedAt : c.PublieLe) >= debut &&
-                (c.Game != null ? c.Game.CreatedAt : c.PublieLe) < fin);
+                (c.Game != null ? c.Game.PlayedAt : c.PublieLe) >= debut &&
+                (c.Game != null ? c.Game.PlayedAt : c.PublieLe) < fin);
 
         var total = await requete.CountAsync();
         var clips = await requete

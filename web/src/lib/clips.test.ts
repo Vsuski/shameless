@@ -1,5 +1,5 @@
 import type { Schemas } from "@/api/client";
-import { grouperParSoiree, libelleDeGame, tailleLabel } from "./clips";
+import { grouperParJour, grouperParSoiree, libelleDeGame, tailleLabel } from "./clips";
 
 const game = (gameId: number, lanceeLe: string, overrides: Partial<Schemas["GameDeLaListeDeClips"]> = {}): Schemas["GameDeLaListeDeClips"] => ({
   gameId,
@@ -37,6 +37,13 @@ describe("grouperParSoiree", () => {
     expect(soirees.map((s) => s.jour)).toEqual(["2026-10-17", "2026-10-16"]);
     expect(soirees[0].games.map((g) => g.game.gameId)).toEqual([3, 2]);
     expect(soirees[0].games[1].clips.map((c) => c.id)).toEqual([11, 13]);
+  });
+
+  it("range une game d'après minuit à la soirée de la veille", () => {
+    const nuit = new Date(2026, 9, 18, 0, 30).toISOString();
+
+    expect(grouperParSoiree([clip(1, game(1, nuit))])[0].jour).toBe("2026-10-17");
+    expect([...grouperParJour([{ ...clip(1, game(1, nuit)), game: null }]).keys()]).toEqual(["2026-10-17"]);
   });
 
   it("ignore les clips sans game", () => {

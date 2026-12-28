@@ -101,6 +101,34 @@ public class ClipsListeTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Le_clip_d_une_game_ajoutee_apres_coup_est_range_a_la_soiree_ou_elle_a_ete_jouee_avec_le_score_de_l_ordre_choisi()
+    {
+        var client = OrganisateurLeSoir();
+        var serie = await CreateSerieAsync(client, format: 3);
+        var premiere = await PlayAndWinAsync(client, serie.SeriesId, "A");
+        var troisieme = await PlayAndWinAsync(client, serie.SeriesId, "B");
+        var deuxieme = await PlayAndWinAsync(client, serie.SeriesId, "B");
+        await using (var db = Factory.CreateDbContext())
+        {
+            // Saisies le lendemain à midi, jouées la veille ; un Administrateur a remis les deux dernières dans l'ordre.
+            await db.CustomGames.Where(g => g.SeriesId == serie.SeriesId).ExecuteUpdateAsync(s => s
+                .SetProperty(g => g.CreatedAt, Soir.AddHours(16).UtcDateTime)
+                .SetProperty(g => g.PlayedAt, Soir.AddHours(5).UtcDateTime)
+                .SetProperty(g => g.Ordre, g => g.Id == premiere ? 1 : g.Id == deuxieme ? 2 : 3), Ct);
+        }
+        var clip = await DeposerAsync("1300000000000000341", Soir.AddHours(17));
+        await ReadJsonAsync(await client.PutAsJsonAsync($"/clips/{clip}/game", new { gameId = deuxieme }, Ct));
+
+        var page = await ListerAsync(client, "?soiree=2026-09-12");
+
+        Assert.Equal([clip], Ids(page));
+        var game = page.GetProperty("items")[0].GetProperty("game");
+        Assert.Equal((2, 1, 1), (game.GetProperty("gameNumber").GetInt32(), game.GetProperty("scoreA").GetInt32(), game.GetProperty("scoreB").GetInt32()));
+        Assert.Empty(Ids(await ListerAsync(client, "?soiree=2026-09-13")));
+        Assert.NotEqual(deuxieme, troisieme);
+    }
+
+    [Fact]
     public async Task La_liste_se_filtre_par_auteur_par_soiree_et_par_absence_de_game()
     {
         var client = OrganisateurLeSoir();

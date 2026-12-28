@@ -1,7 +1,7 @@
 namespace Shameless.Application.Entities;
 
 /// <summary>
-/// Une vidéo d'un moment de game publiée dans <c>#clips</c>, téléchargée par le bot et conservée dans le
+/// Une vidéo d'un moment de game, publiée dans <c>#clips</c> ou importée sur le site, conservée dans le
 /// stockage de l'Instance (ADR 0014). Rattachée à une Game, ou sans Game en attendant un rattachement
 /// manuel. La vidéo vit dans un fichier ; la ligne en garde les métadonnées.
 /// </summary>
@@ -9,11 +9,11 @@ public class Clip
 {
     public int Id { get; set; }
 
-    /// <summary>Le message Discord qui porte la vidéo (snowflake).</summary>
-    public long DiscordMessageId { get; set; }
+    /// <summary>Le message Discord qui porte la vidéo (snowflake) ; null pour un clip importé sur le site.</summary>
+    public long? DiscordMessageId { get; set; }
 
-    /// <summary>La pièce jointe Discord (snowflake), unique : un même dépôt renvoyé ne crée pas de doublon.</summary>
-    public long DiscordAttachmentId { get; set; }
+    /// <summary>La pièce jointe Discord (snowflake), unique : un même dépôt renvoyé ne crée pas de doublon. Null pour un clip importé sur le site.</summary>
+    public long? DiscordAttachmentId { get; set; }
 
     /// <summary>L'auteur du message (snowflake), souvent sans Utilisateur ni Joueur dans Shameless.</summary>
     public long AuteurDiscordId { get; set; }
@@ -27,7 +27,7 @@ public class Clip
     /// <summary>Le nom à montrer sur le site : le prénom s'il est connu, sinon le nom Discord.</summary>
     public string AuteurAffiche => AuteurPrenom ?? AuteurNom;
 
-    /// <summary>Quand le message a été publié dans <c>#clips</c> (UTC) : c'est ce jour qui désigne la Game plausible.</summary>
+    /// <summary>Quand le message a été publié dans <c>#clips</c>, ou la vidéo importée enregistrée (UTC) : c'est ce jour qui désigne la Game plausible.</summary>
     public DateTime PublieLe { get; set; }
 
     /// <summary>Quand l'API a reçu le dépôt (UTC).</summary>

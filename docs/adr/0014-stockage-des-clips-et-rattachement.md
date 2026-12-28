@@ -48,6 +48,13 @@ clip publié après minuit. N'importe quelle Game reste choisissable par son num
 `PUT /clips/{id}/game` rattache ou corrige (rattachement `manuel`), `DELETE /clips/{id}/game`
 retire : le clip redevient sans Game. Le dernier qui enregistre l'emporte.
 
+**Révision (2026-12-28).** Un Utilisateur connecté importe aussi des vidéos depuis le site (`POST /clips`,
+mêmes types et même taille maximale). L'auteur est son compte Discord ; le clip n'a ni message ni pièce jointe
+Discord (colonnes nullables), donc renvoyer deux fois la même vidéo crée deux clips. `publieLe` est la date du
+fichier (`filmeLe`), ou l'instant de l'import si elle est absente, future ou vieille de plus d'un an.
+Le début d'une Game est désormais `PlayedAt`, pas `CreatedAt` : une Game ajoutée après coup est rangée, avec ses
+clips, à la soirée où elle a été jouée.
+
 Alternatives écartées :
 - Garder le lien Discord : il expire, et la spec exclut d'héberger les vidéos ailleurs
   que sur l'Instance.

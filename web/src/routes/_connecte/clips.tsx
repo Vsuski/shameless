@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ClapperboardIcon } from "lucide-react";
 import { CinemaDeClips } from "@/components/cinema-de-clips";
 import { ClipsTous, FilDeClips } from "@/components/fil-de-clips";
+import { ImporterDesClips } from "@/components/importer-des-clips";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,12 +36,15 @@ function Clips() {
     <Page>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="titre text-6xl">Gérer les clips</h1>
-        <Button asChild variant="outline">
-          <Link to="/clips">
-            <ClapperboardIcon />
-            Regarder
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <ImporterDesClips />
+          <Button asChild variant="outline">
+            <Link to="/clips">
+              <ClapperboardIcon />
+              Regarder
+            </Link>
+          </Button>
+        </div>
       </div>
       <Tabs value={vue} onValueChange={(valeur) => navigate({ search: { vue: valeur as Vue } })} className="mb-5">
         <TabsList>

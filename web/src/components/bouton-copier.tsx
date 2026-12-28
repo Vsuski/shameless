@@ -11,7 +11,7 @@ export function BoutonCopier({ nom, valeur, icone: Icone }: { nom: string; valeu
     window.setTimeout(() => setCopie(false), 2000);
   };
   return (
-    <Button variant="outline" title={`Copier : ${nom}`} onClick={() => void copier()}>
+    <Button variant="outline" size="sm" title={`Copier : ${nom}`} onClick={() => void copier()}>
       {copie ? <CheckIcon className="text-vert" /> : <Icone />}
       {copie ? "Copié" : nom}
     </Button>

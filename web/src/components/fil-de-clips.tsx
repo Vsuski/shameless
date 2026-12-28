@@ -63,7 +63,7 @@ export function FilDeClips() {
         <EtatVide
           icone={<VideoIcon className="size-8" />}
           titre="Aucun clip pour l'instant"
-          texte="Poste une vidéo dans le salon #clips de Discord. Elle apparaîtra ici, rangée dans sa game."
+          texte="Poste une vidéo dans le salon #clips de Discord, ou importe-la ici."
         />
       ) : (
         <>

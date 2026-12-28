@@ -1,4 +1,5 @@
 import type { Schemas } from "@/api/client";
+import { jourDeSoiree } from "@/lib/history";
 
 type Clip = Schemas["ClipDeLaListe"];
 type Game = Schemas["GameDeLaListeDeClips"];
@@ -6,8 +7,10 @@ type Game = Schemas["GameDeLaListeDeClips"];
 export type GameDuFil = { game: Game; clips: Clip[] };
 export type SoireeDuFil = { jour: string; games: GameDuFil[] };
 
-/** Le jour local d'un instant, « 2026-10-17 » : la soirée d'une Game. */
+/** Le jour local d'un instant, « 2026-10-17 ». */
 const jourLocal = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
+/** Le jour de sa soirée : après minuit, c'est encore la veille. */
+const soireeDe = (iso: string) => jourDeSoiree(new Date(iso)).toLocaleDateString("sv-SE");
 
 /**
  * Le fil des clips rattachés : par soirée (jour de lancement de la Game), puis par Game, les plus récentes
@@ -24,7 +27,7 @@ export function grouperParSoiree(clips: Clip[]): SoireeDuFil[] {
 
   const parJour = new Map<string, GameDuFil[]>();
   for (const groupe of parGame.values()) {
-    const jour = jourLocal(groupe.game.lanceeLe);
+    const jour = soireeDe(groupe.game.lanceeLe);
     parJour.set(jour, [...(parJour.get(jour) ?? []), groupe]);
   }
 
@@ -40,7 +43,7 @@ export function grouperParSoiree(clips: Clip[]): SoireeDuFil[] {
 export function grouperParJour(clips: Clip[]): Map<string, Clip[]> {
   const parJour = new Map<string, Clip[]>();
   for (const clip of [...clips].sort((a, b) => a.publieLe.localeCompare(b.publieLe) || a.id - b.id)) {
-    const jour = jourLocal(clip.game?.lanceeLe ?? clip.publieLe);
+    const jour = soireeDe(clip.game?.lanceeLe ?? clip.publieLe);
     parJour.set(jour, [...(parJour.get(jour) ?? []), clip]);
   }
   return parJour;

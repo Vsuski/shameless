@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
-import { json, mockApi } from "@/test/api";
+import { json, mockApi, problem } from "@/test/api";
 import { user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
@@ -52,6 +52,35 @@ const liste = (clips: () => Clip[]) => (request: Request) => {
 };
 
 describe("Onglet Clips", () => {
+  it("importe des vidéos de l'appareil, puis montre où les rattacher ; un refus dit quel fichier et pourquoi", async () => {
+    const clips: Clip[] = [];
+    // jsdom ne sait pas relire un formulaire envoyé : on regarde ce qui y est mis.
+    const ajouts = vi.spyOn(FormData.prototype, "append");
+    let envois = 0;
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /clips": liste(() => clips),
+      "POST /clips": () => {
+        if (++envois === 1) return problem(413, "Un clip ne dépasse pas 500 Mo.");
+        clips.push(clip(90 + envois, { nomFichier: "penta.mp4" }));
+        return json(clips.at(-1), 201);
+      },
+    });
+    renderApp("/clips?vue=tous");
+    const video = (nom: string) => new File(["x"], nom, { type: "video/mp4", lastModified: Date.parse("2026-10-17T20:00:00Z") });
+
+    await userEvent.upload(await screen.findByLabelText("Vidéos à importer"), [video("lourd.mp4"), video("penta.mp4")]);
+
+    expect(await screen.findByText("1 clip non importé")).toBeInTheDocument();
+    expect(screen.getByText("lourd.mp4")).toBeInTheDocument();
+    expect(screen.getByText("Un clip ne dépasse pas 500 Mo.")).toBeInTheDocument();
+    expect(ajouts.mock.calls.slice(2)).toEqual([["fichier", expect.objectContaining({ name: "penta.mp4" })], ["filmeLe", "2026-10-17T20:00:00.000Z"]]);
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.upload(screen.getByLabelText("Vidéos à importer"), [video("penta.mp4")]);
+    expect(await screen.findByRole("heading", { name: /À rattacher · 2 clips/ })).toBeInTheDocument();
+  });
+
   it("range les clips par soirée puis par game avec son score, et met les clips sans game à rattacher en tête", async () => {
     const g1 = game(41, 1, { lanceeLe: "2026-10-16T12:00:00Z", scoreA: 0, scoreB: 1 });
     const g2 = game(42, 2);

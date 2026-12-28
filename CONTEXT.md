@@ -350,8 +350,8 @@ draft (ADR 0017, qui révise l'ADR 0013). Ni le Companion ni l'organisateur ne l
 n'a pas à revenir sur le site, sauf pour consulter ou pour un Remplacement entre deux  
 games.
 - **Rift Voice** (ou proxchat) : le logiciel de chat vocal de proximité, dans un repo séparé (`thomas-bsn/riftvoice`).
-- **Clip** : une vidéo d'un moment de game, postée dans le salon `#clips` de Discord.  
-Le bot la télécharge et la dépose à l'API, qui la conserve sur l'Instance (le lien  
+- **Clip** : une vidéo d'un moment de game, postée dans le salon `#clips` de Discord ou importée depuis le site.  
+Pour Discord, le bot la télécharge et la dépose à l'API, qui la conserve sur l'Instance (le lien  
 Discord n'est pas la source durable). Elle est rattachée automatiquement à sa Game  
 seulement s'il existe une unique **Game plausible** : une Game lancée le jour de  
 publication du clip, dans le fuseau de l'Instance, avant sa publication. Sinon le clip  

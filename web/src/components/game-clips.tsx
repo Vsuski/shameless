@@ -21,7 +21,7 @@ export function GameClips({ gameId }: { gameId: number }) {
         ) : clips.isError ? (
           <ErrorAlert error={clips.error} />
         ) : clips.data.length === 0 ? (
-          <p className="text-doux">Aucun clip pour cette Game : ceux de #clips y apparaissent.</p>
+          <p className="text-doux">Aucun clip pour cette Game : ceux de #clips et ceux importés sur le site y apparaissent.</p>
         ) : (
           <ul className="flex flex-col gap-4">
             {clips.data.map((clip) => (

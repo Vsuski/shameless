@@ -248,6 +248,47 @@ public class ClipsTests(ApiFactory factory) : IntegrationTest(factory)
         await AssertRefusAsync(response, HttpStatusCode.RequestEntityTooLarge);
     }
 
+    private static MultipartFormDataContent Import(DateTimeOffset? filmeLe, string contentType = "video/mp4", byte[]? video = null)
+    {
+        var fichier = new ByteArrayContent(video ?? Video);
+        fichier.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        var import = new MultipartFormDataContent { { fichier, "fichier", "penta.mp4" } };
+        if (filmeLe is { } f) import.Add(new StringContent(f.ToString("O")), "filmeLe");
+        return import;
+    }
+
+    [Fact]
+    public async Task Un_membre_importe_des_videos_depuis_le_site_rangees_au_jour_ou_elles_ont_ete_filmees()
+    {
+        var client = OrganisateurLeSoir();
+        var serie = await CreateSerieAsync(client, format: 1);
+        var gameId = await PlayAndWinAsync(client, serie.SeriesId, "A");
+        Factory.Clock.Advance(TimeSpan.FromDays(3));
+
+        var response = await client.PostAsync("/clips", Import(Soir.AddMinutes(30)), Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var deLaGame = await ReadJsonAsync(response);
+        // Deux imports n'ont pas de pièce jointe Discord : l'unicité ne les confond pas. Une date future ne compte pas.
+        var futur = await ReadJsonAsync(await client.PostAsync("/clips", Import(Soir.AddYears(2)), Ct));
+
+        Assert.Equal(gameId, deLaGame.GetProperty("gameId").GetInt32());
+        Assert.NotEqual("", deLaGame.GetProperty("auteurNom").GetString());
+        Assert.Equal(JsonValueKind.Null, futur.GetProperty("gameId").ValueKind);
+        Assert.Equal(Soir.AddDays(3), futur.GetProperty("publieLe").GetDateTimeOffset(), TimeSpan.FromMinutes(1));
+        var fichier = await client.GetAsync($"/clips/{deLaGame.GetProperty("id").GetInt32()}/fichier", Ct);
+        Assert.Equal(Video, await fichier.Content.ReadAsByteArrayAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Un_import_sans_compte_trop_lourd_ou_qui_n_est_pas_une_video_est_refuse()
+    {
+        var client = OrganisateurLeSoir();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Factory.CreateClient().PostAsync("/clips", Import(null), Ct)).StatusCode);
+        await AssertRefusAsync(await client.PostAsync("/clips", Import(null, "text/html"), Ct), HttpStatusCode.BadRequest);
+        await AssertRefusAsync(await client.PostAsync("/clips", Import(null, video: new byte[ApiFactory.TailleMaxDesClips + 1]), Ct), HttpStatusCode.RequestEntityTooLarge);
+    }
+
     [Fact]
     public async Task Un_clip_dont_la_game_en_attente_disparait_reste_sans_game()
     {

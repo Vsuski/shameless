@@ -16,6 +16,7 @@ import { type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef, 
 import { $api, type Schemas } from "@/api/client";
 import { ClipMiniature, clipVideoUrl } from "@/components/clip-video";
 import { FenetreDeRattachement } from "@/components/fil-de-clips";
+import { ImporterDesClips } from "@/components/importer-des-clips";
 import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,10 @@ export function CinemaDeClips({ jour: jourVoulu, clip: clipVoulu, onJour }: { jo
     return (
       <Page className="text-center">
         <h2 className="titre pt-16 text-5xl">Aucun clip pour l'instant</h2>
-        <p className="mt-3 text-doux">Poste une vidéo dans le salon #clips de Discord. Elle apparaîtra ici, à sa date.</p>
+        <p className="mt-3 text-doux">Poste une vidéo dans le salon #clips de Discord, ou importe-la ici.</p>
+        <div className="mt-5 flex justify-center">
+          <ImporterDesClips />
+        </div>
       </Page>
     );
   }
@@ -226,7 +230,7 @@ function Salle({
         <div className="absolute inset-0 bg-linear-to-t from-fond via-transparent via-45% to-transparent" />
         <div className="pointer-events-auto absolute inset-x-3 top-3 flex items-start justify-between gap-3 sm:inset-x-6">
           <h1 className="titre text-4xl text-shadow-lg">{monthLabel(enMois(mois))}</h1>
-          <div className="relative flex gap-2">
+          <div className="relative flex flex-wrap justify-end gap-2">
             {connecte && (
               <Button asChild variant="outline" className={cn(pleinEcran && "hidden")}>
                 <Link to="/clips" search={{ vue: "soiree" }}>
@@ -235,6 +239,7 @@ function Salle({
                 </Link>
               </Button>
             )}
+            {!pleinEcran && <ImporterDesClips />}
             <Button variant="outline" aria-expanded={calendrier} onClick={() => setCalendrier(!calendrier)}>
               <CalendarDaysIcon />
               Calendrier
@@ -429,7 +434,7 @@ function Calendrier({ parJour, jours, jour, onChoisir }: { parJour: ReadonlyMap<
   const tous = [...new Set(jours.map(moisDe))];
   const rang = tous.indexOf(mois);
   return (
-    <div role="dialog" aria-label="Choisir une date" className="surgit absolute top-13 right-0 z-10 w-[min(420px,calc(100vw-24px))] rounded-xl bg-plan p-4 shadow-2xl">
+    <div role="dialog" aria-label="Choisir une date" className="surgit absolute top-full mt-2 right-0 z-10 w-[min(420px,calc(100vw-24px))] rounded-xl bg-plan p-4 shadow-2xl">
       <div className="mb-3 flex items-center justify-between">
         <Button size="icon" variant="ghost" aria-label="Mois précédent" disabled={rang <= 0} onClick={() => setMois(tous[rang - 1]!)}>
           <ChevronLeftIcon />

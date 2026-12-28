@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Shameless.Api.Auth;
 using Shameless.Api.Extensions;
 using Shameless.Api.Models.Requests.Clips;
@@ -17,7 +18,37 @@ public sealed class ClipsController : ControllerBase
 {
     private readonly ClipsService _clips;
 
-    public ClipsController(ClipsService clips) => _clips = clips;
+    private readonly IOptions<ClipsOptions> _options;
+
+    public ClipsController(ClipsService clips, IOptions<ClipsOptions> options)
+    {
+        _clips = clips;
+        _options = options;
+    }
+
+    /// <summary>
+    /// Importe une vidéo depuis le site, au nom de l'Utilisateur connecté : elle va à l'unique Game plausible du jour
+    /// où elle a été filmée, sinon elle reste sans Game. 413 au-delà de la taille maximale d'un clip.
+    /// </summary>
+    [HttpPost("clips")]
+    [LimiteDesClips]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType<ClipResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+    public async Task<ActionResult<ClipResponse>> Importer([FromForm] ImportDeClipRequest request, CancellationToken ct)
+    {
+        if (request.Fichier is not { } fichier)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "La vidéo du clip (fichier) est requise.");
+        var max = _options.Value.MaxFileSizeBytes;
+        if (fichier.Length > max)
+            return Problem(statusCode: StatusCodes.Status413PayloadTooLarge, detail: $"Un clip ne dépasse pas {max / (1024 * 1024)} Mo.");
+
+        await using var video = fichier.OpenReadStream();
+        var result = await _clips.ImporterAsync(
+            long.Parse(User.DiscordId()), User.Username() ?? "", request.FilmeLe, fichier.FileName, fichier.ContentType ?? "", fichier.Length, video, ct);
+        return result.IsOk ? StatusCode(StatusCodes.Status201Created, result.Value) : this.Refusal(result);
+    }
 
     /// <summary>Les clips rattachés à une game, du plus ancien au plus récent publié.</summary>
     [HttpGet("games/{gameId:int}/clips")]

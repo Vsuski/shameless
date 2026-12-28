@@ -23,15 +23,15 @@ public class CustomGameRepository : ICustomGameRepository
 
     public Task<List<int>> GetIdsLanceesEntreAsync(DateTime debut, DateTime fin) =>
         _db.CustomGames
-            .Where(g => g.CreatedAt >= debut && g.CreatedAt <= fin)
+            .Where(g => g.PlayedAt >= debut && g.PlayedAt <= fin)
             .Select(g => g.Id)
             .ToListAsync();
 
     public Task<List<CustomGame>> GetLanceesEntreAsync(DateTime debut, DateTime fin) =>
         _db.CustomGames.AsNoTrackingWithIdentityResolution()
             .Include(g => g.Series).ThenInclude(s => s!.Games)
-            .Where(g => g.CreatedAt >= debut && g.CreatedAt <= fin)
-            .OrderByDescending(g => g.CreatedAt).ThenByDescending(g => g.Id)
+            .Where(g => g.PlayedAt >= debut && g.PlayedAt <= fin)
+            .OrderByDescending(g => g.PlayedAt).ThenByDescending(g => g.Id)
             .ToListAsync();
 
     public Task<RapportCompanion?> GetRapportAsync(int id) =>

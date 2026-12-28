@@ -3,10 +3,10 @@ using Shameless.Application.Discord;
 
 namespace Shameless.Application.Clips;
 
-/// <summary>Ce que le bot dépose pour une vidéo de <c>#clips</c>, la vidéo à part (ADR 0014).</summary>
+/// <summary>Une vidéo de <c>#clips</c> déposée par le bot, ou importée sur le site (sans message ni pièce jointe), la vidéo à part (ADR 0014).</summary>
 public sealed record DepotDeClip(
-    long MessageId,
-    long AttachmentId,
+    long? MessageId,
+    long? AttachmentId,
     long AuteurDiscordId,
     string AuteurNom,
     DateTime PublieLe,
@@ -68,9 +68,9 @@ public sealed record GameDeLaListeDeClips(
     {
         var jouees = game.Series == null
             ? [game]
-            : game.Series.Games.Where(g => g.Id <= game.Id).ToList();
+            : game.Series.Games.DansLOrdre().Take(game.NumeroDansLaSerie).ToList();
         return new(
-            game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.CreatedAt,
+            game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.PlayedAt,
             jouees.Count(g => g.WinningTeam == Equipes.A), jouees.Count(g => g.WinningTeam == Equipes.B));
     }
 }
@@ -139,7 +139,7 @@ public sealed record ClipDuFond(int Id, string AuteurNom, int? GameId)
 public sealed record GameCandidateDuClip(int GameId, int? SeriesId, int GameNumber, int? BestOf, DateTime LanceeLe)
 {
     public static GameCandidateDuClip From(CustomGame game) =>
-        new(game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.CreatedAt);
+        new(game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.PlayedAt);
 }
 
 /// <summary>La vidéo d'un clip, à servir : chemin absolu et type.</summary>

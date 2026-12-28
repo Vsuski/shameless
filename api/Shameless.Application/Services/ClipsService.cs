@@ -35,7 +35,7 @@ public sealed class ClipsService
     /// </summary>
     public async Task<CommandResult<(ClipDuBot Clip, bool Nouveau)>> DeposerAsync(DepotDeClip depot, Stream video, CancellationToken ct)
     {
-        if (await _clips.GetByAttachmentIdAsync(depot.AttachmentId) is { } deja)
+        if (depot.AttachmentId is { } dejaVu && await _clips.GetByAttachmentIdAsync(dejaVu) is { } deja)
             return CommandResult<(ClipDuBot, bool)>.Ok((ClipDuBot.From(deja), false));
 
         if (!ClipsOptions.Formats.TryGetValue(depot.ContentType, out var extension))
@@ -82,9 +82,24 @@ public sealed class ClipsService
 
         // Le même dépôt, reçu en même temps : on garde le premier.
         _stockage.Supprimer(fichier);
-        return await _clips.GetByAttachmentIdAsync(depot.AttachmentId) is { } premier
+        return depot.AttachmentId is { } piece && await _clips.GetByAttachmentIdAsync(piece) is { } premier
             ? CommandResult<(ClipDuBot, bool)>.Ok((ClipDuBot.From(premier), false))
             : CommandResult<(ClipDuBot, bool)>.Conflict("Le clip n'a pas pu être enregistré : réessayez.");
+    }
+
+    /// <summary>
+    /// Une vidéo importée depuis le site, rattachée comme celles de <c>#clips</c>. <paramref name="filmeLe"/> : quand
+    /// elle a été enregistrée, d'après le fichier ; absente, future ou vieille de plus d'un an, c'est maintenant.
+    /// </summary>
+    public async Task<CommandResult<ClipResponse>> ImporterAsync(
+        long auteurDiscordId, string auteurNom, DateTimeOffset? filmeLe, string nomFichier, string contentType, long taille, Stream video, CancellationToken ct)
+    {
+        var maintenant = _clock.GetUtcNow();
+        var quand = filmeLe is { } f && f <= maintenant && f > maintenant.AddYears(-1) ? f : maintenant;
+        var depose = await DeposerAsync(new DepotDeClip(null, null, auteurDiscordId, auteurNom, quand.UtcDateTime, nomFichier, contentType, taille), video, ct);
+        return depose.IsOk
+            ? CommandResult<ClipResponse>.Ok(ClipResponse.From((await _clips.GetAsync(depose.Value.Clip.ClipId))!))
+            : depose.As<ClipResponse>();
     }
 
     /// <summary>Les clips rattachés à la game, ou null si elle n'existe pas.</summary>

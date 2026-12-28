@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsDownUpIcon, ClapperboardIcon, ClockIcon } from "lucide-react";
+import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsDownUpIcon, ClapperboardIcon, ClockIcon, CrownIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AjouterDesGames } from "@/components/ajouter-des-games";
@@ -322,6 +322,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
   const horsSerie = series.seriesId === 0;
   const titre = horsSerie ? "Games hors série" : `Série BO${series.format}`;
   const score = seriesScore(series.games);
+  const aDesClips = clips.some((c) => games.some((g) => g.id === c.gameId));
 
   return (
     <article aria-label={titre} className="flex flex-col gap-3">
@@ -343,7 +344,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
         {games.map((g) => {
           const lesSiens = clips.filter((c) => c.gameId === g.id);
           return (
-            <li key={g.id} className="grid items-stretch gap-2 lg:grid-cols-[1fr_260px]">
+            <li key={g.id} className={cn("grid items-stretch gap-2", aDesClips && "lg:grid-cols-[1fr_260px]")}>
               <LigneDeGame game={g} index={series.games.indexOf(g) + 1} />
               {lesSiens[0] ? (
                 <button
@@ -360,7 +361,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
                   </span>
                 </button>
               ) : (
-                <span className="hidden items-center justify-center rounded-xl text-sm text-doux lg:flex">Pas de clip</span>
+                <span className={cn("hidden items-center justify-center rounded-xl text-sm text-doux", aDesClips && "lg:flex")}>Pas de clip</span>
               )}
             </li>
           );
@@ -379,13 +380,20 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
       to="/games/$gameId"
       params={{ gameId: String(game.id) }}
       aria-label={`Game ${index} · #${game.id}`}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-plan p-4 transition-colors hover:bg-plan2"
+      className={cn("group/ligne relative flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-plan p-4 transition-colors", !mvp && "hover:bg-plan2")}
     >
-      <span className="w-20">
+      {mvp && <FondDuMvp mvp={mvp} />}
+      <span className="relative w-20">
         <span className="titre block text-3xl">Game {index}</span>
         <span className="chiffre text-sm text-doux">{new Date(game.playedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+        {game.match?.durationSeconds != null && (
+          <span className="chiffre mt-1 flex items-center gap-1.5 text-sm">
+            <ClockIcon aria-hidden className="size-3.5" />
+            {dureeLabel(game.match.durationSeconds)}
+          </span>
+        )}
       </span>
-      <span className="flex flex-1 basis-80 flex-wrap items-center gap-3">
+      <span className="relative flex flex-1 basis-80 flex-wrap items-center gap-3">
         {(["A", "B"] as const).map((equipe) => (
           <span key={equipe} className="contents">
             {equipe === "B" && <span className="titre text-2xl text-doux">vs</span>}
@@ -401,17 +409,42 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
           </span>
         ))}
       </span>
-      <span className="flex flex-col gap-0.5 text-sm text-doux">
-        {game.match?.durationSeconds != null && (
-          <span className="chiffre flex items-center gap-1.5 text-white">
-            <ClockIcon aria-hidden className="size-3.5" />
-            {dureeLabel(game.match.durationSeconds)}
+      <span className={cn("relative text-sm text-doux", winner && "sr-only")}>{winner ? `Équipe ${winner} gagne` : "En attente"}</span>
+      {mvp && (
+        <span className="scene relative ml-auto pr-3 text-right [text-shadow:0_1px_6px_#000]">
+          <span className="titre inline-flex items-center gap-1 bg-or px-1.5 text-base leading-tight text-black [text-shadow:none]">
+            <CrownIcon aria-hidden className="size-3.5" strokeWidth={2.6} />
+            MVP
           </span>
-        )}
-        <span className={cn(winner && "sr-only")}>{winner ? `Équipe ${winner} gagne` : "En attente"}</span>
-        {mvp && <span>MVP {mvp.prenom}</span>}
-      </span>
+          <span className="titre block text-4xl leading-tight">{mvp.prenom}</span>
+          {mvp.stats?.kills != null && (
+            <span className="chiffre block text-sm">
+              {mvp.stats.kills} / {mvp.stats.deaths} / {mvp.stats.assists}
+            </span>
+          )}
+        </span>
+      )}
     </Link>
+  );
+}
+
+/** Le champion du MVP en fond de la ligne, fondu vers les équipes ; assombri en entier sur téléphone. */
+function FondDuMvp({ mvp }: { mvp: Participant }) {
+  return (
+    <span aria-hidden className="absolute inset-0 overflow-hidden rounded-xl">
+      <span className="absolute inset-y-0 right-0 w-[48%] max-sm:w-full">
+        <PortraitJoueur
+          large
+          playerId={mvp.playerId}
+          prenom={mvp.prenom}
+          champion={mvp.championId}
+          skin={mvp.skin}
+          className="object-[50%_20%] transition-transform duration-700 group-hover/ligne:scale-105"
+        />
+        <span className="absolute inset-0 bg-linear-to-r from-plan via-plan/35 to-black/30 max-sm:bg-plan/65 max-sm:bg-none" />
+      </span>
+      <span className="absolute inset-y-0 right-0 w-1.5 bg-or" />
+    </span>
   );
 }
 
