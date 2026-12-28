@@ -3,6 +3,7 @@ import { HistoryIcon, PauseIcon, PlayIcon, RotateCcwIcon, Volume2Icon, VolumeXIc
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Marque } from "@/components/app-shell";
+import { FondDuClient, Particules, Revelation } from "@/components/draft-champions-effets";
 import { BoutonDuChat, ChatDeLaDraft, useChatDeLaDraft } from "@/components/draft-champions-chat";
 import { VotesDeLaDraft, voteEnCours } from "@/components/draft-champions-votes";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
@@ -23,8 +24,8 @@ import {
   VOIES,
 } from "@/lib/draft-champions";
 import { POLLING_DRAFT_MS, useChampions } from "@/lib/draft-champions-queries";
-import { useSonsDeLaDraft } from "@/lib/draft-sons";
-import { splashUrl } from "@/lib/images-de-champion";
+import { bruit, useSonsDeLaDraft } from "@/lib/draft-sons";
+import { portraitUrl, splashUrl } from "@/lib/images-de-champion";
 import { problemStatus } from "@/lib/problem";
 import { cn } from "@/lib/utils";
 
@@ -180,6 +181,7 @@ export function DraftParLien({
 
   return (
     <DraftChampionsView
+      key={draftOuverte.gameId}
       plein
       avecChat={enDirect && chat.ouvert}
       draft={draftOuverte}
@@ -229,7 +231,7 @@ export function DraftParLien({
               else (accepte ? acceptation : refus).mutate(path);
             }}
           />
-          {enDirect && chat.ouvert && <ChatDeLaDraft lien={lien} chat={chat} />}
+          {enDirect && chat.ouvert && <ChatDeLaDraft lien={lien} chat={chat} equipeBlue={draftOuverte.equipeBlue} />}
         </>
       }
     >
@@ -242,16 +244,15 @@ export function DraftParLien({
 /** La page d'un lien tant que la draft n'est pas ouverte : ce qu'on attend, et « Je suis prêt » pour un Capitaine. */
 function Attente({ titre, badge, actions, children }: { titre: string; badge?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className="scene relative flex min-h-screen flex-col overflow-hidden">
-      <img src={splashUrl("Azir", 14)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />
-      <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/70 to-fond/40" />
+    <div className="draft client relative flex min-h-screen flex-col overflow-hidden">
+      <FondDuClient />
       <header className="relative flex items-center justify-between px-4 py-2">
         <Marque />
         {actions}
       </header>
       <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-5 px-4 pb-24 text-center text-lg">
         {badge && <p className="text-zinc-300">{badge}</p>}
-        <h1 className="titre text-[clamp(52px,9vw,120px)]">{titre}</h1>
+        <h1 className="surgit text-[clamp(46px,7vw,104px)] leading-none">{titre}</h1>
         {children}
       </div>
     </div>
@@ -274,7 +275,7 @@ function PretDuCapitaine({
 }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <Button size="lg" variant={pret ? "outline" : "default"} disabled={enCours} onClick={() => onChange(!pret)}>
+      <Button size="lg" variant={pret ? "outline" : "default"} className={pret ? undefined : "verrou"} disabled={enCours} onClick={() => { bruit("verrou"); onChange(!pret); }}>
         {pret ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
       <p role="status" className={adversairePret ? "text-vert" : "text-zinc-300"}>
@@ -401,110 +402,185 @@ export function DraftChampionsView({
   // Le champion sélectionné ne vaut que pour le tour où on l'a cliqué.
   const [selection, setSelection] = useState<{ tour: number; id: string } | null>(null);
   const choisi = jeu && selection?.tour === tour?.numero ? selection!.id : null;
-  const dernierPick = tours.findLast((t) => t.action === "pick" && t.championId)?.championId;
-  const fond = choisi ?? dernierPick;
   const grille = tour !== null && (jeu !== null || equipe !== null);
+  // Seuls les champions verrouillés sous nos yeux sont révélés : pas ceux d'avant l'ouverture de la page.
+  const dernier = tours.findLast((t) => t.championId) ?? null;
+  const [depart] = useState(dernier?.numero ?? 0);
+  const neuf = plein && dernier && dernier.numero > depart ? dernier : null;
+  const nom = (id: string) => parId.get(id)?.name ?? id;
 
   return (
     <div
       className={cn(
-        "draft relative flex flex-col overflow-hidden bg-fond text-white",
-        plein ? "min-h-screen" : "rounded-xl",
-        avecChat && "xl:pr-72",
+        "draft client relative flex flex-col overflow-hidden",
+        plein ? "plein" : "rounded-xl",
+        avecChat && "avec-chat",
         draft.pause && "fige",
+        jeu && "a-moi",
+        tour?.action === "ban" && "ban-en-cours",
       )}
     >
-      {fond && <img key={fond} src={splashUrl(fond)} alt="" className="croise absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />}
-      <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/70 to-fond/50" />
+      <FondDuClient />
       {entete}
-      <EtatDuTour draft={draft} equipe={equipe} consigne={consigne} spectateur={spectateur} />
       {children && <div className="relative z-10 flex flex-col gap-2 px-4">{children}</div>}
-      <div
-        className={cn(
-          "relative z-10 grid flex-1 gap-4 px-4 py-4 lg:grid-cols-[minmax(180px,1fr)_minmax(0,2.1fr)_minmax(180px,1fr)]",
-          !plein && "lg:min-h-[560px]",
-        )}
-      >
-        {(["blue", "red"] as const).map((side) => (
-          <CoteDraft key={side} side={side} draft={draft} tours={tours} parId={parId} choisi={choisi} />
-        ))}
-        <section aria-label="Champions" className="flex min-w-0 flex-col gap-3 lg:order-2">
-          {grille ? (
-            <ChoixChampion
-              key={tour.numero}
-              draft={draft}
-              champions={champions}
-              jeu={jeu}
-              choisi={choisi}
-              onChoisir={(id) => setSelection({ tour: tour.numero, id })}
-            />
-          ) : (
-            <Suivi draft={draft} tours={tours} parId={parId} />
+      {plein && draft.terminee ? (
+        <FinDeDraft draft={draft} tours={tours} parId={parId} suite={fin} />
+      ) : (
+        <div className={cn("plateau", neuf?.action === "ban" && (neuf.numero % 2 ? "secousse" : "secousse-bis"))}>
+          <EtatDuTour draft={draft} equipe={equipe} consigne={consigne} spectateur={spectateur} sonore={plein} />
+          {(["blue", "red"] as const).map((side) => (
+            <CoteDraft key={side} side={side} draft={draft} tours={tours} parId={parId} choisi={choisi} />
+          ))}
+          <section aria-label="Champions" className="centre">
+            {grille ? (
+              <ChoixChampion
+                key={tour.numero}
+                draft={draft}
+                champions={champions}
+                jeu={jeu}
+                choisi={choisi}
+                onChoisir={(id) => setSelection({ tour: tour.numero, id })}
+              />
+            ) : (
+              <Suivi tours={tours} parId={parId} />
+            )}
+          </section>
+          {draft.championsDejaJoues && draft.championsDejaJoues.length > 0 && (
+            <section className="deja-joues">
+              <h2>Fearless</h2>
+              <p>Déjà joués dans la série</p>
+              <ul aria-label="Champions déjà joués (Fearless)">
+                {draft.championsDejaJoues.map((id) => (
+                  <li key={id} title={nom(id)}>
+                    {parId.has(id) && <img src={parId.get(id)!.imageUrl} alt="" />}
+                    <span className={cn(parId.has(id) && "sr-only")}>{nom(id)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          {!tour && fin}
-        </section>
-      </div>
+        </div>
+      )}
       {avecEquipes && draft.terminee && (draft.teamA.length > 0 || draft.teamB.length > 0) && (
-        <div className="relative z-10 grid gap-x-10 gap-y-4 px-4 pb-20 md:grid-cols-2">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-x-10 gap-y-4 px-4 pb-20 md:grid-cols-2">
           <TeamCard equipe="A" players={draft.teamA} capitaine={draft.capitaineA} />
           <TeamCard equipe="B" players={draft.teamB} capitaine={draft.capitaineB} />
         </div>
       )}
+      {neuf && <Revelation tour={neuf} nom={nom(neuf.championId!)} par={campDe(draft, neuf.side).nom} />}
+      {plein && <Particules tour={neuf} />}
       {arret && <div className="arret contents">{arret}</div>}
     </div>
   );
 }
 
-/** Le tour en grand et son chrono, dont les deux barres se vident vers le centre. */
-function EtatDuTour({ draft, equipe, consigne, spectateur }: { draft: Draft; equipe: string | null; consigne?: string; spectateur: boolean }) {
+/** L'Équipe qui joue ce side, son nom affiché (celui de son Capitaine) et ses autres joueurs. */
+function campDe(draft: Draft, side: string) {
+  const equipe = side === "blue" ? draft.equipeBlue : draft.equipeRed;
+  const [joueurs, capitaineId] = equipe === "A" ? [draft.teamA, draft.capitaineA] : [draft.teamB, draft.capitaineB];
+  const capitaine = joueurs.find((p) => p.playerId === capitaineId)?.prenom;
+  return { equipe, nom: capitaine ?? `Équipe ${equipe}`, capitaine, autres: joueurs.filter((p) => p.playerId !== capitaineId).map((p) => p.prenom) };
+}
+
+/** La page d'un lien une fois la draft finie : les deux compositions, et ce qu'il reste à faire. */
+function FinDeDraft({ draft, tours, parId, suite }: { draft: Draft; tours: TourDeLaDraft[]; parId: Map<string, Champion>; suite: ReactNode }) {
+  const composition = (side: "blue" | "red") => (
+    <section role="group" aria-label={`Équipe ${campDe(draft, side).equipe}, ${side} side`} className={cn("composition", side)}>
+      <h2>{campDe(draft, side).nom}</h2>
+      <ol aria-label="Picks">
+        {tours
+          .filter((t) => t.side === side && t.action === "pick" && t.championId)
+          .map((t) => (
+            <li key={t.numero}>
+              <img src={portraitUrl(t.championId!)} alt="" />
+              <b>{parId.get(t.championId!)?.name ?? t.championId}</b>
+            </li>
+          ))}
+      </ol>
+      <Bans side={side} tours={tours} parId={parId} />
+    </section>
+  );
+  return (
+    <div className="fin-de-draft">
+      <p role="status">Draft terminée</p>
+      <h1>À vous de jouer</h1>
+      <div className="affrontement">
+        {composition("blue")}
+        <span aria-hidden className="vs">VS</span>
+        {composition("red")}
+      </div>
+      <div className="suite">
+        <section>
+          <h2>Lancez la game</h2>
+          <p>Créez la partie personnalisée dans LoL, avec le Companion ouvert sur au moins un PC. Le résultat arrivera tout seul sur le site.</p>
+        </section>
+        <section>
+          <h2>Cette page peut être fermée</h2>
+          <p>Garde juste ton lien : c'est le même pour la game suivante de la série.</p>
+          <a href="/" className="verrou">Retour sur Shameless</a>
+        </section>
+      </div>
+      {suite}
+    </div>
+  );
+}
+
+/** Le tour en grand et son chrono, dont la barre se vide vers le centre. `sonore` : les dix dernières secondes s'entendent. */
+function EtatDuTour({
+  draft,
+  equipe,
+  consigne,
+  spectateur,
+  sonore,
+}: {
+  draft: Draft;
+  equipe: string | null;
+  consigne?: string;
+  spectateur: boolean;
+  sonore: boolean;
+}) {
   const maintenant = useMaintenant();
   const tour = draft.tourCourant;
+  // En pause, l'échéance n'avance plus : le temps gelé est dans la fenêtre de pause.
+  const secondes = !tour ? 0 : draft.pause ? Math.ceil(draft.pause.tempsRestantTourMs / 1000) : secondesRestantes(tour, maintenant);
+  const presse = secondes <= 10;
+  const tic = sonore && !draft.pause && presse && secondes > 0;
+  useEffect(() => {
+    if (tic) bruit(secondes <= 5 ? "chrono-5" : "chrono-10");
+  }, [tic, secondes]);
+
   if (draft.terminee || !tour) {
     return (
-      <div role="status" className="relative z-10 px-4 pt-4 text-center">
-        <p className="titre text-[clamp(38px,5vw,68px)]">Draft terminée</p>
+      <div role="status" className="etat">
+        <h1>Draft terminée</h1>
       </div>
     );
   }
 
   const aToi = equipe !== null && tour.equipe === equipe;
   const ban = tour.action === "ban";
-  // En pause, l'échéance n'avance plus : le temps gelé est dans la fenêtre de pause.
-  const secondes = draft.pause ? Math.ceil(draft.pause.tempsRestantTourMs / 1000) : secondesRestantes(tour, maintenant);
-  const presse = secondes <= 10;
-  const barre = (versLeCentre: boolean) => (
-    <svg aria-hidden viewBox={`0 0 ${DUREE_TOUR_S} 1`} preserveAspectRatio="none" className={cn("h-1.5 flex-1 rounded-full bg-white/15", versLeCentre && "-scale-x-100")}>
-      <rect
-        width={Math.min(DUREE_TOUR_S, secondes)}
-        height="1"
-        className={cn("transition-[width] duration-1000 ease-linear", presse ? "fill-or" : tour.side === "blue" ? "fill-bleu" : "fill-rouge")}
-      />
-    </svg>
-  );
-
+  const reste = Math.min(DUREE_TOUR_S, secondes);
   return (
-    <div className="relative z-10 flex flex-col items-center px-4 pt-2 text-center">
-      <h1 className="titre text-[clamp(38px,5vw,68px)]">
-        {aToi ? `À toi de ${ban ? "bannir" : "choisir"}` : `L'Équipe ${tour.equipe} ${ban ? "bannit" : "choisit"}`}
-      </h1>
-      <p aria-label="Tour courant" className="text-sm text-zinc-300">
-        Tour {tour.numero}/{draft.tours.length} · {libelleTour(draft.tours, tour.numero)}
+    <div className={cn("etat", presse && "presse")}>
+      <p aria-label="Tour courant" className="phase">
+        {ban ? "Phase de bans" : "Phase de picks"} · tour {tour.numero}/{draft.tours.length} · {libelleTour(draft.tours, tour.numero)}
       </p>
-      <div className="mt-2 flex w-full max-w-xl items-center gap-3">
-        {barre(true)}
-        <span aria-label="Temps restant" className={cn("titre min-w-12 text-4xl", presse && "text-or")}>
-          {secondes} s
-        </span>
-        {barre(false)}
-      </div>
+      <h1>{aToi ? `À toi de ${ban ? "bannir" : "choisir"}` : `L'Équipe ${tour.equipe} ${ban ? "bannit" : "choisit"}`}</h1>
+      <p aria-label="Temps restant" className="temps">
+        {secondes}
+        <span className="sr-only"> s</span>
+      </p>
+      <svg aria-hidden viewBox={`0 0 ${DUREE_TOUR_S} 1`} preserveAspectRatio="none" className="chrono">
+        <rect x={(DUREE_TOUR_S - reste) / 2} width={reste} height="1" />
+      </svg>
       {!draft.pause && !spectateur && (
-        <p className="mt-1 text-sm text-zinc-300">{consigne ?? (aToi ? `Équipe ${tour.equipe}, c'est ton tour` : `Au tour de l'Équipe ${tour.equipe}`)}</p>
+        <p className="consigne">{consigne ?? (aToi ? `Équipe ${tour.equipe}, c'est ton tour` : `Au tour de l'Équipe ${tour.equipe}`)}</p>
       )}
     </div>
   );
 }
 
-/** Un tour dure 60 s côté API : la longueur d'une barre pleine. */
+/** Un tour dure 60 s côté API : la longueur de la barre pleine. */
 const DUREE_TOUR_S = 60;
 
 /** La draft est en pause : le temps du tour est gelé, la reprise automatique approche. Laisse passer les clics vers le chat. */
@@ -557,6 +633,26 @@ function EnPause({ draft, pause, demande }: { draft: Draft; pause: NonNullable<D
   );
 }
 
+function Bans({ side, tours, parId }: { side: "blue" | "red"; tours: TourDeLaDraft[]; parId: Map<string, Champion> }) {
+  const nom = (id: string) => parId.get(id)?.name ?? id;
+  return (
+    <ol aria-label="Bans" className={cn("bans", side)}>
+      {tours
+        .filter((t) => t.side === side && t.action === "ban")
+        .map((t) => (
+          <li
+            key={t.numero}
+            data-tour={t.numero}
+            title={t.championId ? `${t.libelle} : ${nom(t.championId)}` : t.libelle}
+            className={cn(t.championId && "plein", t.courant && "courant")}
+          >
+            {t.championId && <img src={parId.get(t.championId)?.imageUrl} alt={`${nom(t.championId)} banni`} className="tampon" />}
+          </li>
+        ))}
+    </ol>
+  );
+}
+
 /** Les bans et les picks d'un côté, sous le nom de son Capitaine. */
 function CoteDraft({
   side,
@@ -571,107 +667,53 @@ function CoteDraft({
   parId: Map<string, Champion>;
   choisi: string | null;
 }) {
-  const equipe = side === "blue" ? draft.equipeBlue : draft.equipeRed;
-  const [joueurs, capitaineId] = equipe === "A" ? [draft.teamA, draft.capitaineA] : [draft.teamB, draft.capitaineB];
-  const capitaine = joueurs.find((p) => p.playerId === capitaineId)?.prenom;
-  const droite = side === "red";
-  const nom = (id: string) => parId.get(id)?.name ?? id;
-  const de = (action: string) => tours.filter((t) => t.side === side && t.action === action);
-
+  const { equipe, nom: camp, capitaine, autres } = campDe(draft, side);
   return (
-    <section role="group" aria-label={`Équipe ${equipe}, ${side} side`} className={cn("flex min-w-0 flex-col gap-1.5", droite && "lg:order-3")}>
-      <h2 className={cn("titre flex items-baseline gap-2 text-3xl", droite ? "text-rouge lg:flex-row-reverse" : "text-bleu")}>
-        {capitaine ?? `Équipe ${equipe}`}
-        {capitaine && <span className="font-sans text-sm font-normal tracking-normal text-zinc-300 normal-case">équipe {equipe}</span>}
-      </h2>
-      <ol aria-label="Bans" className={cn("flex gap-1.5", droite && "lg:justify-end")}>
-        {de("ban").map((t) => (
-          <li
-            key={t.numero}
-            title={t.championId ? `${t.libelle} : ${nom(t.championId)}` : t.libelle}
-            className={cn("relative size-11 overflow-hidden rounded-md bg-black/60", t.courant && "pouls ring-2 ring-white")}
-          >
-            {t.championId && (
-              <>
-                <img src={parId.get(t.championId)?.imageUrl} alt={`${nom(t.championId)} banni`} className="tampon size-full grayscale" />
-                <span className="absolute inset-0 m-auto h-0.5 w-[130%] -translate-x-[12%] -rotate-45 bg-rouge" />
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
-      <ol aria-label="Picks" className="grid flex-1 grid-cols-5 gap-1.5 lg:grid-cols-1">
-        {de("pick").map((t) => {
-          const vu = t.championId ?? (t.courant ? choisi : null);
-          return (
-            <li
-              key={t.numero}
-              title={t.libelle}
-              className={cn("relative min-h-24 overflow-hidden rounded-lg bg-white/7", t.courant && "ring-2 ring-white", droite && "lg:text-right")}
-            >
-              {vu && (
-                <img
-                  key={vu}
-                  src={splashUrl(vu)}
-                  alt=""
-                  className={cn("croise absolute inset-0 size-full object-cover object-[50%_22%]", !t.championId && "opacity-50 grayscale")}
-                />
-              )}
-              {t.championId && (
-                <>
-                  <span className="eclair" />
-                  <span className={cn("absolute inset-y-0 w-1.5", droite ? "right-0 bg-rouge" : "left-0 bg-bleu")} />
-                </>
-              )}
-              {vu && <span className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent" />}
-              <span className="titre absolute inset-x-2 bottom-2 truncate text-lg sm:text-2xl lg:inset-x-4 lg:text-4xl">{vu && nom(vu)}</span>
-            </li>
-          );
-        })}
-      </ol>
+    <section role="group" aria-label={`Équipe ${equipe}, ${side} side`} className="contents">
+      <Bans side={side} tours={tours} parId={parId} />
+      <div className={cn("colonne", side)}>
+        <h2>{camp}</h2>
+        {capitaine && <p>{autres.length > 0 ? autres.join(" · ") : `Équipe ${equipe}`}</p>}
+        <ol aria-label="Picks" className="picks">
+          {tours
+            .filter((t) => t.side === side && t.action === "pick")
+            .map((t) => {
+              const vu = t.championId ?? (t.courant ? choisi : null);
+              return (
+                <li
+                  key={t.numero}
+                  data-tour={t.numero}
+                  title={t.libelle}
+                  className={cn(t.championId ? "plein" : vu && "intention", t.courant && "courant")}
+                >
+                  {vu && <span className="vue"><img key={vu} src={splashUrl(vu)} alt="" /></span>}
+                  {t.championId && <span className="eclair" />}
+                  <b>{vu && (parId.get(vu)?.name ?? vu)}</b>
+                </li>
+              );
+            })}
+        </ol>
+      </div>
     </section>
   );
 }
 
-/** Sans rien à jouer ici : les vingt tours dans l'ordre et, en Fearless, les champions des games d'avant. */
-function Suivi({ draft, tours, parId }: { draft: Draft; tours: TourDeLaDraft[]; parId: Map<string, Champion> }) {
+/** Sans rien à jouer ici : les vingt tours dans l'ordre. */
+function Suivi({ tours, parId }: { tours: TourDeLaDraft[]; parId: Map<string, Champion> }) {
   const nom = (id: string) => parId.get(id)?.name ?? id;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 py-4">
-      <ol aria-label="Ordre Tournament" className="flex max-w-xl flex-wrap justify-center gap-1.5">
-        {tours.map((t) => (
-          <li
-            key={t.numero}
-            aria-current={t.courant ? "step" : undefined}
-            title={`${t.numero}. ${t.libelle}${t.championId ? ` : ${nom(t.championId)}` : ""}`}
-            className={cn(
-              "relative flex size-12 items-center justify-center overflow-hidden rounded-md border-b-3 bg-black/50",
-              t.side === "blue" ? "border-bleu" : "border-rouge",
-              t.courant && "pouls ring-2 ring-white",
-            )}
-          >
-            {t.championId ? (
-              <img src={parId.get(t.championId)?.imageUrl} alt={nom(t.championId)} className={cn("size-full object-cover", t.action === "ban" && "opacity-60 grayscale")} />
-            ) : (
-              <span className="text-xs text-zinc-300">{t.action === "ban" ? "Ban" : "Pick"}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-      {draft.championsDejaJoues && draft.championsDejaJoues.length > 0 && (
-        <div className="flex flex-col items-center gap-2">
-          <h2 className="text-sm text-zinc-300">Déjà joués dans la série (Fearless)</h2>
-          <ul aria-label="Champions déjà joués (Fearless)" className="flex flex-wrap justify-center gap-1.5">
-            {draft.championsDejaJoues.map((id) => (
-              <li key={id} className="flex items-center gap-1.5 rounded-md bg-black/50 py-1 pr-2 pl-1 text-sm">
-                {parId.has(id) && <img src={parId.get(id)!.imageUrl} alt="" className="size-6 rounded opacity-70 grayscale" />}
-                <span>{nom(id)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+    <ol aria-label="Ordre Tournament" className="ordre">
+      {tours.map((t) => (
+        <li
+          key={t.numero}
+          aria-current={t.courant ? "step" : undefined}
+          title={`${t.numero}. ${t.libelle}${t.championId ? ` : ${nom(t.championId)}` : ""}`}
+          className={cn(t.side, t.action, t.courant && "courant")}
+        >
+          {t.championId ? <img src={parId.get(t.championId)?.imageUrl} alt={nom(t.championId)} /> : <span>{t.action === "ban" ? "Ban" : "Pick"}</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -699,18 +741,22 @@ function ChoixChampion({
   const verbe = tour.action === "ban" ? "Bannir" : "Choisir";
   const nomChoisi = champions.find((c) => c.id === choisi)?.name;
   const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !jeu.pending;
-  const valider = () => jouable && jeu.onJouer(tour.numero, choisi);
+  const valider = () => {
+    if (!jouable) return;
+    bruit("verrou");
+    jeu.onJouer(tour.numero, choisi);
+  };
 
   return (
     <>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="filtres">
         <Input
           type="search"
           aria-label="Rechercher un champion"
           placeholder="Rechercher un champion"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
-          className="min-w-44 flex-1"
+          className="min-w-40 flex-1"
         />
         <div role="group" aria-label="Filtrer par voie" className="flex gap-1">
           {[{ id: null, libelle: "Tous" }, ...VOIES].map((v) => (
@@ -719,12 +765,15 @@ function ChoixChampion({
               type="button"
               aria-pressed={voie === v.id}
               title={v.libelle}
-              onClick={() => setVoie(v.id)}
-              className={cn("flex size-11 items-center justify-center rounded-lg", voie === v.id ? "bg-white/25 ring-2 ring-white" : "bg-black/50 hover:bg-white/15")}
+              onClick={() => {
+                bruit("filtre");
+                setVoie(v.id);
+              }}
+              className="voie"
             >
               {v.id && (
                 <span aria-hidden>
-                  <IconeRole role={roleDeLaVoie[v.id]} className="size-5" />
+                  <IconeRole role={roleDeLaVoie[v.id]} className="size-6" />
                 </span>
               )}
               <span className={v.id ? "sr-only" : "text-sm"}>{v.libelle}</span>
@@ -733,7 +782,7 @@ function ChoixChampion({
         </div>
       </div>
       {jeu?.error != null && <ErrorAlert error={jeu.error} />}
-      <ul className="grid max-h-[45vh] auto-rows-max grid-cols-[repeat(auto-fill,minmax(58px,1fr))] content-start gap-1.5 overflow-y-auto p-1 lg:h-0 lg:max-h-none lg:min-h-72 lg:grow">
+      <ul className="grille">
         {filtrerChampions(champions, recherche, voie).map((c) => {
           const indisponible = pris.has(c.id);
           const dejaJoue = dejaJoues.has(c.id);
@@ -744,17 +793,18 @@ function ChoixChampion({
                 title={c.name}
                 disabled={indisponible || !jeu}
                 aria-pressed={choisi === c.id}
-                onClick={() => onChoisir(c.id)}
+                onPointerEnter={() => jeu && !indisponible && bruit("survol")}
+                onClick={() => {
+                  bruit("clic");
+                  onChoisir(c.id);
+                }}
                 onDoubleClick={valider}
-                className={cn(
-                  "relative block aspect-square w-full overflow-hidden rounded-md transition duration-150",
-                  choisi === c.id ? "z-10 scale-110 ring-3 ring-white" : !indisponible && "enabled:hover:z-10 enabled:hover:scale-110",
-                )}
+                className={cn(indisponible && "pris", dejaJoue && "deja")}
               >
-                <img src={c.imageUrl} alt="" loading="lazy" className={cn("size-full scale-110", indisponible && "opacity-25 grayscale", dejaJoue && "opacity-50 grayscale")} />
+                <img src={c.imageUrl} alt="" loading="lazy" />
                 <span className="sr-only">{c.name}</span>
                 {dejaJoue && (
-                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-black/80 text-[11px] text-white">
+                  <span className="joue">
                     <HistoryIcon aria-hidden className="size-3" />
                     <span>Joué</span>
                   </span>
@@ -767,7 +817,7 @@ function ChoixChampion({
         })}
       </ul>
       {jeu && (
-        <Button size="lg" variant={tour.action === "ban" ? "destructive" : "default"} disabled={!jouable} onClick={valider}>
+        <Button size="lg" className="verrou" disabled={!jouable} onPointerEnter={() => jouable && bruit("survol-verrou")} onClick={valider}>
           {nomChoisi ? `${verbe} ${nomChoisi}` : verbe}
         </Button>
       )}

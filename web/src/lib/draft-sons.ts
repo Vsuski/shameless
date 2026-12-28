@@ -3,45 +3,60 @@ import type { Schemas } from "@/api/client";
 
 type Draft = Schemas["DraftChampionsResponse"];
 
-/** Les moments sonores de la Draft de champions. */
-export type Son = "debut" | "tour" | "verrouille" | "fin";
+/**
+ * Les effets sonores du champ select de LoL, sans musique ni voix. Des fichiers de Riot : servis par CommunityDragon,
+ * jamais copiés dans le dépôt (licence MIT). Un fichier absent se tait, la draft continue.
+ */
+const SONS = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-champ-select/global/default/sounds";
+const FICHIERS = {
+  debut: "cs-draft-10ban-intro",
+  "phase-ban": "cs-draft-ban-ring-intro",
+  "phase-pick": "cs-draft-pick-intro",
+  "tour-ban": "cs-draft-notif-yourban",
+  "tour-pick": "cs-draft-notif-yourpick",
+  "ban-a-nous": "cs-draft-ban-your-team",
+  "ban-adverse": "cs-draft-ban-enemy-team",
+  "pick-blue": "cs-draft-left-pick-single",
+  "pick-red": "cs-draft-right-pick-single",
+  fin: "cs-draft-10ban-team-bans-locked",
+  "chrono-10": "cs-timer-tick-small",
+  "chrono-5": "cs-timer-tick",
+  survol: "uikit-grid-hover",
+  clic: "uikit-grid-click",
+  filtre: "uikit-generic-click-small",
+  "survol-verrou": "cs-lockin-button-hover",
+  verrou: "cs-lockin-button-click",
+} as const;
 
-/** Le lecteur audio : remplaçable dans les tests. `disponible` est faux quand aucun son n'est configuré. */
+export type Son = keyof typeof FICHIERS;
+
+/** Le lecteur audio : remplaçable dans les tests. */
 export interface LecteurDeSons {
-  disponible: boolean;
   jouer: (son: Son) => void;
 }
 
-/**
- * Les sons de LoL sont des fichiers de Riot sous copyright : ils ne sont pas dans le dépôt (licence MIT).
- * Ils sont servis depuis `VITE_DRAFT_SONS_URL` (au build) : `<url>/debut.ogg`, `tour.ogg`, `verrouille.ogg`
- * et `fin.ogg`. Sans cette variable, la draft reste silencieuse.
- */
-export function creerLecteurAudio(baseUrl: string | undefined): LecteurDeSons {
-  const base = baseUrl?.replace(/\/+$/, "");
-  if (!base) return { disponible: false, jouer: () => {} };
-  return {
-    disponible: true,
-    jouer: (son) => {
-      try {
-        void new Audio(`${base}/${son}.ogg`).play().catch(() => {});
-      } catch {
-        // Fichier absent ou lecture refusée : la draft continue en silence.
-      }
-    },
-  };
-}
+const lecteurDuNavigateur: LecteurDeSons = {
+  jouer: (son) => {
+    try {
+      const audio = new Audio(`${SONS}/sfx-${FICHIERS[son]}.ogg`);
+      audio.volume = 0.5;
+      void audio.play().catch(() => {});
+    } catch {
+      // Lecture refusée : la draft continue en silence.
+    }
+  },
+};
 
-let lecteur: LecteurDeSons | null = null;
+let lecteur = lecteurDuNavigateur;
 
-/** Remplace le lecteur (tests) ; null revient au lecteur configuré par l'environnement. */
+/** Remplace le lecteur (tests) ; null revient à celui du navigateur. */
 export function definirLecteurDeSons(nouveau: LecteurDeSons | null) {
-  lecteur = nouveau;
+  lecteur = nouveau ?? lecteurDuNavigateur;
 }
 
-function lecteurCourant(): LecteurDeSons {
-  lecteur ??= creerLecteurAudio(import.meta.env.VITE_DRAFT_SONS_URL);
-  return lecteur;
+/** Un son de l'interface, tout de suite ; rien si le son est coupé, ni avant le premier clic sur la page. */
+export function bruit(son: Son) {
+  if (!lireCoupe() && navigator.userActivation?.hasBeenActive) lecteur.jouer(son);
 }
 
 /**
@@ -52,10 +67,17 @@ function lecteurCourant(): LecteurDeSons {
 export function sonsDeLaTransition(avant: Draft | null | undefined, apres: Draft | null, equipe: string | null): Son[] {
   if (avant === undefined || apres === null) return [];
   const sons: Son[] = [];
+  const numero = apres.actions.length;
   if (avant === null) sons.push("debut");
-  else if (apres.actions.length > avant.actions.length) sons.push("verrouille");
+  else if (numero > avant.actions.length) {
+    const joue = apres.tours[numero - 1];
+    if (joue?.action === "ban") sons.push(equipe !== null && joue.equipe !== equipe ? "ban-adverse" : "ban-a-nous");
+    else if (joue) sons.push(joue.side === "blue" ? "pick-blue" : "pick-red");
+  }
   const tour = apres.tourCourant;
-  if (tour && equipe !== null && tour.equipe === equipe && tour.numero !== avant?.tourCourant?.numero) sons.push("tour");
+  const precedent = avant?.tourCourant;
+  if (tour && precedent && tour.action !== precedent.action) sons.push(tour.action === "ban" ? "phase-ban" : "phase-pick");
+  if (tour && equipe !== null && tour.equipe === equipe && tour.numero !== precedent?.numero) sons.push(tour.action === "ban" ? "tour-ban" : "tour-pick");
   if (avant && !avant.terminee && apres.terminee) sons.push("fin");
   return sons;
 }
@@ -142,7 +164,7 @@ export function useSonsDeLaDraft(draft: Draft | null | undefined, equipe: string
     const sons = sonsDeLaTransition(precedent.current, draft, equipe);
     precedent.current = draft;
     if (!actif.current || coupe) return;
-    sons.forEach((son) => lecteurCourant().jouer(son));
+    sons.forEach((son) => lecteur.jouer(son));
   }, [draft, equipe, coupe]);
 
   return { coupe, basculer };

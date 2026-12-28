@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronsRightIcon, MessageSquareIcon, SendIcon } from "lucide-react";
+import { ChevronsDownIcon, MessageSquareIcon, SendIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { $api } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
@@ -15,6 +15,17 @@ const LONGUEUR_MAX = 300;
 
 const CLE_SPECTATEUR = "shameless:spectateur-id";
 const CLE_CHAT_OUVERT = "shameless:chat-ouvert";
+
+const EMOTES_DE_LOL = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/loadouts/summoneremotes";
+/** Les emotes de LoL : un message fait d'un seul code (« :coeur: ») s'affiche en image. */
+const EMOTES: Record<string, { nom: string; image: string }> = {
+  ":coeur:": { nom: "Poro amoureux", image: "events/snowdown/event_snowdown_poro_love_inventory.png" },
+  ":bravo:": { nom: "Poro content", image: "flairs/poro_happy_cheers_inventory.png" },
+  ":nargue:": { nom: "Poro insolent", image: "flairs/poro_happy_taunt_inventory.png" },
+  ":triste:": { nom: "Amumu triste", image: "events/snowdown/event_snowdown_amumu_sad_inventory.png" },
+  ":rire:": { nom: "Rire maléfique", image: "esports/digital_esports/em_laughs_in_evil_inventory.png" },
+  ":penta:": { nom: "Poro Pentakill", image: "events/mayhem/5205_pentakill_poro_inventory.accessories_16_21.png" },
+};
 
 let idEnMemoire: string | null = null;
 
@@ -36,7 +47,7 @@ export function spectateurId(): string {
 
 /** Ouvert d'office seulement là où il tient à côté de la draft ; ensuite, le dernier choix fait. */
 function ouvertAuDepart(): boolean {
-  const large = window.innerWidth >= 1280;
+  const large = window.innerWidth >= 1024;
   try {
     return (localStorage.getItem(CLE_CHAT_OUVERT) ?? (large ? "oui" : "non")) === "oui";
   } catch {
@@ -108,16 +119,16 @@ export function BoutonDuChat({ chat: { nonLus, basculer } }: { chat: Chat }) {
   );
 }
 
-/** Le volet du chat : à droite de la draft sur un grand écran, en bas sinon. */
-export function ChatDeLaDraft({ lien, chat }: { lien: string; chat: Chat }) {
+/** Le chat : sous la colonne bleue sur un grand écran, comme dans le client LoL ; un volet en bas sinon. */
+export function ChatDeLaDraft({ lien, chat, equipeBlue }: { lien: string; chat: Chat; equipeBlue?: string }) {
   const { liste, basculer, noterEcrit } = chat;
   const queryClient = useQueryClient();
   const [texte, setTexte] = useState("");
   const fil = useRef<HTMLUListElement>(null);
   const ecrire = $api.useMutation("post", "/liens/{lien}/draft-champions/messages", {
-    onSuccess: () => {
+    onSuccess: (_, { body }) => {
       noterEcrit();
-      setTexte("");
+      if (!(body.contenu! in EMOTES)) setTexte("");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["get", "/liens/{lien}/draft-champions/messages"] }),
   });
@@ -126,31 +137,35 @@ export function ChatDeLaDraft({ lien, chat }: { lien: string; chat: Chat }) {
     if (fil.current) fil.current.scrollTop = fil.current.scrollHeight;
   }, [liste.length]);
 
+  const dire = (contenu: string) => ecrire.mutate({ params: { path: { lien } }, body: { contenu, spectateurId: spectateurId() } });
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    const contenu = texte.trim();
-    if (contenu) ecrire.mutate({ params: { path: { lien } }, body: { contenu, spectateurId: spectateurId() } });
+    if (texte.trim()) dire(texte.trim());
   };
 
   return (
     <section
       aria-label="Chat"
-      className="chat fixed inset-x-0 bottom-0 z-40 flex h-[55vh] flex-col rounded-t-2xl bg-plan shadow-2xl xl:absolute xl:inset-y-0 xl:right-0 xl:left-auto xl:h-auto xl:w-72 xl:rounded-none xl:bg-black/60 xl:shadow-none"
+      className="chat z-40 flex flex-col"
     >
-      <div className="flex items-center justify-between py-2 pr-2 pl-4">
-        <h2 className="titre text-2xl">Chat</h2>
+      <div className="flex items-center justify-between pl-3">
+        <h2>Chat</h2>
         <Button variant="ghost" size="icon" aria-label="Rabattre le chat" title="Rabattre le chat" aria-expanded onClick={basculer}>
-          <ChevronsRightIcon className="size-5 rotate-90 xl:rotate-0" />
+          <ChevronsDownIcon className="size-5" />
         </Button>
       </div>
-      <ul ref={fil} role="log" aria-label="Messages" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-2">
+      <ul ref={fil} role="log" aria-label="Messages" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-1">
         {liste.length === 0 && <li className="mt-auto text-doux">Aucun message.</li>}
         {liste.map((m, i) => (
-          <li key={m.id} className={cn("surgit flex items-start gap-2 text-[15px] leading-snug", i === 0 && "mt-auto")}>
-            <AvatarJoueur prenom={m.auteur} avatarUrl={m.avatarUrl} className="mt-0.5 size-6 text-xs" />
-            <div className="min-w-0">
-              <strong className={cn("block text-sm", m.equipe ? "text-white" : "text-doux")}>{m.auteur}</strong>
-              <span className="break-words">{m.contenu}</span>
+          <li key={m.id} className={cn("message flex items-start gap-2 text-sm leading-snug", i === 0 && "mt-auto")}>
+            <AvatarJoueur prenom={m.auteur} avatarUrl={m.avatarUrl} className="size-6 text-xs" />
+            <div className="min-w-0 pt-0.5 wrap-anywhere">
+              <strong className={cn("mr-1.5 font-semibold", !m.equipe ? "spectateur" : equipeBlue && (m.equipe === equipeBlue ? "blue" : "red"))}>{m.auteur}</strong>
+              {EMOTES[m.contenu] ? (
+                <img src={`${EMOTES_DE_LOL}/${EMOTES[m.contenu]!.image}`} alt={EMOTES[m.contenu]!.nom} className="tampon block size-[74px] object-contain" />
+              ) : (
+                <span>{m.contenu}</span>
+              )}
             </div>
           </li>
         ))}
@@ -160,7 +175,14 @@ export function ChatDeLaDraft({ lien, chat }: { lien: string; chat: Chat }) {
           <ErrorAlert error={ecrire.error} />
         </div>
       )}
-      <form onSubmit={envoyer} className="flex gap-2 p-3">
+      <div role="group" aria-label="Emotes" className="flex justify-between px-3">
+        {Object.entries(EMOTES).map(([code, { nom, image }]) => (
+          <button key={code} type="button" title={nom} aria-label={nom} disabled={ecrire.isPending} onClick={() => dire(code)} className="size-10 transition-transform hover:-translate-y-0.5 hover:scale-125">
+            <img src={`${EMOTES_DE_LOL}/${image}`} alt="" className="size-full object-contain" />
+          </button>
+        ))}
+      </div>
+      <form onSubmit={envoyer} className="flex gap-2 p-2">
         <Input
           aria-label="Message"
           placeholder="Écrire à tous"

@@ -96,6 +96,22 @@ describe("Draft de champions par lien", () => {
   });
 });
 
+describe("Fin de la draft", () => {
+  it("dit de lancer la game, que la page peut être fermée, et ramène au site", async () => {
+    mockApi({
+      "GET /champions": champions,
+      "GET /liens/lien-spec": { seriesId: 5, portee: "Spectateur", equipe: null, pret: false, adversairePret: false, pretPossible: false },
+      "GET /liens/lien-spec/draft-champions": { ...draft, terminee: true, tourCourant: null },
+    });
+    renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
+
+    expect(await screen.findByRole("heading", { name: "À vous de jouer" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lancez la game" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cette page peut être fermée" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Retour sur Shameless" })).toHaveAttribute("href", "/");
+  });
+});
+
 describe("Prêt du Capitaine", () => {
   const attente = (acces: Partial<Schemas["AccesParLienResponse"]> = {}) => ({
     "GET /champions": champions,

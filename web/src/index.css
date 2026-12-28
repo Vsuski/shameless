@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "./noel.css";
 @import "./ramadan.css";
+@import "./draft.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/sofia-sans-extra-condensed";
+@import "@fontsource/marcellus";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -315,9 +317,6 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 /* Draft en pause : tout s'éteint sauf la fenêtre du milieu. */
 .draft > * { transition: filter 0.6s; }
 .draft.fige > :not(.arret, .chat) { filter: grayscale(1) brightness(0.45); }
-.chat { animation: chat 0.3s var(--ease-sec); }
-@keyframes chat { from { transform: translateY(100%); } }
-@media (min-width: 1280px) { .draft { transition: padding 0.3s var(--ease-sec); } @keyframes chat { from { transform: translateX(100%); } } }
 .sonne svg { animation: sonne 0.5s ease-in-out; }
 @keyframes sonne { 20% { transform: rotate(-16deg); } 45% { transform: rotate(13deg); } 70% { transform: rotate(-7deg); } }
 .deplie { animation: deplie 0.35s var(--ease-sec); }

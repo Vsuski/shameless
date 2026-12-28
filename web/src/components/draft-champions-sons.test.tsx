@@ -44,9 +44,9 @@ const draftAu = (numero: number, terminee = false): Draft => ({
   pauseDisponibleB: true,
 });
 
-function lecteurSimule(disponible = true) {
+function lecteurSimule() {
   const joues: Son[] = [];
-  definirLecteurDeSons({ disponible, jouer: (son) => joues.push(son) });
+  definirLecteurDeSons({ jouer: (son) => joues.push(son) });
   return joues;
 }
 
@@ -77,7 +77,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => definirLecteurDeSons(null));
 
 describe("Sons de la draft de champions", () => {
-  it("joue début, ton tour, verrouillé et fin aux bons moments pour le Capitaine concerné", async () => {
+  it("joue début, ton tour, bans, picks et fin aux bons moments pour le Capitaine concerné", async () => {
     const joues = lecteurSimule();
     const etat = api(null);
     rendre();
@@ -85,16 +85,16 @@ describe("Sons de la draft de champions", () => {
     await userEvent.click(document.body);
 
     etat.draft = draftAu(1); // tour 1 : Équipe A
-    await waitFor(() => expect(joues).toEqual(["debut", "tour"]), attendre);
+    await waitFor(() => expect(joues).toEqual(["debut", "tour-ban"]), attendre);
 
     etat.draft = draftAu(2); // tour 2 : Équipe B, un champion verrouillé
-    await waitFor(() => expect(joues).toEqual(["debut", "tour", "verrouille"]), attendre);
+    await waitFor(() => expect(joues).toEqual(["debut", "tour-ban", "ban-a-nous"]), attendre);
 
     etat.draft = draftAu(3); // tour 3 : Équipe A
-    await waitFor(() => expect(joues).toEqual(["debut", "tour", "verrouille", "verrouille", "tour"]), attendre);
+    await waitFor(() => expect(joues).toEqual(["debut", "tour-ban", "ban-a-nous", "ban-adverse", "tour-ban"]), attendre);
 
     etat.draft = draftAu(21, true);
-    await waitFor(() => expect(joues.slice(5)).toEqual(["verrouille", "fin"]), attendre);
+    await waitFor(() => expect(joues.slice(5)).toEqual(["pick-red", "fin"]), attendre);
   }, 15000);
 
   it("ne joue pas « ton tour » à un spectateur, ni de son en arrivant en cours de draft", async () => {
@@ -106,7 +106,7 @@ describe("Sons de la draft de champions", () => {
     expect(joues).toEqual([]);
 
     etat.draft = draftAu(4);
-    await waitFor(() => expect(joues).toEqual(["verrouille"]), attendre);
+    await waitFor(() => expect(joues).toEqual(["ban-a-nous"]), attendre);
   }, 15000);
 
   it("ne joue rien avant une première action de l'utilisateur sur la page", async () => {
@@ -136,11 +136,14 @@ describe("Sons de la draft de champions", () => {
     expect(await screen.findByRole("button", { name: "Remettre le son" })).toBeInTheDocument();
   }, 15000);
 
-  it("sans sons configurés, la draft marche en silence", async () => {
-    const joues = lecteurSimule(false);
-    api(draftAu(1));
+  it("annonce le passage des bans aux picks, puis « à toi de choisir »", async () => {
+    const joues = lecteurSimule();
+    const etat = api(draftAu(6));
     rendre();
-    expect(await screen.findByText(TOUR_AFFICHE)).toBeInTheDocument();
-    expect(joues).toEqual([]);
-  });
+    await screen.findByText(/Équipe B bannit/);
+    await userEvent.click(document.body);
+
+    etat.draft = draftAu(7);
+    await waitFor(() => expect(joues).toEqual(["ban-adverse", "phase-pick", "tour-pick"]), attendre);
+  }, 15000);
 });

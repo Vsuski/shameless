@@ -1,0 +1,133 @@
+/* La Draft de champions, à l'image du client LoL : bleu nuit, filets d'or, la Faille en fond. Les couleurs ne suivent pas le thème du site. */
+html .draft.draft.client.client { color-scheme: dark; --f: #010a13; --texte: #f0e6d2; --gris-client: #a09b8c; --or-client: #c8aa6e; --filet: #785a28; --bleu-client: #0acbe6; --rouge-client: #e84057; --creux: #010a13d9; --col: clamp(190px, 22vw, 310px); --bas: 300px;
+  --color-fond: var(--f); --color-plan: #0a1428; --color-plan2: #1e2328; --color-trait: var(--filet); --color-doux: var(--gris-client); --color-white: #fff; --color-zinc-300: #cdc6b4; --color-bleu: var(--bleu-client); --color-rouge: var(--rouge-client);
+  background: var(--f); color: var(--texte); }
+.client :is(h1, h2, .temps, .picks b, .verrou, .vs, .revelation b) { font-family: Marcellus, serif; font-weight: 400; }
+.client :is(input[type="search"], .chat input) { height: 40px; border: 1px solid var(--filet); border-radius: 0; background: var(--creux); color: var(--texte); }
+.fond-client ~ * { text-shadow: 0 1px 8px #000c; }
+.fond-client { position: absolute; inset: 0; overflow: hidden; }
+.plein > .fond-client { position: fixed; }
+.fond-client img { width: 100%; height: 100%; object-fit: cover; animation: croise 0.9s ease-out; }
+.fond-client::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #010a138c, transparent 32% 68%, #010a138c), linear-gradient(#010a1373, #010a1326 25% 65%, #010a1399); }
+
+/* Le plateau : bans et tour en haut, une colonne par Équipe, les champions au centre. */
+.client .plateau { position: relative; z-index: 10; flex: 1; min-height: 0; display: grid; gap: 10px; padding: 4px 12px 12px; grid-template-columns: 1fr 1fr; grid-template-areas: "etat etat" "bans-b bans-r" "centre centre" "bleue bleue" "rouge rouge" "deja deja"; }
+.client .etat { grid-area: etat; display: flex; flex-direction: column; align-items: center; text-align: center; text-shadow: 0 1px 10px #000; }
+.client .etat h1 { font-size: clamp(30px, 3vw, 42px); line-height: 1.1; text-wrap: balance; }
+.client .phase { color: var(--or-client); }
+.client .consigne { margin-top: 6px; font-size: 14px; }
+.client .temps { font-size: 50px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.client .chrono { width: min(420px, 90%); height: 3px; fill: var(--or-client); mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent); } .client .chrono rect { transition: x 1s linear, width 1s linear; }
+.client .presse .temps { color: var(--rouge-client); animation: battement 1s ease-in-out infinite; } .client .presse .chrono { fill: var(--rouge-client); }
+.client .bans { display: flex; gap: 6px; }
+.plateau > * > .bans.blue { grid-area: bans-b; } .plateau > * > .bans.red { grid-area: bans-r; flex-direction: row-reverse; }
+.client .bans li { position: relative; overflow: hidden; width: 42px; height: 42px; border: 1px solid var(--filet); background: #0a1428cc; }
+.client .bans img { width: 100%; height: 100%; filter: grayscale(1) brightness(0.65); transform: scale(1.12); }
+.client .bans .plein::after { content: ""; position: absolute; left: -15%; top: calc(50% - 1px); width: 130%; height: 2px; background: var(--rouge-client); transform: rotate(-45deg); }
+.client .courant { animation: attend 1.3s ease-in-out infinite; }
+.client .bans .courant { border-color: var(--texte); box-shadow: 0 0 14px var(--or-client); }
+.client .colonne { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.client .colonne.blue { grid-area: bleue; } .client .colonne.red { grid-area: rouge; text-align: right; }
+.client .colonne h2 { font-size: 26px; line-height: 1.15; } .client .blue > h2 { color: var(--bleu-client); } .client .red > h2 { color: var(--rouge-client); }
+.client .colonne > p { font-size: 13px; color: #cdc6b4; text-shadow: 0 1px 6px #000; }
+.client .picks { flex: 1; min-height: 0; margin-top: 8px; display: grid; gap: 6px; grid-template: 84px / repeat(5, 1fr); }
+.client .picks li { position: relative; min-width: 0; background: linear-gradient(90deg, #0a1428f2, #0a142873); } .client .red .picks li { background: linear-gradient(270deg, #0a1428f2, #0a142873); }
+.client .picks .vue { position: absolute; inset: 0; overflow: hidden; mask: linear-gradient(90deg, #000 45%, #0003); } .client .red .picks .vue { mask-image: linear-gradient(270deg, #000 45%, #0003); }
+.client .picks img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
+.client .picks .plein img { animation: arrive 0.9s var(--ease-sec) backwards; } .client .picks .intention img { opacity: 0.5; filter: grayscale(0.8); }
+.client .picks li::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 2px; background: var(--filet); } .client .red .picks li::before { inset: 0 0 0 auto; }
+.client .picks .plein::before { width: 4px; background: linear-gradient(#f0e6d2, #c8aa6e, #785a28); }
+.client .picks .courant { box-shadow: 0 0 0 1px var(--or-client), 0 0 26px #c8aa6e66; }
+.client .picks b { position: absolute; z-index: 2; inset: auto 4px 6px; font-size: 14px; line-height: 1; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000; overflow: hidden; text-overflow: ellipsis; padding-block: 2px; }
+.client .deja-joues { grid-area: deja; padding: 12px; border: 1px solid var(--filet); background: #010a13cc; overflow-y: auto; scrollbar-width: thin; }
+.client .deja-joues h2 { font-size: 18px; color: var(--or-client); } .client .deja-joues p { margin-bottom: 10px; font-size: 13px; color: var(--gris-client); }
+.client .deja-joues ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; } .client .deja-joues img { width: 100%; filter: grayscale(0.8) brightness(0.75); box-shadow: 0 0 0 1px var(--filet); }
+
+/* Au centre : la grille des champions, ou l'ordre des tours pour qui regarde. */
+.client .centre { grid-area: centre; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.client .centre > :not(.verrou) { width: 100%; max-width: 760px; }
+.client .filtres { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--filet); }
+.client .voie { display: grid; place-items: center; width: 42px; height: 40px; background: var(--creux); box-shadow: inset 0 0 0 1px #3c3c41; } .client .voie:hover { box-shadow: inset 0 0 0 1px var(--or-client); }
+.client .voie[aria-pressed="true"] { background: #1e2328; box-shadow: inset 0 0 0 2px var(--or-client); }
+.client .grille { flex: 1; min-height: 0; max-height: 42vh; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 9px; align-content: start; padding: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
+.client .grille button { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; box-shadow: 0 0 0 1px #3c3c41; transition: transform 0.14s var(--ease-sec), box-shadow 0.14s; }
+.client .grille img { width: 100%; height: 100%; transform: scale(1.14); transition: filter 0.15s; }
+.client .grille button:enabled:hover { z-index: 2; transform: scale(1.12); box-shadow: 0 0 0 2px var(--or-client), 0 0 18px #c8aa6e99; }
+.client .grille button[aria-pressed="true"] { z-index: 2; box-shadow: 0 0 0 3px var(--texte), 0 0 26px var(--or-client); }
+.client:not(.a-moi) .grille img { filter: brightness(0.6) saturate(0.6); } .client .grille .deja img { filter: grayscale(0.9) brightness(0.7); } .client .grille .pris img { filter: grayscale(1) brightness(0.28); }
+.client .joue { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 2px; background: #000c; color: #fff; font-size: 11px; line-height: 16px; }
+.client .verrou { display: inline-block; height: auto; min-width: 260px; padding: 14px 44px; border: 0; border-radius: 0; font-size: 21px; line-height: 1.2; text-align: center; color: #cdfafa; background: linear-gradient(#1e282d, #0a323c); clip-path: polygon(0 0, 100% 0, 93% 100%, 7% 100%); box-shadow: inset 0 0 0 2px #0ac8b9; transition: filter 0.15s, transform 0.15s; animation: appel 1.6s ease-in-out infinite; }
+.client .verrou:not(:disabled):hover { filter: brightness(1.5); transform: scale(1.03); }
+.client .verrou:disabled { opacity: 1; color: #a09b8c; background: #1e2328; box-shadow: inset 0 0 0 2px #3c3c41; animation: none; }
+.client.ban-en-cours .verrou:enabled { color: #ffd9d9; background: linear-gradient(#3a1118, #5a0f1c); box-shadow: inset 0 0 0 2px var(--rouge-client); }
+.client .ordre { margin: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.client .ordre li { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: #0a1428d9; border-bottom: 3px solid var(--bleu-client); font-size: 13px; } .client .ordre .red { border-color: var(--rouge-client); }
+.client .ordre .courant { box-shadow: 0 0 0 2px var(--texte), 0 0 22px var(--or-client); }
+.client .ordre img { width: 100%; height: 100%; object-fit: cover; } .client .ordre .ban img { filter: grayscale(1) brightness(0.6); }
+
+/* Le chat : un volet en bas sur un téléphone, sous la colonne bleue sinon. */
+.draft .chat { position: fixed; inset: auto 0 0; height: 50vh; border: 1px solid #785a28; background: #010a13f2; animation: chat 0.3s var(--ease-sec); }
+.client .chat h2 { font-size: 18px; color: var(--or-client); }
+.client .chat ul { scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
+.client .chat .message { animation: message 0.4s var(--ease-sec) backwards; }
+.client .chat .blue { color: var(--bleu-client); } .client .chat .red { color: var(--rouge-client); } .client .chat .spectateur { color: var(--gris-client); }
+
+/* Un champion verrouillé : il traverse l'écran, la case s'embrase, un ban secoue le plateau. */
+.revelation { position: fixed; inset: 0; z-index: 25; pointer-events: none; animation: rideau 1.75s forwards; }
+.revelation .bande, .revelation .mots { position: absolute; top: 24%; height: 44%; }
+.revelation .bande { inset-inline: 0; overflow: hidden; animation: ouvre 1.75s var(--ease-sec) both; }
+.revelation .bande img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; animation: pousse 1.75s ease-out both; }
+.revelation .bande::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #000c, transparent 60%); } .revelation.red .bande::after { transform: scaleX(-1); }
+.revelation .mots { left: 8%; display: flex; flex-direction: column; justify-content: center; gap: 6px; animation: glisse 1.75s var(--ease-sec) both; } .revelation.red .mots { left: auto; right: 8%; text-align: right; }
+.revelation b { font-size: clamp(48px, 10vw, 150px); line-height: 0.95; } .revelation small { font-size: 16px; font-weight: 600; color: var(--bleu-client); } .revelation:is(.red, .ban) small { color: var(--rouge-client); }
+.revelation.ban .bande img { filter: grayscale(1) contrast(1.1) brightness(0.7); }
+.revelation .entaille { position: absolute; left: -5%; top: 46%; width: 110%; height: 7px; background: var(--rouge-client); box-shadow: 0 0 30px var(--rouge-client); transform-origin: 0 50%; animation: entaille 1.75s var(--ease-sec) both; }
+.revelation .onde { position: absolute; left: 50%; top: 46%; width: 30vmax; height: 30vmax; margin: -15vmax; border-radius: 50%; border: 3px solid var(--or-client); animation: onde 1.1s ease-out both; }
+.particules { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
+.secousse { animation: secousse 0.38s linear; } .secousse-bis { animation: secousse-bis 0.38s linear; }
+
+/* La fin : les deux compositions face à face, et la suite. */
+.fin-de-draft { position: relative; z-index: 10; flex: 1; margin: auto; padding: 16px 16px 40px; width: 100%; max-width: 1280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.fin-de-draft > p { color: var(--or-client); } .fin-de-draft h1 { font-size: clamp(44px, 6vw, 88px); line-height: 1; text-shadow: 0 2px 24px #000c; animation: surgit 0.9s var(--ease-sec) both; }
+.affrontement { display: flex; align-items: center; gap: clamp(8px, 1.6vw, 24px); width: 100%; }
+.composition { flex: 1; min-width: 0; } .composition h2 { font-size: 28px; margin-bottom: 6px; } .composition .bans { margin-top: 8px; } .composition.blue { text-align: left; } .composition.red { text-align: right; } .composition .bans.red { flex-direction: row-reverse; }
+.composition > ol:first-of-type { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.composition > ol:first-of-type li { position: relative; height: clamp(130px, 32vh, 320px); overflow: hidden; border-bottom: 3px solid var(--bleu-client); animation: tombe 0.8s var(--ease-sec) both; } .composition.red > ol:first-of-type li { border-color: var(--rouge-client); animation-name: monte-loin; }
+.composition li:nth-child(2) { animation-delay: 0.1s !important; } .composition li:nth-child(3) { animation-delay: 0.2s !important; } .composition li:nth-child(4) { animation-delay: 0.3s !important; } .composition li:nth-child(5) { animation-delay: 0.4s !important; }
+.composition > ol:first-of-type img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.composition > ol:first-of-type li::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #000d); } .composition li b { position: absolute; z-index: 1; inset: auto 2px 10px; font-size: 14px; font-weight: 600; text-align: center; }
+.fin-de-draft .vs { font-size: clamp(30px, 4vw, 60px); color: var(--or-client); animation: tampon 0.6s var(--ease-sec) 0.9s backwards; }
+.fin-de-draft .suite { display: grid; gap: 14px; width: 100%; max-width: 980px; text-align: left; animation: surgit 0.8s var(--ease-sec) 0.6s backwards; }
+.fin-de-draft .suite section { padding: 18px 20px; background: var(--creux); border: 1px solid; border-image: linear-gradient(#c8aa6e, #463714) 1; } .fin-de-draft .suite h2 { font-size: 24px; margin-bottom: 6px; } .fin-de-draft .suite .verrou { margin-top: 12px; font-size: 18px; padding-block: 11px; animation: none; }
+
+@media (max-width: 767px) { .affrontement { flex-direction: column; align-items: stretch; } .client .bans li { width: 30px; height: 30px; } }
+@media (min-width: 768px) { .fin-de-draft .suite { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) {
+  .client .plateau { gap: 8px 26px; padding: 4px 22px 16px; grid-template-columns: var(--col) minmax(0, 1fr) var(--col); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bans-b etat bans-r" "bleue centre rouge" "bleue centre deja"; min-height: 620px; }
+  .draft.client.plein { min-height: max(100dvh, 700px); } .draft.client.plein:not(:has(.fin-de-draft)) { height: max(100dvh, 700px); }
+  .plein .deja-joues { max-height: var(--bas); text-align: right; } .client.avec-chat .colonne.blue { padding-bottom: calc(var(--bas) + 8px); }
+  .client .ordre { grid-template-columns: repeat(10, 1fr); }
+  .client .grille { max-height: none; height: 0; }
+  .client:not(.plein) .grille { min-height: 420px; }
+  .client .picks { grid-template: none / 1fr; grid-auto-rows: minmax(40px, 1fr); }
+  .client .picks b { inset: auto 14px 8px; font-size: 23px; text-align: right; } .client .red .picks b { text-align: left; }
+  .draft .chat { position: absolute; inset: auto auto 16px 22px; width: var(--col); height: var(--bas); animation-name: croise; }
+}
+
+@keyframes chat { from { transform: translateY(100%); } }
+@keyframes attend { 50% { filter: brightness(1.7); } }
+@keyframes appel { 50% { filter: brightness(1.45); } }
+@keyframes battement { 0%, 60%, 100% { scale: 1; } 12% { scale: 1.16; } }
+@keyframes arrive { from { transform: scale(1.5); filter: brightness(3); } }
+@keyframes message { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes rideau { 0%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes ouvre { from { clip-path: inset(50% 0); } 22%, 80% { clip-path: inset(0); } to { clip-path: inset(50% 0); } }
+@keyframes pousse { from { transform: scale(1.25); } to { transform: scale(1.04); } }
+@keyframes glisse { from { opacity: 0; transform: translateX(-70px); } 25% { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(22px); } }
+@keyframes entaille { from, 14% { transform: rotate(-7deg) scaleX(0); } 32%, to { transform: rotate(-7deg) scaleX(1); } }
+@keyframes onde { from { transform: scale(0); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes tombe { from { opacity: 0; translate: 0 -100%; } }
+@keyframes monte-loin { from { opacity: 0; translate: 0 100%; } }
+@keyframes secousse { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+@keyframes secousse-bis { 20% { transform: translate(6px, 3px); } 40% { transform: translate(-6px, -4px); } 60% { transform: translate(4px, 2px); } 80% { transform: translate(-3px, -1px); } }
+@media (prefers-reduced-motion: reduce) { .revelation { display: none; } .client, .client * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; } }
