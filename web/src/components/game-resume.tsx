@@ -28,7 +28,7 @@ export function ResumeSansStats({ game }: { game: Recap }) {
       </Alert>
       <div className="grid gap-4 md:grid-cols-2">
         {sidesOf(game).map((s) => (
-          <EquipeSansStats key={s.side} team={s.team} side={s.side} players={s.players} won={winner === s.team} />
+          <EquipeSansStats key={s.side} gameId={game.id} team={s.team} side={s.side} players={s.players} won={winner === s.team} />
         ))}
       </div>
     </>

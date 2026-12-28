@@ -207,6 +207,38 @@ describe("Page d'une game : onglets", () => {
   });
 });
 
+describe("Bans de la game", () => {
+  const draft = (terminee: boolean) => ({
+    terminee,
+    actions: [
+      { numero: 1, action: "ban", side: "blue", equipe: "B", championId: "Zed" },
+      { numero: 2, action: "ban", side: "red", equipe: "A", championId: "Yasuo" },
+      { numero: 7, action: "pick", side: "blue", equipe: "B", championId: "Darius" },
+    ],
+  });
+
+  const champions = [{ id: "Zed", key: "238", name: "Zed", imageUrl: "https://dd/zed.png", voies: [] }];
+
+  it.each([
+    ["dans les scores", recap()],
+    ["sur une game saisie à la main", recap({ teamA: recap().teamA.map((p) => ({ ...p, stats: null })), teamB: recap().teamB.map((p) => ({ ...p, stats: null })), riotMatchId: null, match: null })],
+  ])("montre les bans de chaque équipe %s, sans les picks", async (_, game) => {
+    ouvrirApp(game, { "GET /games/42/draft-champions": draft(true), "GET /champions": champions });
+
+    const bansB = await screen.findByRole("list", { name: "Bans de l'équipe B" });
+    expect(await within(bansB).findByRole("img", { name: "Zed banni" })).toHaveAttribute("src", "https://dd/zed.png");
+    expect(within(bansB).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(screen.getByRole("list", { name: "Bans de l'équipe A" })).getByRole("img", { name: "Yasuo banni" })).toBeInTheDocument();
+  });
+
+  it.each([["sans draft", {}], ["tant que la draft n'est pas finie", { "GET /games/42/draft-champions": draft(false) }]])("n'affiche rien %s", async (_, routes) => {
+    ouvrirApp(recap(), routes);
+
+    await screen.findByRole("tab", { name: "Scores" });
+    expect(screen.queryByRole("list", { name: /^Bans/ })).not.toBeInTheDocument();
+  });
+});
+
 const votes = (dofd: number[]): Schemas["ResultatsDesVotes"] => ({
   gameId: 42,
   statut: "Clos",

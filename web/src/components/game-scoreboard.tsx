@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
+import { BansDeLEquipe } from "@/components/bans-de-la-game";
 import { type Participant, type Side, sideName } from "@/components/game-equipe-table";
 import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
 import { BadgeDeTitre, type Titre } from "@/components/icones-de-jeu/badge-de-titre";
@@ -194,6 +195,7 @@ export function ScoreboardEquipe({
           <span className={cn("text-doux", compact ? "text-xs" : "text-sm")}>{label}</span>
         </div>
         <ObjectifsEnIcones objectifs={objectifs} side={side} compact={compact} />
+        {!compact && <BansDeLEquipe gameId={game.id} equipe={team} className="ml-auto" />}
       </header>
       <div>
         <ul aria-label={label} className="flex flex-col gap-1">
@@ -397,7 +399,7 @@ function Objets({
 }
 
 /** Les équipes d'une Game sans stats : juste les noms des joueurs. */
-export function EquipeSansStats({ team, side, players, won }: { team: string; side: Side; players: Participant[]; won: boolean }) {
+export function EquipeSansStats({ gameId, team, side, players, won }: { gameId: number; team: string; side: Side; players: Participant[]; won: boolean }) {
   const label = `Équipe ${team} · ${sideName(side)} side`;
   return (
     <Card role="group" aria-label={label}>
@@ -416,6 +418,7 @@ export function EquipeSansStats({ team, side, players, won }: { team: string; si
             </li>
           ))}
         </ul>
+        <BansDeLEquipe gameId={gameId} equipe={team} className="mt-3" />
       </CardContent>
     </Card>
   );
