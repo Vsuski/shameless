@@ -362,7 +362,7 @@ rattachés se lisent sur la page de leur Game (ADR 0014). Entité `Clip`.
 comprise. Elle enchaîne des Clips tirés au hasard parmi tous ceux de l'Instance, avec  
 ou sans Game, flouée sous un voile sombre. Un Administrateur peut **masquer** un Clip  
 du Fond sans le supprimer ; il reste visible dans l'onglet Clips, où les Clips se  
-regardent nets. Sans Clip, le Fond est un décor fixe.
+regardent nets. Le réglage se fait dans l'onglet Clips de l'Administration. Sans Clip, le Fond est un décor fixe.
 
 ## Données Riot
 

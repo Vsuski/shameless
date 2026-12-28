@@ -5,7 +5,7 @@ import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AjouterDesGames } from "@/components/ajouter-des-games";
 import { BoutonsDePartage } from "@/components/boutons-de-partage";
-import { ClipMiniature } from "@/components/clip-video";
+import { DiaporamaDeClips } from "@/components/diaporama-de-clips";
 import { FenetreDeRattachement, Lecteur } from "@/components/fil-de-clips";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
@@ -347,19 +347,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
             <li key={g.id} className={cn("grid items-stretch gap-2", aDesClips && "lg:grid-cols-[1fr_260px]")}>
               <LigneDeGame game={g} index={series.games.indexOf(g) + 1} />
               {lesSiens[0] ? (
-                <button
-                  type="button"
-                  aria-label={`Lire le clip de ${lesSiens[0].auteurNom}`}
-                  onClick={() => onClip(lesSiens[0]!.id)}
-                  className="scene group relative min-h-28 overflow-hidden rounded-xl text-left"
-                >
-                  <ClipMiniature clipId={lesSiens[0].id} className="absolute inset-0 size-full rounded-none" />
-                  <span className="absolute inset-0 bg-linear-to-t from-black/90 to-black/10" />
-                  <span className="absolute inset-x-3 bottom-2.5">
-                    <span className="block truncate font-semibold">Clip de {lesSiens[0].auteurNom}</span>
-                    {lesSiens.length > 1 && <span className="text-sm text-zinc-200">et {lesSiens.length - 1} de plus</span>}
-                  </span>
-                </button>
+                <DiaporamaDeClips clips={lesSiens} onClip={onClip} />
               ) : (
                 <span className={cn("hidden items-center justify-center rounded-xl text-sm text-doux", aDesClips && "lg:flex")}>Pas de clip</span>
               )}
