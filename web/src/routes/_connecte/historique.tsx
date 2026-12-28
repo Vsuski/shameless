@@ -380,7 +380,7 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
       to="/games/$gameId"
       params={{ gameId: String(game.id) }}
       aria-label={`Game ${index} · #${game.id}`}
-      className={cn("group/ligne relative flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-plan p-4 transition-colors", !mvp && "hover:bg-plan2")}
+      className={cn("scene group/ligne relative flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-plan p-4 transition-colors", !mvp && "hover:bg-plan2")}
     >
       {mvp && <FondDuMvp mvp={mvp} />}
       <span className="relative w-20">
@@ -411,7 +411,7 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
       </span>
       <span className={cn("relative text-sm text-doux", winner && "sr-only")}>{winner ? `Équipe ${winner} gagne` : "En attente"}</span>
       {mvp && (
-        <span className="scene relative ml-auto pr-3 text-right [text-shadow:0_1px_6px_#000]">
+        <span className="relative ml-auto pr-3 text-right [text-shadow:0_1px_6px_#000]">
           <span className="titre inline-flex items-center gap-1 bg-or px-1.5 text-base leading-tight text-black [text-shadow:none]">
             <CrownIcon aria-hidden className="size-3.5" strokeWidth={2.6} />
             MVP
@@ -428,11 +428,11 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
   );
 }
 
-/** Le champion du MVP en fond de la ligne, fondu vers les équipes ; assombri en entier sur téléphone. */
+/** Le champion du MVP en fond de la ligne : l'image elle-même s'efface vers les équipes, certains thèmes ayant un fond transparent. */
 function FondDuMvp({ mvp }: { mvp: Participant }) {
   return (
     <span aria-hidden className="absolute inset-0 overflow-hidden rounded-xl">
-      <span className="absolute inset-y-0 right-0 w-[48%] max-sm:w-full">
+      <span className="absolute inset-y-0 right-0 w-[48%] overflow-hidden max-sm:w-full max-sm:opacity-35 sm:[mask-image:linear-gradient(to_right,transparent,#000_65%)]">
         <PortraitJoueur
           large
           playerId={mvp.playerId}
@@ -441,7 +441,7 @@ function FondDuMvp({ mvp }: { mvp: Participant }) {
           skin={mvp.skin}
           className="object-[50%_20%] transition-transform duration-700 group-hover/ligne:scale-105"
         />
-        <span className="absolute inset-0 bg-linear-to-r from-plan via-plan/35 to-black/30 max-sm:bg-plan/65 max-sm:bg-none" />
+        <span className="absolute inset-0 bg-linear-to-r from-transparent from-50% to-black/45" />
       </span>
       <span className="absolute inset-y-0 right-0 w-1.5 bg-or" />
     </span>
