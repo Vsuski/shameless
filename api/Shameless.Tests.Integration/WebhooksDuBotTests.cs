@@ -193,6 +193,10 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal($"{TestSession.AllowedOrigin}/series/{serie.SeriesId}", data.GetProperty("series_url").GetString());
         Assert.Equal("red", data.GetProperty("team_a").GetProperty("side").GetString());
         Assert.Equal("blue", data.GetProperty("team_b").GetProperty("side").GetString());
+        // L'Équipe B joue blue : elle picke aux tours 7, 10, 11, 18 et 19 ; l'Équipe A aux tours 8, 9, 12, 17 et 20.
+        string[] Picks(string equipe) => data.GetProperty(equipe).GetProperty("picks").EnumerateArray().Select(c => c.GetString()!).ToArray();
+        Assert.Equal(new[] { 7, 10, 11, 18, 19 }.Select(n => VingtChampions[n - 1]), Picks("team_b"));
+        Assert.Equal(new[] { 8, 9, 12, 17, 20 }.Select(n => VingtChampions[n - 1]), Picks("team_a"));
         Assert.Equal("A1", data.GetProperty("team_a").GetProperty("players")[0].GetProperty("name").GetString());
         Assert.Equal(["111111111111111111", "222222222222222222"],
             data.GetProperty("participant_discord_ids").EnumerateArray().Select(i => i.GetString()));

@@ -99,7 +99,8 @@ public static class SnapshotsDuBot
             {
                 var joueur = new JoueurDuSnapshot(p.Player.Prenom, GameDuBot.DiscordIdDe(p.Player));
                 return avecStats ? AvecStats(joueur, p, stats[p.Id], notes![p.PlayerId], killsDeLEquipe, duree) : joueur;
-            }).ToList());
+            }).ToList(),
+            Picks: avecStats ? null : game.DraftChampions?.PicksDe(equipe).ToList());
     }
 
     private static JoueurDuSnapshot AvecStats(
@@ -172,8 +173,11 @@ public sealed record GameData(
     int? DurationSeconds = null,
     string? RecapUrl = null);
 
-/// <summary>Une Équipe d'un snapshot ; <c>side</c> (« blue » | « red ») pour les événements de Game.</summary>
-public sealed record EquipeDuSnapshot(string Name, string? Side, List<JoueurDuSnapshot> Players);
+/// <summary>
+/// Une Équipe d'un snapshot ; <c>side</c> (« blue » | « red ») pour les événements de Game, <c>picks</c> (les champions de la
+/// draft, sans joueur associé) seulement dans <c>game_started</c>.
+/// </summary>
+public sealed record EquipeDuSnapshot(string Name, string? Side, List<JoueurDuSnapshot> Players, List<string>? Picks = null);
 
 /// <summary>Un Joueur d'un snapshot ; ses stats (contrat #52) seulement dans <c>game_completed</c>, quand le Companion les a envoyées.</summary>
 public sealed record JoueurDuSnapshot(

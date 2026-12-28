@@ -148,7 +148,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         (await ReadJsonAsync(await client.GetAsync($"/series/{seriesId}/code-companion", Ct)))
             .GetProperty("code").GetString()!;
 
-    private static readonly string[] VingtChampions =
+    protected static readonly string[] VingtChampions =
     [
         "Ahri", "Garen", "LeeSin", "Jinx", "Thresh", "Annie", "Ashe", "Braum", "Darius", "Ezreal",
         "Fiora", "Galio", "Irelia", "Janna", "Karma", "Lulu", "Malphite", "Nami", "Orianna", "Pyke"

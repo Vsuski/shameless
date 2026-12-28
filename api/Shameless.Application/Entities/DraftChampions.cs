@@ -252,6 +252,13 @@ public class DraftChampions
             .ToList()
         : null;
 
+    /// <summary>Les champions pickés par une Équipe, dans l'ordre de la draft. Demande <c>Game</c> chargée.</summary>
+    public IEnumerable<string> PicksDe(string equipe) => Actions
+        .Where(a => OrdreTournament.Tour(a.Numero).Action == ActionsDraft.Pick
+                    && OrdreTournament.EquipeAttendue(a.Numero, Game.EquipeOn(Sides.Blue)) == equipe)
+        .OrderBy(a => a.Numero)
+        .Select(a => a.ChampionId);
+
     /// <summary>Le champion est déjà banni ou pick dans cette game.</summary>
     public bool AUtilise(string championId) => Actions.Any(a => a.ChampionId == championId);
 

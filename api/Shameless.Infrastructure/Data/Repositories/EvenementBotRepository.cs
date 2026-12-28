@@ -21,6 +21,7 @@ public sealed class EvenementBotRepository : IEvenementBotRepository
             .Include(e => e.Game).ThenInclude(g => g!.Participants).ThenInclude(p => p.Player).ThenInclude(p => p.User)
             .Include(e => e.Game).ThenInclude(g => g!.Series).ThenInclude(s => s!.Games)
             .Include(e => e.Game).ThenInclude(g => g!.Series).ThenInclude(s => s!.Players)
+            .Include(e => e.Game).ThenInclude(g => g!.DraftChampions).ThenInclude(d => d!.Actions)
             .AsSplitQuery()
             .ToListAsync();
 
