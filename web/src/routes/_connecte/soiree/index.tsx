@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleHelpIcon, DoorClosedIcon, PlayIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
@@ -32,7 +32,19 @@ function SoireePage() {
   const queryClient = useQueryClient();
   const open = $api.useQuery("get", "/soirees/open");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["get", "/soirees/open"] });
-  const fermer = $api.useMutation("post", "/soirees/{id}/close", { onSuccess: refresh });
+  const id = open.data?.soiree?.id;
+  const series = $api.useQuery("get", "/soirees/{id}/series", { params: { path: { id: id! } } }, { enabled: id != null });
+  const enCours = series.data?.series.filter((s) => s.outcome === "EnCours") ?? [];
+  const arreter = $api.useMutation("post", "/series/{id}/stop");
+  const close = $api.useMutation("post", "/soirees/{id}/close");
+  // L'API refuse de fermer tant qu'une Série est en cours : on les arrête d'abord.
+  const fermer = useMutation({
+    mutationFn: async (soireeId: number) => {
+      for (const s of enCours) await arreter.mutateAsync({ params: { path: { id: s.seriesId } } });
+      await close.mutateAsync({ params: { path: { id: soireeId } } });
+    },
+    onSettled: () => queryClient.invalidateQueries(),
+  });
   const [confirmation, setConfirmation] = useState(false);
   const connecte = useConnecte();
 
@@ -44,30 +56,38 @@ function SoireePage() {
 
   return (
     <>
+      {fermer.isError && <Page><ErrorAlert error={fermer.error} /></Page>}
       <SoireeEnCours
         soiree={soiree}
         action={connecte && (
-          <Button variant="ghost" className="text-rouge hover:text-rouge" disabled={fermer.isPending} onClick={() => setConfirmation(true)}>
+          <Button variant="ghost" className="text-rouge hover:text-rouge" disabled={fermer.isPending || series.isPending} onClick={() => setConfirmation(true)}>
             <DoorClosedIcon />
             <span className="max-sm:sr-only">Fermer la soirée</span>
           </Button>
         )}
       />
-      {fermer.isError && <Page><ErrorAlert error={fermer.error} /></Page>}
       {confirmation && (
         <Confirmer
           titre="Fermer la soirée ?"
-          texte="Les séries en cours resteront telles quelles."
+          texte={consequenceDeFermer(enCours)}
           bouton="Fermer la soirée"
           onNon={() => setConfirmation(false)}
           onOui={() => {
             setConfirmation(false);
-            fermer.mutate({ params: { path: { id: soiree.id } } });
+            fermer.mutate(soiree.id);
           }}
         />
       )}
     </>
   );
+}
+
+/** Ce que perd ou garde l'arrêt des Séries en cours (ADR 0009). */
+function consequenceDeFermer(enCours: Series[]) {
+  if (enCours.length === 0) return "Aucune série n'est en cours.";
+  return enCours.some((s) => s.games.some((g) => g.winner))
+    ? "La série en cours sera arrêtée sans vainqueur. Les games terminées sont gardées, celle en attente est supprimée avec son rapport."
+    : "La série en cours n'a aucune game terminée : elle sera effacée.";
 }
 
 /** Personne ne joue encore : l'invitation à ouvrir la soirée, sur les Clips de l'Instance. */

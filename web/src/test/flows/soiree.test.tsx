@@ -162,7 +162,7 @@ describe("Soirée", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Fermer la soirée" }));
     const fenetre = await screen.findByRole("dialog", { name: "Fermer la soirée ?" });
-    expect(within(fenetre).getByText(/séries en cours resteront telles quelles/)).toBeInTheDocument();
+    expect(within(fenetre).getByText(/Aucune série n'est en cours/)).toBeInTheDocument();
     await userEvent.click(within(fenetre).getByRole("button", { name: "Annuler" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(fermer()).toHaveLength(0);
@@ -171,6 +171,27 @@ describe("Soirée", () => {
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Fermer la soirée" }));
     await vi.waitFor(() => expect(fermer()).toHaveLength(1));
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("stops the running Série before closing the Soirée", async () => {
+    const fetch = mockApi({
+      "GET /auth/me": user(),
+      "GET /soirees/open": soireeOuverte(),
+      "GET /soirees/7/series": { series: [serie({ seriesId: 3, games: [] })] },
+      "POST /series/3/stop": json({ arret: "Annulee" }),
+      "POST /soirees/7/close": json({}),
+    });
+    renderApp("/soiree");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Fermer la soirée" }));
+    const fenetre = await screen.findByRole("dialog", { name: "Fermer la soirée ?" });
+    expect(within(fenetre).getByText(/elle sera effacée/)).toBeInTheDocument();
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Fermer la soirée" }));
+
+    const envois = () => fetch.mock.calls.filter(([r]) => r.method === "POST").map(([r]) => new URL(r.url).pathname);
+    await vi.waitFor(() => expect(envois()).toHaveLength(2));
+    expect(envois()[0]).toMatch(/series\/3\/stop$/);
+    expect(envois()[1]).toMatch(/soirees\/7\/close$/);
   });
 
   it("shows a dedicated screen when the Soirée closed by itself during a Picker", async () => {
