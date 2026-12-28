@@ -55,7 +55,16 @@ fichier (`filmeLe`), ou l'instant de l'import si elle est absente, future ou vie
 Le début d'une Game est désormais `PlayedAt`, pas `CreatedAt` : une Game ajoutée après coup est rangée, avec ses
 clips, à la soirée où elle a été jouée.
 
+**Version de lecture (2026-12-28).** Les logiciels de capture (NVIDIA, AMD) et les iPhone filment en HEVC ou en AV1,
+que beaucoup de navigateurs ne lisent pas sans accélération matérielle. Une tâche de fond de l'API
+(`ConversionDesClipsJob`, ffmpeg dans l'image) relit le dossier et pose à côté de chaque clip qui n'est ni en H.264, ni
+en VP8, ni en VP9 (8 bits) une copie en H.264, 1080p au plus : `<fichier>.lecture.mp4`. `GET /clips/{id}/fichier` sert
+cette copie dès qu'elle existe, l'original avant. L'original est gardé, la base ne change pas, et les clips déjà déposés
+sont convertis au démarrage. Une seule vidéo à la fois, sur deux fils, pour ne pas ralentir le site.
+
 Alternatives écartées :
+- Convertir dans le navigateur, ou demander H.264 au dépôt : chaque appareil devrait décoder un format qu'il ne lit pas,
+  et personne ne change ses réglages de capture pour un clip.
 - Garder le lien Discord : il expire, et la spec exclut d'héberger les vidéos ailleurs
   que sur l'Instance.
 - Rattacher à la Game la plus proche en temps : une erreur silencieuse pire qu'un clip
@@ -63,7 +72,8 @@ Alternatives écartées :
 - Jour en UTC : une Game jouée à 1 h du matin à Paris tomberait la veille.
 
 ## Conséquences
-- Le volume `api-clips` est à sauvegarder avec la base ; il grossit sans purge.
+- Le volume `api-clips` est à sauvegarder avec la base ; il grossit sans purge, et un clip
+  converti y occupe deux fichiers (la copie se recrée seule si elle manque).
 - Le reverse proxy ne doit pas limiter la taille du corps sous `/api` (Caddy n'en fixe
   pas par défaut).
 - Un clip publié après minuit pour une Game de la veille, ou un soir à plusieurs Games,

@@ -30,6 +30,8 @@ ENTRYPOINT ["sh", "-c", "./efbundle --connection \"$ConnectionStrings__Shameless
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
 WORKDIR /app
+# Convertit les clips en H.264 (ADR 0014). Binaires statiques copiés : rien à installer sous émulateur pour l'image arm64.
+COPY --from=mwader/static-ffmpeg:8.0@sha256:415a41fa3167b890b9703d20bd0f00bf1e9dab8a4b6c27fef1445b2bf5f1ab4a /ffmpeg /ffprobe /usr/local/bin/
 COPY --from=publish /publish .
 # Les volumes nommés montés ici (clés, vidéos des clips) héritent de ce propriétaire à leur création.
 RUN mkdir /keys /clips && chown $APP_UID /keys /clips

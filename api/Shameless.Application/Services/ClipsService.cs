@@ -212,6 +212,8 @@ public sealed class ClipsService
     public async Task<FichierDeClip?> GetFichierAsync(int clipId)
     {
         if (await _clips.GetAsync(clipId) is not { } clip) return null;
-        return _stockage.Trouver(clip.Fichier) is { } chemin ? new FichierDeClip(chemin, clip.ContentType, clip.NomFichier) : null;
+        return _stockage.Trouver(clip.Fichier) is { } chemin
+            ? new FichierDeClip(chemin, Path.GetExtension(chemin) == ".mp4" ? "video/mp4" : clip.ContentType, clip.NomFichier)
+            : null;
     }
 }

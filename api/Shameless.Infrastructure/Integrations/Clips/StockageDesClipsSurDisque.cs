@@ -37,9 +37,24 @@ public sealed class StockageDesClipsSurDisque : IStockageDesClips
         return fichier;
     }
 
-    public string? Trouver(string fichier) => CheminDe(fichier) is var chemin && File.Exists(chemin) ? chemin : null;
+    private const string SuffixeDeLecture = ".lecture.mp4";
+
+    /// <summary>La copie en H.264 d'un clip, à côté de l'original (<see cref="ConversionDesClipsJob"/>).</summary>
+    public static string VersionDeLecture(string fichier) => fichier + SuffixeDeLecture;
+
+    public static bool EstVersionDeLecture(string fichier) => fichier.EndsWith(SuffixeDeLecture, StringComparison.Ordinal);
+
+    public string? Trouver(string fichier)
+    {
+        var chemin = CheminDe(fichier);
+        return new[] { VersionDeLecture(chemin), chemin }.FirstOrDefault(File.Exists);
+    }
 
     private string CheminDe(string fichier) => Path.Combine(_dossier, Path.GetFileName(fichier));
 
-    public void Supprimer(string fichier) => File.Delete(CheminDe(fichier));
+    public void Supprimer(string fichier)
+    {
+        File.Delete(CheminDe(fichier));
+        File.Delete(VersionDeLecture(CheminDe(fichier)));
+    }
 }

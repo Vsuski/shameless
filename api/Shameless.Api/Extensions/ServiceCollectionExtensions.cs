@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<CompletionDesJoueursJob>();
         services.AddHostedService<FermetureAutomatiqueSoireeJob>();
         services.AddHostedService<PublicationWebhooksBotJob>();
+        services.AddHostedService<ConversionDesClipsJob>();
         services.AddHostedService<Shameless.Api.Auth.ImportDesSuperadministrateursDeLaConfiguration>();
 
         // Repositories

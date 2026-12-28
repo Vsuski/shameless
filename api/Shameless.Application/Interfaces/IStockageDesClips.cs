@@ -6,9 +6,9 @@ public interface IStockageDesClips
     /// <summary>Écrit la vidéo sous un nouveau nom, choisi par le stockage, et renvoie ce nom.</summary>
     Task<string> EnregistrerAsync(Stream video, string extension, CancellationToken ct);
 
-    /// <summary>Le chemin absolu du fichier, pour le servir ; null s'il n'existe pas (ou plus).</summary>
+    /// <summary>Le chemin absolu du fichier à servir, sa version de lecture (mp4) si elle existe ; null s'il n'existe pas (ou plus).</summary>
     string? Trouver(string fichier);
 
-    /// <summary>Supprime le fichier s'il existe.</summary>
+    /// <summary>Supprime le fichier et sa version de lecture, s'ils existent.</summary>
     void Supprimer(string fichier);
 }
