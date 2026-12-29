@@ -155,6 +155,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("dofd_player_id");
 
+                    b.Property<string>("VotantNom")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("votant_nom");
+
                     b.Property<DateTime>("VoteLe")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("vote_le");

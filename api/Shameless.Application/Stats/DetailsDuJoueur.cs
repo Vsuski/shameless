@@ -38,6 +38,7 @@ public sealed record ObjetDeRole(int Id, EtatDeQuete? Etat)
 /// <param name="PartDesDegats">Part des dégâts aux champions de l'Équipe, de 0 à 1.</param>
 /// <param name="PartDeLOr">Part de l'or gagné de l'Équipe, de 0 à 1.</param>
 /// <param name="PartDesKills">Part des kills de l'Équipe (le joueur : ses kills seuls, pas les assistances), de 0 à 1.</param>
+/// <param name="ParticipationAuxKills">Participation aux kills : (kills + assists) / kills de l'Équipe, de 0 à 1.</param>
 /// <param name="SortsLances">Les sorts lancés (Q W E R D F) ; null si le Rapport ne les porte pas.</param>
 /// <param name="Pings">Les pings par type ; null si le Rapport ne les porte pas.</param>
 public sealed record DetailsDuJoueur(
@@ -57,6 +58,7 @@ public sealed record DetailsDuJoueur(
     double? PartDesDegats,
     double? PartDeLOr,
     double? PartDesKills,
+    double? ParticipationAuxKills,
     SortsLances? SortsLances = null,
     PingsDuJoueur? Pings = null)
 {
@@ -78,6 +80,9 @@ public sealed record DetailsDuJoueur(
             Part(stats?.DamageToChampions, equipe.Degats),
             Part(stats?.GoldEarned, equipe.Or),
             Part(stats?.Kills, equipe.Kills),
+            stats is { Kills: { } k, Assists: { } a } && equipe.Kills is > 0
+                ? Math.Round(Math.Min(1.0, FormulesDeStats.ParticipationAuxKills(k, a, equipe.Kills.Value)), 3)
+                : null,
             stats?.SortsLances, stats?.Pings);
     }
 }

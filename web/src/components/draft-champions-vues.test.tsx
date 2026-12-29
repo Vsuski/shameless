@@ -84,15 +84,34 @@ describe("Draft de champions par lien", () => {
     expect(screen.queryByRole("button", { name: /^Bannir/ })).not.toBeInTheDocument();
   });
 
-  it("le spectateur suit la draft en lecture seule : tour annoncé, aucune grille ni bouton", async () => {
+  it("le spectateur suit la draft en lecture seule : il parcourt la grille et cherche, sans rien choisir", async () => {
     mock();
     renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
 
     expect(await screen.findByText("L'Équipe B bannit")).toBeInTheDocument();
     expect(screen.getByText(/En direct · lecture seule/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Jinx/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Ordre Tournament" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Jinx/ })).toBeDisabled();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un champion" }), "jin");
+    expect(screen.getByRole("button", { name: /Jinx/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Bannir|Choisir)/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Joueurs dans la draft", () => {
+  it("liste les joueurs de chaque Équipe, rangés par rôle, pendant toute la draft", async () => {
+    const joueur = (playerId: number, prenom: string, role: Schemas["Role"]): Schemas["GameParticipantDto"] => ({
+      playerId, prenom, role, riotId: `${prenom}#EUW`, rankTier: null, rankDivision: null, cost: null, avatarUrl: null, isPlacement: false,
+    });
+    mockApi({
+      "GET /champions": champions,
+      "GET /liens/lien-spec": { seriesId: 5, portee: "Spectateur", equipe: null, pret: false, adversairePret: false, pretPossible: false },
+      "GET /liens/lien-spec/draft-champions": { ...draft, teamA: [joueur(1, "Mia", "Support"), joueur(2, "Léo", "Top")], teamB: [joueur(3, "Kim", "Mid")] },
+    });
+    renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
+
+    const equipeA = await screen.findByRole("list", { name: "Joueurs de l'Équipe A" });
+    expect(within(equipeA).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Léo", "Mia"]);
+    expect(within(screen.getByRole("list", { name: "Joueurs de l'Équipe B" })).getByText("Kim")).toBeInTheDocument();
   });
 });
 

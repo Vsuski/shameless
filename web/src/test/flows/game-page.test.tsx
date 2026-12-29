@@ -61,6 +61,7 @@ const details = (overrides: Partial<Details> = {}): Details => ({
   partDesDegats: 0.4,
   partDeLOr: 0.3,
   partDesKills: 0.65,
+  participationAuxKills: 0.8,
   sortsLances: { q: 118, w: 87, e: 142, r: 9, d: 3, f: 2 },
   pings: {
     allIn: 0, assistMe: 10, basic: 0, command: 7, danger: 0, enemyMissing: 1, enemyVision: 0,
@@ -246,6 +247,8 @@ const votes = (dofd: number[]): Schemas["ResultatsDesVotes"] => ({
   fermetureLe: null,
   votants: 5,
   dofd: { gagnants: dofd, decompte: [] },
+  bulletins: [],
+  anonymes: 0,
 });
 
 describe("Onglet Général", () => {
@@ -287,7 +290,7 @@ describe("Onglet Général", () => {
     expect(within(alice).getByText("16")).toBeInTheDocument();
     expect(alice).toHaveTextContent("Gold II");
     expect(alice).toHaveTextContent("7/2/9");
-    expect(alice).toHaveTextContent("65 %");
+    expect(alice).toHaveTextContent("80 %"); // la KP compte les assists, pas la seule part des kills
     expect(alice).toHaveTextContent("7,5");
     expect(within(alice).getByRole("img", { name: "Note 80 sur 100" })).toBeInTheDocument();
     expect(alice).toHaveTextContent("21,0 k");

@@ -15,6 +15,12 @@ public class BulletinDeVote
     /// <summary>Le Joueur choisi comme DOFD, null en cas d'abstention.</summary>
     public int? DofdPlayerId { get; set; }
 
+    /// <summary>
+    /// Le nom du votant au moment du vote (son Joueur, sinon son nom Discord donné par le bot) : le bulletin est
+    /// nominatif et se lit une fois les votes clos (ADR 0029). Null pour un bulletin d'avant, resté anonyme.
+    /// </summary>
+    public string? VotantNom { get; set; }
+
     /// <summary>Le dernier dépôt du bulletin (UTC).</summary>
     public DateTime VoteLe { get; set; }
 }

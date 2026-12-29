@@ -300,7 +300,7 @@ export function ScoreboardEquipe({
                   <Objets items={d?.items ?? s?.items ?? null} roleItem={d?.objetDeRole ?? null} dim={dim} />
 
                   <Mesure
-                    valeur={d?.partDesKills == null ? "–" : partLabel(d.partDesKills, 1)}
+                    valeur={d?.participationAuxKills == null ? "–" : partLabel(d.participationAuxKills, 1)}
                     legende="KP"
                     dim={dim}
                     className={dim.pos.kp}

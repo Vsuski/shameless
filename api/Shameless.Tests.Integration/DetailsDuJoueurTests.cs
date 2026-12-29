@@ -244,5 +244,6 @@ public class DetailsDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(0.44, d.GetProperty("partDesDegats").GetDouble());    // 22000 / 50000
         Assert.Equal(0.25, d.GetProperty("partDeLOr").GetDouble());        // 12500 / 50000
         Assert.Equal(0.6, d.GetProperty("partDesKills").GetDouble());      // 9 / 15
+        Assert.Equal(0.933, d.GetProperty("participationAuxKills").GetDouble()); // (9 + 5) / 15
     }
 }

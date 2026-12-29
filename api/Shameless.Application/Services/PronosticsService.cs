@@ -11,8 +11,8 @@ namespace Shameless.Application.Services;
 /// Les pronostics des Spectateurs (déposés par le bot, ADR 0013) : sur la prochaine Game d'une Série
 /// en cours, tant que sa partie n'a pas commencé — le Début de la Game (fin de la Draft de champions, ADR 0017)
 /// verrouille les pronostics, et non son lancement dans la Série.
-/// Un Spectateur choisit, chacun facultatif, l'Équipe gagnante et le DOFD parmi la composition
-/// courante. Les Joueurs de la Série ne pronostiquent pas. Ni points ni classement.
+/// Tout membre du serveur choisit, chacun facultatif, l'Équipe gagnante et le DOFD parmi la composition
+/// courante, Joueurs de la Série compris (ADR 0029). Ni points ni classement.
 /// </summary>
 public sealed class PronosticsService
 {
@@ -21,13 +21,11 @@ public sealed class PronosticsService
     private readonly IPronosticsRepository _pronostics;
     private readonly ICustomGameRepository _games;
     private readonly VotesService _votes;
-    private readonly IPlayerRepository _players;
     private readonly TimeProvider _clock;
 
-    public PronosticsService(IPronosticsRepository pronostics, ICustomGameRepository games, VotesService votes, IPlayerRepository players, TimeProvider clock)
+    public PronosticsService(IPronosticsRepository pronostics, ICustomGameRepository games, VotesService votes, TimeProvider clock)
     {
         _pronostics = pronostics;
-        _players = players;
         _games = games;
         _votes = votes;
         _clock = clock;
@@ -65,8 +63,6 @@ public sealed class PronosticsService
 
         if (DiscordId.Lire(pronostiqueurDiscordId)?.Valeur is not { } pronostiqueur)
             return CommandResult<PronosticDuSpectateur>.Invalid($"« {pronostiqueurDiscordId} » n'est pas un ID Discord.");
-        if (await _players.GetPlayerIdByDiscordIdAsync(pronostiqueur) is { } joueurId && series.Players.Any(p => p.PlayerId == joueurId))
-            return CommandResult<PronosticDuSpectateur>.Invalid("Les pronostics sont réservés aux Spectateurs : les Joueurs de la Série ne pronostiquent pas.");
 
         if (equipeGagnante != null && !Equipes.IsValid(equipeGagnante))
             return CommandResult<PronosticDuSpectateur>.Invalid("L'Équipe gagnante est « A » ou « B ».");
@@ -97,6 +93,26 @@ public sealed class PronosticsService
             seriesId, gameNumber, pronostiqueurDiscordId, nom, equipeGagnante, dofdPlayerId));
     }
 
+    /// <summary>
+    /// Les pronostics déjà déposés sur la prochaine Game de la Série, nominatifs et visibles de tous dès leur
+    /// dépôt (ADR 0029). Null si la Série n'existe pas ; aucun pronostic si elle n'a plus de Game ouverte.
+    /// </summary>
+    public async Task<PronosticsEnCours?> GetEnCoursAsync(int seriesId)
+    {
+        if (await _pronostics.GetSerieAsync(seriesId) is not { } series) return null;
+        if (ProchaineGameOuverte(series) is not { } numero) return new PronosticsEnCours(seriesId, null, []);
+        var pronostics = (await _pronostics.GetDeLaGameAsync(seriesId, numero))
+            .Select(p => new PronosticEvalue(
+                DiscordId.Texte(p.PronostiqueurDiscordId),
+                p.PronostiqueurNom,
+                p.EquipeGagnante is { } equipe ? new EquipePronostiquee(equipe, null) : null,
+                p.DofdPlayerId is { } id ? new JoueurPronostique(id, p.Dofd?.Prenom ?? "", null, p.Dofd?.AvatarUrl) : null))
+            .OrderBy(p => p.PronostiqueurNom ?? "", StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.PronostiqueurDiscordId, StringComparer.Ordinal)
+            .ToList();
+        return new PronosticsEnCours(seriesId, numero, pronostics);
+    }
+
     /// <summary>Les pronostics évalués d'une Game, null si elle n'existe pas.</summary>
     public async Task<PronosticsDeLaGame?> GetDeLaGameAsync(int gameId)
     {
@@ -120,6 +136,10 @@ public sealed class PronosticsService
         return enAttente.StartedAt == null ? series.Games.Count : null;
     }
 }
+
+/// <summary>Les pronostics déposés sur la prochaine Game d'une Série, pas encore évalués.</summary>
+/// <param name="GameNumber">La Game pronostiquée, null si la Série n'en a plus d'ouverte.</param>
+public sealed record PronosticsEnCours(int SeriesId, int? GameNumber, List<PronosticEvalue> Pronostics);
 
 /// <summary>Les pronostics ouverts d'une Série, pour le bot.</summary>
 /// <param name="BestOf">Le format de la Série (1, 2, 3 ou 5).</param>

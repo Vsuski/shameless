@@ -7596,6 +7596,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/series/{id}/pronostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PronosticsEnCours"];
+                        "application/json": components["schemas"]["PronosticsEnCours"];
+                        "text/json": components["schemas"]["PronosticsEnCours"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot/series/{id}/pronostics": {
         parameters: {
             query?: never;
@@ -9630,6 +9687,12 @@ export interface components {
             /** Format: int32 */
             dofdPlayerId: null | number;
         };
+        BulletinNominatif: {
+            votantNom: string;
+            /** Format: int32 */
+            dofdPlayerId: number;
+            dofdPrenom: string;
+        };
         CandidatsVocaux: {
             channelId: null | string;
             joueurs: components["schemas"]["CandidatVocal"][];
@@ -10025,6 +10088,8 @@ export interface components {
             partDeLOr: null | number;
             /** Format: double */
             partDesKills: null | number;
+            /** Format: double */
+            participationAuxKills: null | number;
             sortsLances: null | components["schemas"]["SortsLances"];
             pings: null | components["schemas"]["PingsDuJoueur"];
         };
@@ -10934,6 +10999,13 @@ export interface components {
             teamA: components["schemas"]["JoueurDuBot"][];
             teamB: components["schemas"]["JoueurDuBot"][];
         };
+        PronosticsEnCours: {
+            /** Format: int32 */
+            seriesId: number;
+            /** Format: int32 */
+            gameNumber: null | number;
+            pronostics: components["schemas"]["PronosticEvalue"][];
+        };
         PronostiquerRequest: {
             pronostiqueurDiscordId: string;
             pronostiqueurNom: null | string;
@@ -11120,6 +11192,9 @@ export interface components {
             /** Format: int32 */
             votants: number;
             dofd: components["schemas"]["ResultatDuTitre"];
+            bulletins: components["schemas"]["BulletinNominatif"][];
+            /** Format: int32 */
+            anonymes: number;
         };
         ResumeDesDernieresGames: {
             /** Format: int32 */
@@ -11528,6 +11603,7 @@ export interface components {
             votantDiscordId: string;
             /** Format: int32 */
             dofdPlayerId: null | number;
+            votantNom: null | string;
         };
     };
     responses: never;

@@ -45,6 +45,7 @@ function Resultats({ votes }: { votes: Schemas["ResultatsDesVotes"] }) {
     <>
       <p className="text-doux">{`Votes clos · ${votants}`}</p>
       <Titre resultat={votes.dofd} />
+      <Bulletins votes={votes} />
     </>
   );
 }
@@ -76,6 +77,27 @@ function Titre({ resultat }: { resultat: Schemas["ResultatDuTitre"] }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Qui a voté pour qui : les bulletins nominatifs, puis le nombre de ceux d'avant, restés anonymes. */
+function Bulletins({ votes }: { votes: Schemas["ResultatsDesVotes"] }) {
+  if (votes.bulletins.length === 0 && votes.anonymes === 0) return null;
+  return (
+    <div role="group" aria-label="Qui a voté pour qui" className="flex flex-col gap-1">
+      <h3 className="text-sm font-semibold text-doux">Qui a voté pour qui</h3>
+      <ul className="flex flex-col gap-1 text-zinc-300">
+        {votes.bulletins.map((b) => (
+          <li key={b.votantNom} className="flex items-baseline justify-between gap-2">
+            <span className="truncate">{b.votantNom}</span>
+            <span className="shrink-0 font-semibold">{b.dofdPrenom}</span>
+          </li>
+        ))}
+      </ul>
+      {votes.anonymes > 0 && (
+        <p className="text-sm text-doux">{`${votes.anonymes} vote${votes.anonymes > 1 ? "s" : ""} anonyme${votes.anonymes > 1 ? "s" : ""}, d'avant les votes nominatifs`}</p>
+      )}
     </div>
   );
 }

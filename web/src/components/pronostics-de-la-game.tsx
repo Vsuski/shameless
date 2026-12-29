@@ -57,3 +57,41 @@ function Choix({ label, correct }: { label: string; correct: boolean | null }) {
     </li>
   );
 }
+
+/** Relu toutes les 10 s : les pronostics arrivent de Discord pendant que la draft se prépare. */
+const POLLING_PRONOSTICS_MS = 10_000;
+
+/**
+ * Les pronostics déjà déposés sur la prochaine game d'une Série : qui a parié quoi, visible de tous avant même le
+ * début de la game. Rien tant que personne n'a parié.
+ */
+export function PronosticsEnCours({ seriesId }: { seriesId: number }) {
+  const pronostics = $api.useQuery(
+    "get",
+    "/series/{id}/pronostics",
+    { params: { path: { id: seriesId } } },
+    { refetchInterval: POLLING_PRONOSTICS_MS },
+  );
+  const data = pronostics.data;
+  if (!data?.gameNumber || data.pronostics.length === 0) return null;
+
+  return (
+    <section aria-labelledby="pronostics-en-cours" className="flex flex-col gap-3 rounded-xl bg-plan p-5">
+      <h2 id="pronostics-en-cours" className="titre text-3xl">
+        Pronostics de la game {data.gameNumber}
+      </h2>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+        {data.pronostics.map((p) => (
+          <li key={p.pronostiqueurDiscordId} role="group" aria-label={`Pronostic de ${nomDe(p)}`}>
+            <h3 className="font-semibold">{nomDe(p)}</h3>
+            <p className="text-zinc-300">
+              {[p.equipeGagnante && `Vainqueur : Équipe ${p.equipeGagnante.equipe}`, p.dofd && `${GROSSE_MERDE} : ${p.dofd.prenom}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

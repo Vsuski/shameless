@@ -23,7 +23,7 @@ public sealed class PronosticsDuBotController : ControllerBase
 
     /// <summary>
     /// La prochaine Game de la Série ouverte aux pronostics (null s'ils sont verrouillés) et la
-    /// composition courante des Équipes, avec l'ID Discord des Joueurs liés (exclus des pronostics).
+    /// composition courante des Équipes, avec l'ID Discord des Joueurs liés.
     /// </summary>
     [HttpGet("series/{id:int}/pronostics")]
     [ProducesResponseType<PronosticsDeLaSerie>(StatusCodes.Status200OK)]

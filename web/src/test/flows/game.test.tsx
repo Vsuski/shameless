@@ -95,6 +95,8 @@ const votes = (overrides: Partial<Schemas["ResultatsDesVotes"]> = {}): Schemas["
   fermetureLe: "2026-10-16T21:15:00Z",
   votants: 4,
   dofd: { gagnants: [4], decompte: [{ playerId: 4, prenom: "Dan", voix: 2, avatarUrl: null }] },
+  bulletins: [],
+  anonymes: 0,
   ...overrides,
 });
 

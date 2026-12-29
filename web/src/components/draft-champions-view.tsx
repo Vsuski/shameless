@@ -24,8 +24,9 @@ import {
   VOIES,
 } from "@/lib/draft-champions";
 import { POLLING_DRAFT_MS, useChampions } from "@/lib/draft-champions-queries";
-import { bruit, preparerChampion, sonDuChampion, useSonsDeLaDraft } from "@/lib/draft-sons";
+import { bruit, preparerChampion, sonDuChampion, useSonsDeLaDraft, useVolume } from "@/lib/draft-sons";
 import { portraitUrl, splashUrl } from "@/lib/images-de-champion";
+import { parRole } from "@/lib/picker";
 import { problemStatus } from "@/lib/problem";
 import { cn } from "@/lib/utils";
 
@@ -317,13 +318,29 @@ function DemandesDuCapitaine({ draft, demande }: { draft: Draft; demande: Demand
   );
 }
 
+/** Couper le son, et son volume : un curseur de 0 à 100 %, retenu sur l'appareil. */
 function BoutonSon({ coupe, basculer }: { coupe: boolean; basculer: () => void }) {
+  const { volume, regler } = useVolume();
   const Icone = coupe ? VolumeXIcon : Volume2Icon;
   const nom = coupe ? "Remettre le son" : "Couper le son";
   return (
-    <Button variant="ghost" size="icon" aria-label={nom} title={nom} onClick={basculer}>
-      <Icone className="size-5" />
-    </Button>
+    <span className="flex items-center gap-1">
+      <Button variant="ghost" size="icon" aria-label={nom} title={nom} onClick={basculer}>
+        <Icone className="size-5" />
+      </Button>
+      <input
+        type="range"
+        aria-label="Volume"
+        title={`Volume ${Math.round(volume * 100)} %`}
+        min={0}
+        max={100}
+        step={5}
+        value={Math.round(volume * 100)}
+        disabled={coupe}
+        onChange={(e) => regler(Number(e.target.value) / 100)}
+        className="w-20 accent-white disabled:opacity-40"
+      />
+    </span>
   );
 }
 
@@ -385,7 +402,7 @@ export function DraftChampionsView({
   consigne?: string;
   /** Affiche les Équipes et leurs rôles quand la Draft est terminée. */
   avecEquipes?: boolean;
-  /** Vue en lecture seule du lien public : le tour annoncé en grand, sans grille de champions. */
+  /** Vue en lecture seule du lien public : le tour annoncé en grand, la grille pour regarder sans choisir. */
   spectateur?: boolean;
   plein?: boolean;
   /** Le chat est ouvert à droite : la draft lui laisse sa place. */
@@ -405,7 +422,8 @@ export function DraftChampionsView({
   const choisi = jeu && selection?.tour === tour?.numero ? selection!.id : null;
   const dernierPick = tours.findLast((t) => t.action === "pick" && t.championId)?.championId;
   const fond = choisi ?? dernierPick;
-  const grille = tour !== null && (jeu !== null || equipe !== null);
+  // Le spectateur a la grille aussi, pour regarder les champions : désactivée, comme un capitaine qui attend.
+  const grille = tour !== null && (jeu !== null || equipe !== null || spectateur);
   // Seuls les champions verrouillés sous nos yeux ont leur effet ; un Reset repart de zéro.
   const joues = draft.actions.length;
   const [depart, setDepart] = useState(joues);
@@ -621,6 +639,16 @@ function CoteDraft({
         {capitaine ?? `Équipe ${equipe}`}
         {capitaine && <span className="font-sans text-sm font-normal tracking-normal text-zinc-300 normal-case">équipe {equipe}</span>}
       </h2>
+      {joueurs.length > 0 && (
+        <ul aria-label={`Joueurs de l'Équipe ${equipe}`} className={cn("flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-zinc-300", droite && "lg:justify-end")}>
+          {parRole(joueurs).map((p) => (
+            <li key={p.playerId} className="flex items-center gap-1">
+              {p.role && <IconeRole role={p.role} className="size-4" />}
+              {p.prenom}
+            </li>
+          ))}
+        </ul>
+      )}
       <ol aria-label="Bans" className={cn("flex gap-1.5", droite && "lg:justify-end")}>
         {de("ban").map((t) => (
           <li

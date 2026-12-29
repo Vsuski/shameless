@@ -9,6 +9,8 @@ import { Confirmer } from "@/components/confirmer";
 import { useFond } from "@/components/fond";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { Page } from "@/components/page";
+import { LiensDeSerie } from "@/components/preparation-de-serie";
+import { PronosticsEnCours } from "@/components/pronostics-de-la-game";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { type Repere, ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { roleLabels } from "@/components/team-card";
@@ -161,6 +163,8 @@ function SoireeEnCours({ soiree, action }: { soiree: Schemas["SoireeResponse"]; 
         <>
           {enCours && <SerieEnCours series={enCours} index={indexEnCours + 1} />}
           <Page className="flex flex-col gap-10">
+            {enCours && <PronosticsEnCours seriesId={enCours.seriesId} />}
+            {enCours && <LiensDuConnecte seriesId={enCours.seriesId} />}
             <ProchaineSerie picker={picker} seule={!enCours} />
             {liste.length > 0 && <Deroule series={liste} indexEnCours={indexEnCours} />}
           </Page>
@@ -227,6 +231,11 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
       </div>
     </section>
   );
+}
+
+/** Les Liens de la Série en cours, toujours sous la main de l'organisateur connecté (ils restent valables toute la Série). */
+function LiensDuConnecte({ seriesId }: { seriesId: number }) {
+  return useConnecte() ? <LiensDeSerie seriesId={seriesId} titre="Liens de la série" /> : null;
 }
 
 /** Former les Équipes de la Série suivante, ou reprendre là où on en était. */

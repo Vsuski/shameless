@@ -8300,6 +8300,66 @@
         }
       }
     },
+    "/series/{id}/pronostics": {
+      "get": {
+        "tags": [
+          "Pronostics"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bot/series/{id}/pronostics": {
       "get": {
         "tags": [
@@ -10817,6 +10877,26 @@
           }
         }
       },
+      "BulletinNominatif": {
+        "required": [
+          "votantNom",
+          "dofdPlayerId",
+          "dofdPrenom"
+        ],
+        "type": "object",
+        "properties": {
+          "votantNom": {
+            "type": "string"
+          },
+          "dofdPlayerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dofdPrenom": {
+            "type": "string"
+          }
+        }
+      },
       "CandidatsVocaux": {
         "required": [
           "channelId",
@@ -12305,6 +12385,7 @@
           "partDesDegats",
           "partDeLOr",
           "partDesKills",
+          "participationAuxKills",
           "sortsLances",
           "pings"
         ],
@@ -12430,6 +12511,13 @@
             "format": "double"
           },
           "partDesKills": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "participationAuxKills": {
             "type": [
               "null",
               "number"
@@ -16232,6 +16320,33 @@
           }
         }
       },
+      "PronosticsEnCours": {
+        "required": [
+          "seriesId",
+          "gameNumber",
+          "pronostics"
+        ],
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gameNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pronostics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PronosticEvalue"
+            }
+          }
+        }
+      },
       "PronostiquerRequest": {
         "required": [
           "pronostiqueurDiscordId",
@@ -16945,7 +17060,9 @@
           "ouvertureLe",
           "fermetureLe",
           "votants",
-          "dofd"
+          "dofd",
+          "bulletins",
+          "anonymes"
         ],
         "type": "object",
         "properties": {
@@ -16976,6 +17093,16 @@
           },
           "dofd": {
             "$ref": "#/components/schemas/ResultatDuTitre"
+          },
+          "bulletins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulletinNominatif"
+            }
+          },
+          "anonymes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -18575,7 +18702,8 @@
       "VoterRequest": {
         "required": [
           "votantDiscordId",
-          "dofdPlayerId"
+          "dofdPlayerId",
+          "votantNom"
         ],
         "type": "object",
         "properties": {
@@ -18588,6 +18716,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "votantNom": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

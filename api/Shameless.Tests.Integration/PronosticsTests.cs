@@ -121,13 +121,29 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Les_joueurs_de_la_serie_ne_pronostiquent_pas()
+    public async Task Les_joueurs_de_la_serie_pronostiquent_aussi()
     {
         var client = Factory.CreateSignedInClient();
         var serie = await CreateSerieAsync(client, format: 1);
         await LierADiscordAsync(serie.TeamA[0], DiscordA1);
 
-        await AssertRefusAsync(await PronostiquerAsync(serie.SeriesId, DiscordA1, 1, "A", null), HttpStatusCode.BadRequest);
+        await ReadJsonAsync(await PronostiquerAsync(serie.SeriesId, DiscordA1, 1, "B", serie.TeamA[0]));
+    }
+
+    [Fact]
+    public async Task Chacun_voit_qui_a_parie_quoi_avant_la_game()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await CreateSerieAsync(client, format: 3);
+        await ReadJsonAsync(await PronostiquerAsync(serie.SeriesId, Spectateur, 1, "A", serie.TeamB[3], nom: "Kiki"));
+
+        var enCours = await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}/pronostics", Ct));
+
+        Assert.Equal(1, enCours.GetProperty("gameNumber").GetInt32());
+        var pronostic = Assert.Single(enCours.GetProperty("pronostics").EnumerateArray());
+        Assert.Equal("Kiki", pronostic.GetProperty("pronostiqueurNom").GetString());
+        Assert.Equal("A", pronostic.GetProperty("equipeGagnante").GetProperty("equipe").GetString());
+        Assert.Equal("B4", pronostic.GetProperty("dofd").GetProperty("prenom").GetString());
     }
 
     [Fact]
