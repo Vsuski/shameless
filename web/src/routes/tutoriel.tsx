@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, LinkIcon } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { Page } from "@/components/page";
@@ -26,8 +26,10 @@ interface Etape {
   texte: string;
   court: string;
   image: string;
-  /** Une capture du site de 1440 × 900, dans public/aide. Sans capture, l'étape montre les deux façons de recevoir son lien. */
+  /** Une capture du site de 1440 × 900, dans public/aide. */
   ecran?: string;
+  /** Ce que l'étape montre à la place d'une capture. */
+  Visuel?: () => ReactNode;
   /** Ce qu'il faut regarder ou cliquer sur la capture : x, y, largeur, hauteur. */
   cible?: [number, number, number, number];
   /** L'étape demande le Companion : un bouton mène à sa page. */
@@ -54,11 +56,11 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
     phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft. À chaque game, tu reviens sur ce lien.",
     image: splashUrl("MissFortune", 8),
     etapes: [
-      { titre: "Ouvre ton lien", texte: "L'organisateur te l'envoie. Si ton Discord est lié au site, le bot s'en charge. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6) },
+      { titre: "Ouvre ton lien", texte: "L'organisateur te l'envoie. Si ton Discord est lié au site, le bot s'en charge. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), Visuel: DeuxLiens },
       { titre: "Mets-toi prêt", texte: "Vérifie les rôles de ton équipe (et le side, si c'est à toi de le choisir). La draft démarre quand vous êtes prêts tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
       { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [784, 676, 69, 69] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
-      { titre: "Game suivante : reviens sur ton lien", texte: "À la fin de chaque game, rouvre le même lien : rôles, side (le perdant choisit), puis remets-toi prêt. Pareil pour les games 2, 3…", court: "Suivante", image: splashUrl("Ekko", 0) },
+      { titre: "Game finie ? Rouvre ton lien", texte: "C'est le même pour toute la série. La game suivante se prépare dessus.", court: "Suivante", image: splashUrl("Ekko", 0), Visuel: SerieSurUnLien },
     ],
   },
 };
@@ -229,7 +231,9 @@ function Etapes({ role }: { role: Role }) {
         </div>
       </div>
 
-      {etape.ecran ? (
+      {etape.Visuel ? (
+        <etape.Visuel />
+      ) : (
         <div aria-hidden className="pile">
           {etapes.map((e, i) => e.ecran && (
             <div key={e.ecran} className="ecran" data-rang={i < n ? "passe" : i - n} onClick={() => setN(i === n && !derniere ? n + 1 : i)}>
@@ -243,8 +247,6 @@ function Etapes({ role }: { role: Role }) {
             </div>
           ))}
         </div>
-      ) : (
-        <DeuxLiens />
       )}
 
       <nav aria-label="Étapes" className="pas">
@@ -288,6 +290,48 @@ function DeuxLiens() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Le même lien mène à chaque game : la première est finie, la deuxième se prépare, la troisième fera pareil. */
+function SerieSurUnLien() {
+  return (
+    <div className="serie-lien">
+      <span className="fil">
+        <LinkIcon aria-hidden className="size-5" />
+        Ton lien
+      </span>
+      <ol>
+        <li>
+          <img src={splashUrl("Hecarim", 4)} alt="" />
+          <div>
+            <h2 className="titre">Game 1</h2>
+            <p>Terminée</p>
+          </div>
+        </li>
+        <li>
+          <img src={splashUrl("Azir", 14)} alt="" />
+          <div>
+            <h2 className="titre">Game 2</h2>
+            <ul>
+              {["Vérifie les rôles", "Le perdant choisit le side", "Mets-toi prêt"].map((geste) => (
+                <li key={geste}>
+                  <CheckIcon aria-hidden strokeWidth={3.5} />
+                  {geste}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </li>
+        <li>
+          <img src={splashUrl("Garen", 13)} alt="" />
+          <div>
+            <h2 className="titre">Game 3</h2>
+            <p>Pareil</p>
+          </div>
+        </li>
+      </ol>
     </div>
   );
 }
