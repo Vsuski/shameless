@@ -10477,6 +10477,8 @@ export interface components {
             repriseDemandee: null | components["schemas"]["RepriseDemandeeResponse"];
             pauseDisponibleA: boolean;
             pauseDisponibleB: boolean;
+            championsPlusBannissablesA: string[];
+            championsPlusBannissablesB: string[];
         };
         DraftPickResponse: {
             /** Format: int32 */

@@ -42,6 +42,8 @@ const draftAu = (numero: number, terminee = false): Draft => ({
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 });
 
 function lecteurSimule() {
