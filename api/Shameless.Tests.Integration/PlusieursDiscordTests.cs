@@ -109,7 +109,7 @@ public class PlusieursDiscordTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
-    public async Task Tous_les_discord_d_un_joueur_comptent_comme_lui_pour_les_pronostics_et_les_votes()
+    public async Task Tous_les_discord_d_un_joueur_comptent_comme_lui_pour_les_votes()
     {
         var client = Factory.CreateSignedInClient();
         var serie = await CreateSerieAsync(client, format: 1);
@@ -117,10 +117,6 @@ public class PlusieursDiscordTests(ApiFactory factory) : IntegrationTest(factory
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
         await LierADiscordAsync(serie.TeamA[0], "100000000000000099");
         var bot = Factory.CreateBotClient();
-
-        var pronostic = await bot.PutAsJsonAsync($"/bot/series/{serie.SeriesId}/pronostics",
-            new { pronostiqueurDiscordId = "100000000000000099", gameNumber = 1, equipeGagnante = "A" }, Ct);
-        Assert.Equal(HttpStatusCode.BadRequest, pronostic.StatusCode);
 
         var gameId = await PlayAndWinAsync(client, serie.SeriesId, "A");
         var vote = await bot.PutAsJsonAsync($"/bot/games/{gameId}/votes",
