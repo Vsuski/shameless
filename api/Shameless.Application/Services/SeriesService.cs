@@ -127,14 +127,14 @@ public sealed class SeriesService
     }
 
     /// <summary>
-    /// La prochaine game de la Série, avec sa composition courante, ses rôles déclarés et le Side choisi (ADR 0030). Une
-    /// game créée sans choix (game ajoutée déjà jouée, rapport sans game) garde le side automatique : pile ou face pour la
-    /// première, l'inverse de la précédente ensuite ; le Rapport le corrige. Ajoutée au contexte, non enregistrée.
+    /// La prochaine game de la Série, avec sa composition courante, ses rôles déclarés et <paramref name="side"/>, le Side
+    /// choisi (ADR 0030). Une game créée hors du « prêt » (game ajoutée déjà jouée, rapport sans game) garde le side
+    /// automatique : pile ou face pour la première, l'inverse de la précédente ensuite ; le Rapport le corrige. Le side
+    /// choisi reste alors à la prochaine game. Ajoutée au contexte, non enregistrée.
     /// </summary>
-    internal CustomGame NouvelleGame(BestOfSeries series)
+    internal CustomGame NouvelleGame(BestOfSeries series, string? side = null)
     {
-        var side = series.SideEquipeAProchaineGame ?? Sides.ProchainDeLEquipeA(series.Games.LastOrDefault()?.TeamASide, _random);
-        series.SideEquipeAProchaineGame = null;
+        side ??= Sides.ProchainDeLEquipeA(series.Games.LastOrDefault()?.TeamASide, _random);
 
         var now = _clock.GetUtcNow().UtcDateTime;
         var game = new CustomGame
@@ -203,7 +203,11 @@ public sealed class SeriesService
             if (game?.RapportEnRevue != null)
                 return CommandResult<EtatDuPret>.Conflict(
                     "Le rapport de la game en attente est en revue : la Draft de champions attend la décision de l'organisateur.");
-            game ??= NouvelleGame(series);
+            if (game == null)
+            {
+                game = NouvelleGame(series, series.SideEquipeAProchaineGame);
+                series.SideEquipeAProchaineGame = null;
+            }
             if (series.ModeDeDraft == ModeDeDraft.BlindPick)
             {
                 // Blind pick (ADR 0032) : pas de draft, la partie démarre tout de suite (pronostics clos).
@@ -217,11 +221,7 @@ public sealed class SeriesService
                 };
         }
 
-        series.Touch();
-        if (!await _series.TrySaveChangesAsync())
-            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
-
-        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+        return await EnregistrerAsync(series, equipe);
     }
 
     /// <summary>
@@ -260,10 +260,7 @@ public sealed class SeriesService
             return CommandResult<EtatDuPret>.Conflict($"C'est l'Équipe {choix}, qui a perdu la game précédente, qui choisit son side.");
 
         series.SideEquipeAProchaineGame = equipe == Equipes.A ? side : Sides.Other(side);
-        series.Touch();
-        if (!await _series.TrySaveChangesAsync())
-            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
-        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+        return await EnregistrerAsync(series, equipe);
     }
 
     /// <summary>L'organisateur change le rôle déclaré d'un joueur de la composition courante, dans l'une ou l'autre Équipe.</summary>
@@ -272,7 +269,7 @@ public sealed class SeriesService
         var series = await _series.GetWithGamesAsync(seriesId);
         if (series == null)
             return CommandResult<SeriesResponse>.NotFound("Cette Série n'existe pas.");
-        var refus = RefusDuRole(series, playerId, role, equipe: null);
+        var refus = ChangerLeRole(series, playerId, role, equipe: null);
         return refus ?? await EnregistrerAsync(series);
     }
 
@@ -281,27 +278,27 @@ public sealed class SeriesService
     {
         if (await SerieDuCapitaineAsync(secret) is not var (series, equipe))
             return CommandResult<EtatDuPret>.NotFound("Ce lien n'est pas un Lien capitaine.");
-        if (RefusDuRole(series, playerId, role, equipe) is { } refus)
+        if (ChangerLeRole(series, playerId, role, equipe) is { } refus)
             return refus.As<EtatDuPret>();
-
-        series.Touch();
-        if (!await _series.TrySaveChangesAsync())
-            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
-        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+        return await EnregistrerAsync(series, equipe);
     }
 
     private const string PileOuFace = "pile-ou-face";
 
     private static string? RefusDuSide(BestOfSeries series) =>
         !series.IsEnCours ? "Cette Série est terminée : plus de side à choisir."
-        : !series.SideModifiable ? "La draft de la game a démarré : son side ne change plus."
+        : !series.SideModifiable ? $"{Demarree(series)} : son side ne change plus."
         : null;
+
+    /// <summary>Ce qui a démarré pour la game en attente : sa draft, ou en Blind pick (pas de draft) la partie.</summary>
+    private static string Demarree(BestOfSeries series) =>
+        series.ModeDeDraft == ModeDeDraft.BlindPick ? "La game a démarré" : "La draft de la game a démarré";
 
     /// <summary>
     /// Change le rôle du joueur, ou dit pourquoi c'est refusé ; <paramref name="equipe"/> limite à l'Équipe d'un Capitaine.
     /// Le Capitaine de l'Équipe se remet « pas prêt » : il confirme les nouveaux rôles.
     /// </summary>
-    private static CommandResult<SeriesResponse>? RefusDuRole(BestOfSeries series, int playerId, Role role, string? equipe)
+    private static CommandResult<SeriesResponse>? ChangerLeRole(BestOfSeries series, int playerId, Role role, string? equipe)
     {
         if (!Enum.IsDefined(role))
             return CommandResult<SeriesResponse>.Invalid("Le rôle est Top, Jungle, Mid, Adc ou Support.");
@@ -312,10 +309,10 @@ public sealed class SeriesService
                 : "Ce joueur n'est pas dans ton Équipe : tu ne changes que les rôles de ton Équipe.");
         if (!series.IsEnCours)
             return CommandResult<SeriesResponse>.Conflict("Cette Série est terminée : ses rôles ne changent plus.");
-        if (!series.RolesModifiables)
+        if (!series.RolesModifiables(joueur.Equipe))
             return CommandResult<SeriesResponse>.Conflict(series.SideModifiable
                 ? "Série Fearless : les rôles sont figés après la game 1."
-                : "La draft de la game a démarré : les rôles ne changent plus avant la game suivante.");
+                : $"{Demarree(series)} : les rôles ne changent plus avant la game suivante.");
 
         if (joueur.Role != role) series.LienCapitaine(joueur.Equipe).PretLe = null;
         joueur.Role = role;
@@ -336,6 +333,15 @@ public sealed class SeriesService
         if (!await _series.TrySaveChangesAsync())
             return CommandResult<SeriesResponse>.Conflict(ModifieeEntreTemps);
         return CommandResult<SeriesResponse>.Ok(await ToResponseAsync(series));
+    }
+
+    /// <summary>Enregistre la Série et renvoie ce que voit le Lien capitaine de l'Équipe.</summary>
+    private async Task<CommandResult<EtatDuPret>> EnregistrerAsync(BestOfSeries series, string equipe)
+    {
+        series.Touch();
+        if (!await _series.TrySaveChangesAsync())
+            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
+        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
     }
 
     /// <summary>

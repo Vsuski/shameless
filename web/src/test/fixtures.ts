@@ -98,7 +98,7 @@ export const preparation = (overrides: Partial<Schemas["PreparationDeLaGame"]> =
   sideEquipeA: null,
   choixDuSide: null,
   sideModifiable: true,
-  rolesModifiables: true,
+  rolesModifiables: ["A", "B"],
   teamA: [],
   teamB: [],
   ...overrides,

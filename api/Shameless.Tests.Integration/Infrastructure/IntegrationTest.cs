@@ -131,11 +131,12 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         string[] roles = ["Top", "Jungle", "Mid", "Adc", "Support"];
         var serie = await ReadJsonAsync(await client.GetAsync($"/series/{seriesId}", Ct));
         var preparation = serie.GetProperty("preparation");
-        foreach (var equipe in new[] { "teamA", "teamB" })
+        var modifiables = preparation.GetProperty("rolesModifiables").EnumerateArray().Select(e => e.GetString()).ToList();
+        foreach (var equipe in new[] { "A", "B" })
         {
-            var joueurs = serie.GetProperty(equipe).EnumerateArray().ToList();
+            var joueurs = serie.GetProperty($"team{equipe}").EnumerateArray().ToList();
             var actuels = joueurs.Select(j => j.GetProperty("role").ToString()).ToList();
-            if (!preparation.GetProperty("rolesModifiables").GetBoolean() || actuels.Order().SequenceEqual(roles.Order())) continue;
+            if (!modifiables.Contains(equipe) || actuels.Order().SequenceEqual(roles.Order())) continue;
             rolesPoses = true;
             for (var i = 0; i < joueurs.Count; i++)
                 await ReadJsonAsync(await client.PutAsJsonAsync(

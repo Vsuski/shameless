@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Shameless.Application.Entities;
+using Shameless.Application.Picker;
 using Shameless.Tests.Integration.Infrastructure;
 using static Shameless.Tests.Integration.Infrastructure.RapportsDeTest;
 
@@ -186,7 +189,7 @@ public class RolesEtSidesTests(ApiFactory factory) : IntegrationTest(factory)
 
         await AssertRefusAsync(await RoleParOrganisateurAsync(client, serie.Id, serie.TeamA[0], "Support"), HttpStatusCode.Conflict);
         await AssertRefusAsync(await SideParOrganisateurAsync(client, serie.Id, "red"), HttpStatusCode.Conflict);
-        Assert.False((await SerieAsync(client, serie.Id)).GetProperty("preparation").GetProperty("rolesModifiables").GetBoolean());
+        Assert.Empty((await SerieAsync(client, serie.Id)).GetProperty("preparation").GetProperty("rolesModifiables").EnumerateArray());
     }
 
     [Fact]
@@ -209,6 +212,58 @@ public class RolesEtSidesTests(ApiFactory factory) : IntegrationTest(factory)
         await PlayAndWinAsync(client2, normaleId, "A");
 
         await ReadJsonAsync(await RoleParOrganisateurAsync(client2, normaleId, fearless.TeamA[0], "Support"));
+    }
+
+    [Fact]
+    public async Task En_fearless_seule_l_equipe_aux_roles_incomplets_les_rouvre()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await PreparerAsync(client, fearless: true, avecRoles: true);
+        await PlayAndWinAsync(client, serie.Id, "A");
+        await using (var db = Factory.CreateDbContext())
+            await db.Set<SeriesPlayer>().Where(p => p.SeriesId == serie.Id && p.PlayerId == serie.TeamB[0])
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Role, (Role?)null), Ct);
+
+        var preparation = (await SerieAsync(client, serie.Id)).GetProperty("preparation");
+        Assert.Equal(["B"], preparation.GetProperty("rolesModifiables").EnumerateArray().Select(e => e.GetString()));
+        await AssertRefusAsync(await RoleParOrganisateurAsync(client, serie.Id, serie.TeamA[0], "Support"),
+            HttpStatusCode.Conflict, "Fearless");
+        await ReadJsonAsync(await RoleParOrganisateurAsync(client, serie.Id, serie.TeamB[0], "Top"));
+    }
+
+    [Fact]
+    public async Task En_blind_pick_le_refus_apres_le_lancement_parle_de_la_game_et_pas_d_une_draft()
+    {
+        var client = Factory.CreateSignedInClient();
+        var created = await CreateSerieAsync(client, modeDeDraft: "BlindPick");
+        await PlayGameAsync(client, created.SeriesId);
+
+        foreach (var refus in new[]
+                 {
+                     await SideParOrganisateurAsync(client, created.SeriesId, "red"),
+                     await RoleParOrganisateurAsync(client, created.SeriesId, created.TeamA[0], "Support")
+                 })
+        {
+            Assert.Equal(HttpStatusCode.Conflict, refus.StatusCode);
+            var detail = (await refus.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString();
+            Assert.Contains("La game a démarré", detail);
+            Assert.DoesNotContain("draft", detail);
+        }
+    }
+
+    [Fact]
+    public async Task Une_game_ajoutee_deja_jouee_garde_le_side_automatique_et_laisse_le_choix_a_la_prochaine()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await PreparerAsync(client, avecRoles: true);
+        await ReadJsonAsync(await SideParOrganisateurAsync(client, serie.Id, "red"));
+
+        Factory.Random.ImposerLeProchainTirage(0);
+        var apres = await ReadJsonAsync(await client.PostAsJsonAsync($"/series/{serie.Id}/games-jouees", new { winner = "A" }, Ct));
+        Factory.Random.LibererLeTirage();
+
+        Assert.Equal("blue", apres.GetProperty("games")[0].GetProperty("teamASide").GetString());
+        Assert.Equal("red", apres.GetProperty("preparation").GetProperty("sideEquipeA").GetString());
     }
 
     [Fact]

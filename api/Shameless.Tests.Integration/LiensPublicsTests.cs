@@ -90,7 +90,7 @@ public class LiensPublicsTests(ApiFactory factory) : IntegrationTest(factory)
 
         await ReadJsonAsync(await admin.DeleteAsync($"/series/{serie}/lien-public", Ct));
 
-        foreach (var route in new[] { $"/series/{serie}", $"/games/{game}", $"/games/{autre}" })
+        foreach (var route in new[] { $"/series/{serie}", $"/series/{serie}/pronostics", $"/games/{game}", $"/games/{autre}" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await visiteur.GetAsync(route, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visiteur.GetAsync($"/partage/games/{lien}", Ct)).StatusCode);
         Assert.DoesNotContain($"\"seriesId\":{serie}", await visiteur.GetStringAsync("/series/active", Ct));

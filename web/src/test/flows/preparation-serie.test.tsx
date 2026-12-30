@@ -121,7 +121,7 @@ describe("Rôles et side sur l'Écran de préparation", () => {
   });
 
   it("montre les rôles sans les modifier une fois la draft démarrée", async () => {
-    const figes = preparation({ teamA: [{ ...equipeA[0], role: "Top" }], teamB: [], rolesModifiables: false, sideModifiable: false, sideEquipeA: "blue" });
+    const figes = preparation({ teamA: [{ ...equipeA[0], role: "Top" }], teamB: [], rolesModifiables: [], sideModifiable: false, sideEquipeA: "blue" });
     mockApi(routes(serie({ preparation: figes })));
     renderApp("/series/5/preparation");
 

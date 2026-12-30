@@ -11,6 +11,7 @@ import { PortraitJoueur } from "@/components/portrait-joueur";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { departager, perdantDuDuel } from "@/lib/duels";
 import { posteLabel, roleJoue } from "@/lib/game";
+import { autreSide } from "@/lib/series";
 import { cn } from "@/lib/utils";
 
 type Participant = Schemas["GameHistoryParticipantDto"];
@@ -29,7 +30,7 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
 
   const { role, a, b, perdant } = duel;
   const sideA: Side = game.teamASide === "red" ? "red" : "blue";
-  const sideB: Side = sideA === "red" ? "blue" : "red";
+  const sideB: Side = autreSide(sideA);
   const { mesures, gagneesParA, gagneesParB } = departager(a.stats, b.stats);
 
   return (

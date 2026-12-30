@@ -5,14 +5,15 @@ namespace Shameless.Application.DTOs.Match;
 /// <summary>
 /// La préparation de la prochaine game d'une Série (ADR 0030) : son mode de draft (ADR 0032), les deux Équipes avec leurs rôles déclarés, le Side de
 /// l'Équipe A ("blue" | "red", null tant que personne ne l'a choisi), l'Équipe qui le choisit (la perdante de la game
-/// précédente ; null pour la première game, choisie par l'organisateur), et ce qui peut encore changer.
+/// précédente ; null pour la première game, choisie par l'organisateur), et ce qui peut encore changer : le side, et les
+/// Équipes ("A", "B") dont les rôles changent encore.
 /// </summary>
 public sealed record PreparationDeLaGame(
     ModeDeDraft ModeDeDraft,
     string? SideEquipeA,
     string? ChoixDuSide,
     bool SideModifiable,
-    bool RolesModifiables,
+    List<string> RolesModifiables,
     List<GameParticipantDto> TeamA,
     List<GameParticipantDto> TeamB)
 {
@@ -22,7 +23,7 @@ public sealed record PreparationDeLaGame(
         series.SideEquipeA,
         series.EquipeQuiChoisitLeSide,
         series.SideModifiable,
-        series.RolesModifiables,
+        new[] { Equipes.A, Equipes.B }.Where(series.RolesModifiables).ToList(),
         Equipe(series, Equipes.A),
         Equipe(series, Equipes.B));
 

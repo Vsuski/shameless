@@ -11319,7 +11319,7 @@ export interface components {
             sideEquipeA: null | string;
             choixDuSide: null | string;
             sideModifiable: boolean;
-            rolesModifiables: boolean;
+            rolesModifiables: string[];
             teamA: components["schemas"]["GameParticipantDto"][];
             teamB: components["schemas"]["GameParticipantDto"][];
         };
@@ -11765,7 +11765,7 @@ export interface components {
         /** @enum {unknown} */
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */
-        SourceDuRole: "Declare" | "Partie" | "Autorole" | "RolePrincipal" | "Inconnue";
+        SourceDuRole: "Declare" | "Partie" | "Composition" | "RolePrincipal" | "Inconnue";
         SpectateursDeLaGame: {
             /** Format: int32 */
             gameId: number;

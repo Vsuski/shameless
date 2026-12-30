@@ -3,7 +3,7 @@ import { $api, type Schemas } from "@/api/client";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
-import { sideLabel } from "@/lib/series";
+import { autreSide, sideLabel } from "@/lib/series";
 
 type Preparation = Schemas["PreparationDeLaGame"];
 type Role = NonNullable<Schemas["Role"]>;
@@ -14,7 +14,7 @@ const ROLES: Role[] = ["Top", "Jungle", "Mid", "Adc", "Support"];
 /** Un side proposé : son libellé et ce qui part à l'API ("blue" | "red" | "pile-ou-face"). */
 interface ChoixDeSide {
   label: string;
-  side: string;
+  side: "blue" | "red" | "pile-ou-face";
 }
 
 /** Ceux de l'organisateur : le side de l'Équipe A, ou le tirage par le serveur. */
@@ -29,8 +29,6 @@ const CHOIX_DU_CAPITAINE: ChoixDeSide[] = [
   { label: "Blue side", side: "blue" },
   { label: "Red side", side: "red" },
 ];
-
-const autre = (side: string) => (side === "blue" ? "red" : "blue");
 
 /**
  * Avant la Draft de champions de chaque game (ADR 0030) : le Side, puis les Rôles des deux Équipes. Chacun ne modifie
@@ -57,12 +55,12 @@ export function RolesEtSide({
   enCours: boolean;
   erreur: unknown;
   onRole: (playerId: number, role: Role) => void;
-  onSide: (side: string) => void;
+  onSide: (side: ChoixDeSide["side"]) => void;
 }) {
   const side = preparation.sideEquipeA;
   const choix = preparation.choixDuSide;
   const consigne = side
-    ? `Équipe A : ${sideLabel(side)} · Équipe B : ${sideLabel(autre(side))}`
+    ? `Équipe A : ${sideLabel(side)} · Équipe B : ${sideLabel(autreSide(side))}`
     : choix == null
       ? "Pas encore choisi : l'organisateur choisit le side de la première game."
       : choix === vu
@@ -92,7 +90,7 @@ export function RolesEtSide({
         <div className="grid gap-4 sm:grid-cols-2">
           {(["A", "B"] as const).map((equipe) => {
             const joueurs = equipe === "A" ? preparation.teamA : preparation.teamB;
-            const modifiable = preparation.rolesModifiables && modifiables.includes(equipe);
+            const modifiable = preparation.rolesModifiables.includes(equipe) && modifiables.includes(equipe);
             const roles = joueurs.map((j) => j.role).filter((r) => r != null);
             const incomplets = joueurs.length > 0 && new Set(roles).size !== 5;
             return (
@@ -127,7 +125,7 @@ export function RolesEtSide({
             );
           })}
         </div>
-        {!preparation.rolesModifiables && <p className="text-sm text-doux">Rôles figés pour cette game.</p>}
+        {preparation.rolesModifiables.length === 0 && <p className="text-sm text-doux">Rôles figés pour cette game.</p>}
       </section>
       {erreur != null && <ErrorAlert error={erreur} />}
     </div>

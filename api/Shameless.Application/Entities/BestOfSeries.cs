@@ -191,11 +191,11 @@ public class BestOfSeries
     public bool SideModifiable => IsEnCours && GameEnAttente == null;
 
     /// <summary>
-    /// Les rôles se modifient entre deux games ; en Fearless, ils sont figés après la game 1, sauf s'ils sont incomplets
-    /// (sans quoi personne ne pourrait plus être prêt).
+    /// Les rôles de l'Équipe se modifient entre deux games ; en Fearless, ils sont figés après la game 1, sauf s'ils sont
+    /// incomplets (sans quoi son Capitaine ne pourrait plus être prêt).
     /// </summary>
-    public bool RolesModifiables => SideModifiable
-        && (!Fearless || !Games.Any(g => g.Status == GameStatuses.Completed) || !RolesComplets(Equipes.A) || !RolesComplets(Equipes.B));
+    public bool RolesModifiables(string equipe) => SideModifiable
+        && (!Fearless || !Games.Any(g => g.Status == GameStatuses.Completed) || !RolesComplets(equipe));
 
     /// <summary>Les cinq joueurs de l'Équipe ont chacun un rôle, tous différents.</summary>
     public bool RolesComplets(string equipe) =>

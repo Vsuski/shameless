@@ -16693,7 +16693,10 @@
             "type": "boolean"
           },
           "rolesModifiables": {
-            "type": "boolean"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "teamA": {
             "type": "array",
@@ -18476,7 +18479,7 @@
         "enum": [
           "Declare",
           "Partie",
-          "Autorole",
+          "Composition",
           "RolePrincipal",
           "Inconnue"
         ]

@@ -306,7 +306,7 @@ describe("Blind pick", () => {
   });
 
   it("dit de choisir son champion dans le client une fois la game lancée", async () => {
-    mockApi(lienA({ pret: true, adversairePret: true, pretPossible: false, preparation: preparation({ modeDeDraft: "BlindPick", sideEquipeA: "blue", sideModifiable: false, rolesModifiables: false }) }));
+    mockApi(lienA({ pret: true, adversairePret: true, pretPossible: false, preparation: preparation({ modeDeDraft: "BlindPick", sideEquipeA: "blue", sideModifiable: false, rolesModifiables: [] }) }));
     renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
 
     expect(await screen.findByText(/La game est lancée : choisis ton champion dans le client LoL/)).toBeInTheDocument();
