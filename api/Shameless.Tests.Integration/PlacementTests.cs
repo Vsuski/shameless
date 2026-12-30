@@ -180,6 +180,7 @@ public class PlacementTests(ApiFactory factory) : IntegrationTest(factory)
         // Comme si le barème de la note avait changé depuis : la première game garde celle qui a servi.
         await EnBaseAsync(db => db.GainsDeCost.Where(g => g.PlayerId == a1 && g.GameId == premiere)
             .ExecuteUpdateAsync(s => s.SetProperty(g => g.Note, 45), Ct));
+        Factory.Clock.SetUtcNow(Mars.AddHours(1));
 
         await JouerAsync(client, serie.SeriesId, "A");
 
