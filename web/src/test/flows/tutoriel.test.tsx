@@ -24,6 +24,9 @@ describe("Tutoriel", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Mets-toi prêt" })).toBeInTheDocument();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     expect(screen.getByRole("heading", { level: 1, name: "Jouez" })).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("heading", { level: 1, name: "Game suivante : reviens sur ton lien" })).toBeInTheDocument();
+    expect(screen.getByText(/rouvre le même lien/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Aller à Ce soir" })).toHaveAttribute("href", "/soiree");
 
     await userEvent.click(screen.getByRole("link", { name: "Changer de rôle" }));

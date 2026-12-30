@@ -17,9 +17,6 @@ import { cn } from "@/lib/utils";
 type Candidate = Schemas["GameCandidateDuClip"];
 type Clip = Schemas["ClipResponse"];
 
-/** Au-delà, la liste se cherche. */
-const GAMES_SANS_RECHERCHE = 5;
-
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 /** Pour chercher sans tenir compte de la casse ni des accents : « Léa » se trouve en tapant « lea ». */
 const normaliser = (texte: string) => texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -147,7 +144,7 @@ export function RattacherClip({
               {ligne(probable)}
             </section>
           )}
-          {proposees.length > GAMES_SANS_RECHERCHE && (
+          {proposees.length > 0 && (
             <div className="relative">
               <SearchIcon aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-doux" />
               <Input

@@ -224,7 +224,7 @@ describe("Onglet Clips", () => {
     expect(within(ligne).getByText(/Sam en Ahri/)).toBeInTheDocument();
     expect(within(ligne).getByText("Défaite")).toBeInTheDocument();
     expect(within(fenetre).getByRole("button", { name: /^Game 1/ })).toHaveTextContent("Victoire");
-    expect(within(fenetre).queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(within(fenetre).getByRole("searchbox", { name: "Chercher une game" })).toBeInTheDocument();
     const valider = within(fenetre).getByRole("button", { name: "Rattacher" });
     expect(valider).toBeDisabled();
 
@@ -261,7 +261,7 @@ describe("Onglet Clips", () => {
     expect(within(veille as HTMLElement).getByText("Série #5 · BO3 · 2-0")).toBeInTheDocument();
   });
 
-  it("au-delà de 5 games, cherche par joueur de la game, par champion ou par n° de game", async () => {
+  it("cherche par joueur de la game, par champion ou par n° de game", async () => {
     const joueurs = (prenom: string, championId: string) => [
       { prenom, championId },
       { prenom: "Elio", championId: "Garen" },

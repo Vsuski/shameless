@@ -130,7 +130,9 @@ export function DraftParLien({
 
   if (acces.isError)
     return <Attente titre="Draft">{problemStatus(acces.error) === 404 ? <LienInvalide /> : <ErrorAlert error={acces.error} />}</Attente>;
-  if (acces.isPending || draft.isPending) return <Attente titre="Draft"><LoadingRows /></Attente>;
+  // Seulement au premier chargement : sans draft ouverte (404), chaque nouvelle lecture repasse en « pending ».
+  const pasEncoreLue = draft.isPending && !draft.isFetchedAfterMount;
+  if (acces.isPending || pasEncoreLue) return <Attente titre="Draft"><LoadingRows /></Attente>;
 
   // Un Lien spectateur sur la page capitaine ne donne aucune action.
   const equipe = equipeDuLien;
@@ -169,7 +171,7 @@ export function DraftParLien({
   }
 
   if (!draftOuverte) {
-    return problemStatus(draft.error) === 404 ? (
+    return problemStatus(draft.error) === 404 || draft.isPending ? (
       <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} actions={son}>
         {draft.data && (
           <p role="status" className="surgit">
@@ -810,7 +812,9 @@ function ChoixChampion({
   );
   const verbe = tour.action === "ban" ? "Bannir" : "Choisir";
   const nomChoisi = champions.find((c) => c.id === choisi)?.name;
-  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !plusBannissables.has(choisi) && !jeu.pending;
+  // Fearless : bannir un champion déjà joué serait un ban perdu.
+  const banPerdu = (id: string) => tour.action === "ban" && dejaJoues.has(id);
+  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !plusBannissables.has(choisi) && !banPerdu(choisi) && !jeu.pending;
   const valider = () => {
     if (!jouable) return;
     bruit("verrou");
@@ -860,9 +864,9 @@ function ChoixChampion({
               <button
                 type="button"
                 title={c.name}
-                disabled={indisponible || plusBannissable || !jeu}
+                disabled={indisponible || plusBannissable || banPerdu(c.id) || !jeu}
                 aria-pressed={choisi === c.id}
-                onPointerEnter={() => jeu && !indisponible && !plusBannissable && bruit("survol")}
+                onPointerEnter={() => jeu && !indisponible && !plusBannissable && !banPerdu(c.id) && bruit("survol")}
                 onClick={() => { bruit("clic"); onChoisir(c.id); }}
                 onDoubleClick={valider}
                 className={cn(

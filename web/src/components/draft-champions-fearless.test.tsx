@@ -105,14 +105,22 @@ describe("Fearless dans la Draft de champions", () => {
     expect(screen.queryByRole("list", { name: "Champions déjà joués (Fearless)" })).not.toBeInTheDocument();
   });
 
-  it("le capitaine voit les champions déjà joués signalés mais toujours sélectionnables", async () => {
+  it("au tour de ban, un champion déjà joué est grisé : le bannir serait un ban perdu", async () => {
     mockDraft(draft(["Garen"]));
 
     renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
 
-    const garen = await screen.findByRole("button", { name: /Garen.*déjà joué/ });
-    expect(garen).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Garen.*déjà joué/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Ahri" })).toBeEnabled();
+  });
+
+  it("au tour de pick, un champion déjà joué reste signalé et sélectionnable", async () => {
+    const auPick = draft(["Garen"]);
+    mockDraft({ ...auPick, tourCourant: { ...auPick.tourCourant!, numero: 7, action: "pick" } });
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: /Garen.*déjà joué/ })).toBeEnabled();
   });
 });
 

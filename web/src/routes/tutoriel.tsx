@@ -51,13 +51,14 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
   },
   capitaine: {
     titre: "Je suis capitaine",
-    phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft.",
+    phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft. À chaque game, tu reviens sur ce lien.",
     image: splashUrl("MissFortune", 8),
     etapes: [
       { titre: "Ouvre ton lien", texte: "L'organisateur te l'envoie. Si ton Discord est lié au site, le bot s'en charge. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6) },
-      { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
+      { titre: "Mets-toi prêt", texte: "Vérifie les rôles de ton équipe (et le side, si c'est à toi de le choisir). La draft démarre quand vous êtes prêts tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
       { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [784, 676, 69, 69] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
+      { titre: "Game suivante : reviens sur ton lien", texte: "À la fin de chaque game, rouvre le même lien : rôles, side (le perdant choisit), puis remets-toi prêt. Pareil pour les games 2, 3…", court: "Suivante", image: splashUrl("Ekko", 0) },
     ],
   },
 };

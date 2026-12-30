@@ -118,6 +118,8 @@ public sealed class DraftChampionsService
             return CommandResult<DraftChampions>.Invalid("Ce champion n'existe pas.");
         if (draft.AUtilise(championId))
             return CommandResult<DraftChampions>.Conflict("Ce champion est déjà banni ou pick dans cette game.");
+        if (courant.Action == ActionsDraft.Ban && draft.ChampionsDejaJoues?.Contains(championId) == true)
+            return CommandResult<DraftChampions>.Conflict("Ce champion a déjà joué dans la Série (Fearless) : inutile de le bannir.");
         if (courant.Action == ActionsDraft.Ban && draft.ChampionsPlusBannissables(equipe).Contains(championId))
             return CommandResult<DraftChampions>.Conflict(
                 $"Ce champion n'est plus bannissable par l'Équipe {equipe} : elle l'a déjà banni autant de fois que la Série le permet.");

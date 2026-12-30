@@ -232,8 +232,8 @@ public class DraftChampions
 
     /// <summary>
     /// Fearless : les champions réellement joués dans les games précédentes de la Série, d'après leurs
-    /// rapports, sans doublon, dans l'ordre des games. Ils restent bannissables et pickables : l'app
-    /// les montre, elle n'empêche rien. Null quand la Série n'est pas Fearless.
+    /// rapports, sans doublon, dans l'ordre des games. Ils ne se bannissent plus (ce serait un ban
+    /// perdu) ; leur pick, l'app le montre sans l'empêcher. Null quand la Série n'est pas Fearless.
     /// </summary>
     public IReadOnlyList<string>? ChampionsDejaJoues => Game.Series is { Fearless: true } series
         ? series.Games

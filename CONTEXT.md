@@ -97,7 +97,7 @@ le Picker. Le format peut changer.
 L'équipe et la série restent les mêmes ; la composition est connue game par game.
 - **Fearless** : option d'une série. Un champion joué dans une game ne peut plus être  
 joué dans les games suivantes de la série, par aucune des deux équipes. L'app affiche  
-les champions déjà joués, elle n'empêche rien.
+les champions déjà joués ; ils ne se bannissent plus (un ban perdu), leur pick n'est pas bloqué.
 En Blind pick, Fearless veut seulement dire : rôles figés après la game 1.
 - **Mode de draft** : option d'une série, choisie à sa création (et pour la revanche).  
 **Tournament** (défaut) : une Draft de champions avant chaque game. **Blind pick** : aucune  
