@@ -192,9 +192,13 @@ public class BestOfSeries
     public bool RolesComplets(string equipe) =>
         PlayersOf(equipe).Select(p => p.Role).OfType<Role>().Distinct().Count() == Equipes.PlayersPerTeam;
 
-    /// <summary>Pourquoi le Capitaine de l'Équipe ne peut pas encore être prêt : side de la prochaine game ou rôles ; null s'il le peut.</summary>
+    /// <summary>
+    /// Pourquoi le Capitaine de l'Équipe ne peut pas encore être prêt : side de la prochaine game ou rôles ; null s'il le peut,
+    /// et toujours après un Reset (la game en attente a déjà son side et ses rôles).
+    /// </summary>
     public string? RefusDuPret(string equipe) =>
-        SideEquipeA == null
+        GameEnAttente != null ? null
+        : SideEquipeA == null
             ? EquipeQuiChoisitLeSide is { } choix
                 ? $"Le side de la prochaine game n'est pas encore choisi : c'est à l'Équipe {choix}, qui a perdu la game précédente, de le choisir."
                 : "Le side de la première game n'est pas encore choisi : l'organisateur le choisit sur l'écran de préparation."
