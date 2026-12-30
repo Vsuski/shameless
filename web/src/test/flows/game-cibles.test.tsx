@@ -110,26 +110,32 @@ describe("Vue en cibles", () => {
     expect(legende).toHaveTextContent(/meilleure note des perdants/i);
   });
 
-  it("montre le profil du meilleur, puis celui du joueur choisi, avec le lien vers sa fiche", async () => {
-    const axes = [
-      { axe: "Vision" as const, score: 40, scoreAdversaire: 50, ecart: -10 },
-      { axe: "Combat" as const, score: 88, scoreAdversaire: 50, ecart: 38 },
-    ];
+  it("montre le profil du meilleur, puis celui du joueur choisi, avec ses catégories, leurs lettres et leurs stats", async () => {
+    const note: Schemas["NoteDePerformance"] = {
+      note: 79,
+      role: "Jungle",
+      sourceDuRole: "Partie",
+      adversaire: { playerId: 2, championId: null },
+      noteOrigine: null,
+      categories: [
+        { categorie: "Role", lettre: "S", points: 12, lignes: [{ stat: "MonstresParMinute", valeur: 5.4, points: 12 }] },
+        { categorie: "Global", lettre: "A", points: 30, lignes: [{ stat: "Kills", valeur: 7, points: 6.6 }, { stat: "Morts", valeur: 5, points: -4 }] },
+        { categorie: "VsAdversaire", lettre: "D", points: 2, lignes: [{ stat: "EcartDXp", valeur: -1200, points: 2 }] },
+      ],
+    };
     const base = recap();
-    await ouvrirCibles(
-      recap({
-        teamA: base.teamA.map((p) =>
-          p.prenom === "Chloé" ? { ...p, impact: { faceAFace: { adversaireId: 2, role: "Mid", axes, axesGagnes: 1, axesPerdus: 1 } } } : p,
-        ),
-      }),
-    );
+    await ouvrirCibles(recap({ teamA: base.teamA.map((p) => (p.prenom === "Chloé" ? { ...p, performance: note } : p)) }));
     expect(screen.getByRole("region", { name: "Performance de Alice" })).toHaveTextContent("Meilleure note de la game");
 
     await userEvent.click(within(cible()).getByRole("button", { name: /Chloé/ }));
 
     const profil = screen.getByRole("region", { name: "Performance de Chloé" });
     expect(profil).toHaveTextContent("3e note de la game");
-    expect(within(profil).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["Combat : 88 sur 100", "Vision : 40 sur 100"]);
+    expect(within(profil).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Global A", "Vs adversaire D", "Jungle S"]);
+    const morts = within(profil).getByRole("row", { name: /Morts/ });
+    expect(within(morts).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Morts", "5", "-4,0"]);
+    await userEvent.click(within(profil).getByRole("tab", { name: /Vs adversaire/ }));
+    expect(within(profil).getByRole("row", { name: /Écart d'XP/ })).toHaveTextContent("-1 200");
     expect(within(profil).getByRole("link", { name: "Voir sa fiche" })).toHaveAttribute("href", "/joueurs/3");
   });
 

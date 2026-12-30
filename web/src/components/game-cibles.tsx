@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CrownIcon } from "lucide-react";
 import type { Schemas } from "@/api/client";
-import { Barre, Compteur } from "@/components/affrontement";
+import { Compteur } from "@/components/affrontement";
 import type { Participant, Side } from "@/components/game-equipe-table";
 import { sidesOf } from "@/components/game-scoreboard";
+import { DetailDuScore } from "@/components/detail-du-score";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
-import { AXES, ORDRE_DES_AXES } from "@/components/note-du-joueur";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useChampions } from "@/lib/draft-champions-queries";
@@ -148,12 +148,10 @@ function Pastille({ place, choisie, onChoisir }: { place: Place; choisie: boolea
   );
 }
 
-/** Ce qui fait la note du joueur choisi : ses axes mesurés, qui glissent d'un joueur à l'autre. */
-function Profil({ place: { joueur, side } }: { place: Place }) {
+/** Ce qui fait la note du joueur choisi : ses catégories, leurs lettres et les stats qui donnent leurs points. */
+function Profil({ place: { joueur } }: { place: Place }) {
   const champion = useChampions().data?.find((c) => c.id === joueur.championId);
   const role = roleJoue(joueur);
-  const axes = joueur.impact?.faceAFace?.axes ?? [];
-  const mesures = ORDRE_DES_AXES.flatMap((id) => axes.filter((a) => a.axe === id));
 
   return (
     <section aria-label={`Performance de ${joueur.prenom}`} className="scene relative flex min-h-116 flex-col justify-end overflow-hidden rounded-lg bg-black">
@@ -180,21 +178,7 @@ function Profil({ place: { joueur, side } }: { place: Place }) {
             </p>
           )}
         </div>
-        {mesures.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {mesures.map(({ axe, score }) => {
-              const { nom, icone: Icone } = AXES[axe];
-              return (
-                <li key={axe} aria-label={`${nom} : ${score} sur 100`} className="grid grid-cols-[1.25rem_5.5rem_minmax(0,1fr)_1.75rem] items-center gap-2 text-sm">
-                  <Icone aria-hidden className="size-4.5 text-zinc-300" />
-                  <span>{nom}</span>
-                  <Barre part={score / 100} className={cn("h-2", side === "red" ? "text-rouge" : "text-bleu")} />
-                  <span className="titre text-right text-xl">{score}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {joueur.performance && <DetailDuScore key={joueur.playerId} note={joueur.performance} />}
         <Link to="/joueurs/$playerId" params={{ playerId: String(joueur.playerId) }} className="btn creux">
           Voir sa fiche
         </Link>

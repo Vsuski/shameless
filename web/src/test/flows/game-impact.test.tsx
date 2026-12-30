@@ -105,6 +105,12 @@ async function ouvrirImpactDAlice() {
   return screen.findByRole("region", { name: "La note de Alice" });
 }
 
+async function ouvrirLeScoreDAlice() {
+  await screen.findByRole("list", { name: "Équipe A · Blue side" });
+  await userEvent.click(within(ligne("Alice")).getByRole("button", { name: /Le détail de la note de Alice/ }));
+  return screen.findByRole("dialog", { name: "Le score de Alice" });
+}
+
 const jeu = () =>
   recap(
     [participant(1, "Alice", { impact: impactDAlice, performance: noteDAlice })],
@@ -132,19 +138,19 @@ describe("Panneau Impact", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("s'ouvre et se referme au clavier depuis la note", async () => {
+  it("ouvre la fenêtre du score au clavier depuis la note, et la referme avec Échap", async () => {
     ouvrirApp(jeu());
     await screen.findByRole("list", { name: "Équipe A · Blue side" });
     const note = within(ligne("Alice")).getByRole("button", { name: /Le détail de la note de Alice/ });
-    expect(note).toHaveAttribute("aria-expanded", "false");
 
     note.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByRole("region", { name: "La note de Alice" })).toBeInTheDocument();
-    expect(note).toHaveAttribute("aria-expanded", "true");
+    const fenetre = await screen.findByRole("dialog", { name: "Le score de Alice" });
+    expect(within(fenetre).getByRole("img", { name: "Note 74 sur 100" })).toBeInTheDocument();
 
-    await userEvent.keyboard("{Enter}");
-    expect(screen.queryByRole("region", { name: "La note de Alice" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(note).toHaveFocus();
   });
 
   it("Entrée sur le pseudo suit le lien au lieu d'ouvrir l'Impact", async () => {
@@ -160,16 +166,16 @@ describe("Panneau Impact", () => {
 
   it("montre dans l'onglet Global la lettre, les points et le tableau stat, valeur, points", async () => {
     ouvrirApp(jeu());
-    const panneau = await ouvrirImpactDAlice();
+    const panneau = await ouvrirLeScoreDAlice();
 
     expect(within(panneau).getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Global",
-      "Vs adversaire",
-      "Objectifs",
-      "Équipe",
-      "Mid",
+      "Global A",
+      "Vs adversaire A",
+      "Objectifs C",
+      "Équipe C",
+      "Mid S+",
     ]);
-    expect(within(panneau).getByRole("tab", { name: "Global" })).toHaveAttribute("aria-selected", "true");
+    expect(within(panneau).getByRole("tab", { name: /Global/ })).toHaveAttribute("aria-selected", "true");
     expect(within(panneau).getByText("+34,4 points")).toBeInTheDocument();
     expect(within(panneau).getByLabelText("Lettre A")).toBeInTheDocument();
     const tableau = within(panneau).getByRole("table");
@@ -186,13 +192,13 @@ describe("Panneau Impact", () => {
 
   it("change de groupe d'onglet en onglet, le rôle donnant le nom du dernier", async () => {
     ouvrirApp(jeu());
-    const panneau = await ouvrirImpactDAlice();
+    const panneau = await ouvrirLeScoreDAlice();
 
-    await userEvent.click(within(panneau).getByRole("tab", { name: "Vs adversaire" }));
-    expect(within(panneau).getByRole("row", { name: /Écart de CS/ })).toHaveTextContent("24");
+    await userEvent.click(within(panneau).getByRole("tab", { name: /Vs adversaire/ }));
+    expect(within(panneau).getByRole("row", { name: /Écart de CS/ })).toHaveTextContent("+24");
     expect(within(panneau).queryByRole("row", { name: /Morts/ })).not.toBeInTheDocument();
 
-    await userEvent.click(within(panneau).getByRole("tab", { name: "Mid" }));
+    await userEvent.click(within(panneau).getByRole("tab", { name: /Mid/ }));
     expect(within(panneau).getByRole("row", { name: /Tourelles/ })).toHaveTextContent("3");
     expect(within(panneau).getByLabelText("Lettre S+")).toBeInTheDocument();
   });
@@ -200,15 +206,15 @@ describe("Panneau Impact", () => {
   it("masque l'onglet d'un groupe absent", async () => {
     const sansRole: Note = { ...noteDAlice, categories: noteDAlice.categories.filter((c) => c.categorie !== "Role") };
     ouvrirApp(recap([participant(1, "Alice", { impact: impactDAlice, performance: sansRole })], []));
-    const panneau = await ouvrirImpactDAlice();
+    const panneau = await ouvrirLeScoreDAlice();
 
-    expect(within(panneau).queryByRole("tab", { name: "Mid" })).not.toBeInTheDocument();
+    expect(within(panneau).queryByRole("tab", { name: /Mid/ })).not.toBeInTheDocument();
     expect(within(panneau).getAllByRole("tab")).toHaveLength(4);
   });
 
   it("montre le face-à-face avec l'adversaire, son score et ses écarts, axe par axe", async () => {
     ouvrirApp(jeu());
-    await ouvrirImpactDAlice();
+    await ouvrirLeScoreDAlice();
 
     const face = within(await screen.findByRole("region", { name: "Face-à-face" }));
     expect(face.getByText("Alice (Mid) contre Bob (Mid)")).toBeInTheDocument();
@@ -224,7 +230,7 @@ describe("Panneau Impact", () => {
   it("n'invente pas de face-à-face quand l'API n'en donne pas", async () => {
     const sans: Impact = { ...impactDAlice, faceAFace: null };
     ouvrirApp(recap([participant(1, "Alice", { impact: sans })], []));
-    await ouvrirImpactDAlice();
+    await ouvrirLeScoreDAlice();
 
     expect(screen.queryByRole("region", { name: "Face-à-face" })).not.toBeInTheDocument();
   });

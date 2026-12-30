@@ -128,7 +128,7 @@ export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
             <StatsEnCustoms stats={fiche.data.stats} />
             <h2 className="titre mt-3 text-3xl">Ses games</h2>
             <BarreDeFiltres filtres={filtres} onChange={setFiltres} fiche={fiche.data} />
-            <ListeDesGames groupes={fiche.data.liste} regroupement={filtres.regroupement} />
+            <ListeDesGames groupes={fiche.data.liste} regroupement={filtres.regroupement} prenom={fiche.data.prenom} />
           </div>
         </div>
       )}
@@ -562,9 +562,11 @@ function titreDuGroupe(groupe: Fiche["liste"][number], regroupement: Schemas["Re
 function ListeDesGames({
   groupes,
   regroupement,
+  prenom,
 }: {
   groupes: Fiche["liste"];
   regroupement: Schemas["Regroupement"];
+  prenom: string;
 }) {
   if (groupes.length === 0) return <p className="text-doux">Aucune game.</p>;
   return (
@@ -594,7 +596,7 @@ function ListeDesGames({
             <ul className="flex flex-col gap-2">
               {groupe.games.map((g) => (
                 <li key={g.gameId}>
-                  <LigneDeGame game={g} />
+                  <LigneDeGame game={g} prenom={prenom} />
                 </li>
               ))}
             </ul>

@@ -466,6 +466,30 @@ describe("Onglet Face à face", () => {
     expect(screen.getByRole("region", { name: "Chloé contre Dan" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Alice contre Bob" })).not.toBeInTheDocument();
   });
+
+  it("ouvre la fenêtre du score au clic sur la note d'un duelliste", async () => {
+    const note = {
+      note: 90,
+      role: "Mid" as const,
+      sourceDuRole: "Partie" as const,
+      categories: [{ categorie: "Global" as const, lettre: "S+" as const, points: 50, lignes: [{ stat: "Kills" as const, valeur: 12, points: 8 }] }],
+      adversaire: null,
+      noteOrigine: null,
+    };
+    ouvrirApp(
+      recap({
+        teamA: [participant(1, "Alice", { stats: stats({ position: "Mid" }), performance: note })],
+        teamB: [participant(2, "Bob", { stats: stats({ position: "Mid" }) })],
+      }),
+    );
+    await userEvent.click(await screen.findByRole("tab", { name: "Face à face" }));
+
+    await userEvent.click(within(screen.getByRole("region", { name: "Alice contre Bob" })).getByRole("button", { name: /Le détail de la note de Alice/ }));
+
+    const fenetre = await screen.findByRole("dialog", { name: "Le score de Alice" });
+    expect(within(fenetre).getByRole("tab", { name: /Global/ })).toHaveTextContent("S+");
+    expect(within(fenetre).getByRole("row", { name: /Kills/ })).toHaveTextContent("+8,0");
+  });
 });
 
 describe("Onglet Détails", () => {
