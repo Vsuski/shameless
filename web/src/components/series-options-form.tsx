@@ -75,7 +75,8 @@ export function SeriesOptionsForm({
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1.3fr_1.2fr_1fr]">
         <fieldset className={carte}>
-          <legend className={titreDeCarte}>Format</legend>
+          <legend className="sr-only">Format</legend>
+          <span aria-hidden className={titreDeCarte}>Format</span>
           <div className="grid grid-cols-4 gap-1.5">
             {formats.map((f) => (
               <label key={f} className={cn(tuile, "flex-col items-center px-3 py-2")}>
@@ -87,7 +88,8 @@ export function SeriesOptionsForm({
           </div>
         </fieldset>
         <fieldset className={carte}>
-          <legend className={titreDeCarte}>Mode de draft</legend>
+          <legend className="sr-only">Mode de draft</legend>
+          <span aria-hidden className={titreDeCarte}>Mode de draft</span>
           <div className="flex flex-col gap-1.5">
             {modes.map((m) => (
               <label key={m.valeur} className={cn(tuile, "flex-col px-3 py-2")}>
@@ -99,7 +101,8 @@ export function SeriesOptionsForm({
           </div>
         </fieldset>
         <fieldset className={carte}>
-          <legend className={titreDeCarte}>Side de la game 1</legend>
+          <legend className="sr-only">Side de la game 1</legend>
+          <span aria-hidden className={titreDeCarte}>Side de la game 1</span>
           <div className="grid grid-cols-3 gap-1.5">
             {sides.map((s) => (
               <label key={s.valeur} className={cn(tuile, "flex-col items-center justify-center gap-1 px-2 py-2 text-center", s.coche)}>

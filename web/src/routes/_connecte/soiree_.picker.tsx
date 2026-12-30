@@ -585,51 +585,49 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         <TeamCard equipe="B" players={picker.teamB} cost={picker.teamBCost} capitaine={capitaine("B")} surJoueur={surJoueur("B")} />
       </section>
       <Balance a={picker.teamACost} b={picker.teamBCost} ecart={picker.ecartCost} />
-      <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-        <section aria-labelledby="choix-des-roles" className="flex flex-col gap-2 rounded-xl border border-white/10 bg-plan/90 p-4">
-          <h3 id="choix-des-roles" className="mb-1 text-xs font-semibold tracking-wider text-doux uppercase">
-            Rôles
-          </h3>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {(
-              [
-                ["jeu", "Choisis en draft", "Chaque capitaine règle ceux de son équipe sur son lien.", SwordsIcon],
-                ["hasard", "Au hasard", "Tirés au sort, modifiables ensuite.", DicesIcon],
-              ] as const
-            ).map(([choix, label, aide, Icone]) => (
-              <button
-                key={choix}
-                type="button"
-                aria-pressed={(choix === "hasard") === rolesTires}
-                disabled={occupe}
-                onClick={() => {
-                  if (choix === "jeu") effacerRoles.mutate({});
-                  else if (!rolesTires) tirerLesRoles();
-                }}
-                className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-left text-doux transition-colors hover:border-white/40 hover:text-white disabled:opacity-50 aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
-              >
-                <Icone aria-hidden className={cn("mt-0.5 size-5 shrink-0", choix === "hasard" && rolesEnTirage > 0 && "animate-spin")} />
-                <span className="flex flex-col">
-                  <span className="font-semibold">{label}</span>
-                  <span aria-hidden className="text-xs opacity-70">{aide}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          {rolesTires && (
-            <Button variant="outline" disabled={occupe} onClick={tirerLesRoles} className="self-start">
-              <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
-              Relancer les rôles
-            </Button>
-          )}
-        </section>
-        {parRoulette && (
-          <p className="flex items-center gap-3 rounded-xl border border-dashed border-or/40 bg-or/5 p-4 text-sm text-zinc-300">
-            <CrownIcon aria-hidden className="size-6 shrink-0 text-or" />
-            Clique une couronne pour changer de capitaine.
-          </p>
+      <section aria-labelledby="choix-des-roles" className="flex flex-col gap-2 rounded-xl border border-white/10 bg-plan/90 p-4">
+        <h3 id="choix-des-roles" className="mb-1 text-xs font-semibold tracking-wider text-doux uppercase">
+          Rôles
+        </h3>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {(
+            [
+              ["jeu", "Choisis en draft", "Chaque capitaine règle ceux de son équipe sur son lien.", SwordsIcon],
+              ["hasard", "Au hasard", "Tirés au sort, modifiables ensuite.", DicesIcon],
+            ] as const
+          ).map(([choix, label, aide, Icone]) => (
+            <button
+              key={choix}
+              type="button"
+              aria-pressed={(choix === "hasard") === rolesTires}
+              disabled={occupe}
+              onClick={() => {
+                if (choix === "jeu") effacerRoles.mutate({});
+                else if (!rolesTires) tirerLesRoles();
+              }}
+              className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-left text-doux transition-colors hover:border-white/40 hover:text-white disabled:opacity-50 aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
+            >
+              <Icone aria-hidden className={cn("mt-0.5 size-5 shrink-0", choix === "hasard" && rolesEnTirage > 0 && "animate-spin")} />
+              <span className="flex flex-col">
+                <span className="font-semibold">{label}</span>
+                <span aria-hidden className="text-xs opacity-70">{aide}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {rolesTires && (
+          <Button variant="outline" disabled={occupe} onClick={tirerLesRoles} className="self-start">
+            <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
+            Relancer les rôles
+          </Button>
         )}
-      </div>
+      {parRoulette && (
+        <p className="flex items-center gap-2 text-sm text-doux">
+          <CrownIcon aria-hidden className="size-4 shrink-0 text-or" />
+          Clique une couronne pour changer de capitaine.
+        </p>
+      )}
+      </section>
       {autorole.isError && <ErrorAlert error={autorole.error} />}
       {effacerRoles.isError && <ErrorAlert error={effacerRoles.error} />}
       <SeriesOptionsForm
