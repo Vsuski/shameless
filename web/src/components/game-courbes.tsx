@@ -349,34 +349,22 @@ function PetitGraphe({ game, chronologie, id, tMax }: { game: Recap; chronologie
 }
 
 const degatsDe = (p: Participant) => p.stats?.damageToChampions ?? null;
-const pourcent = (part: number, total: number) => `${Math.round((part / total) * 100)} %`;
 
 /**
  * Les dégâts aux champions de la fin de partie : le jeu ne les donne pas pendant une custom, il n'y a donc pas de
- * courbe, seulement le total de chaque équipe, ou celui d'un joueur et sa part dans son équipe.
+ * courbe. La barre bleu contre rouge, puis les dégâts de chaque joueur comme l'écran de fin de LoL ; le joueur choisi
+ * est mis en avant.
  */
 function DegatsDeFin({ game, joueur }: { game: Recap; joueur: { p: Participant; side: Side } | undefined }) {
-  const totalDe = (side: Side) =>
-    sidesOf(game).find((c) => c.side === side)?.players.reduce((somme, p) => somme + (degatsDe(p) ?? 0), 0) ?? 0;
+  const cotes = sidesOf(game).map((c) => ({
+    side: c.side,
+    joueurs: [...c.players].sort((a, b) => (degatsDe(b) ?? 0) - (degatsDe(a) ?? 0)),
+    total: c.players.reduce((somme, p) => somme + (degatsDe(p) ?? 0), 0),
+  }));
+  const totalDe = (side: Side) => cotes.find((c) => c.side === side)?.total ?? 0;
   const [bleu, rouge] = [totalDe("blue"), totalDe("red")];
-
-  if (joueur) {
-    const equipe = totalDe(joueur.side);
-    const siens = degatsDe(joueur.p) ?? 0;
-    const part = equipe > 0 ? pourcent(siens, equipe) : "0 %";
-    const titre = `Dégâts de ${joueur.p.prenom}`;
-    return (
-      <div>
-        <h2 className="titre text-3xl">{titre}</h2>
-        <p className={cn("titre mt-2 text-7xl", TEXTE[joueur.side])}>{nombreLabel(siens, 0)}</p>
-        <p className="text-zinc-300">{part} des dégâts de son équipe, à la fin</p>
-        <div role="img" aria-label={`${titre} : ${nombreLabel(siens, 0)}, ${part} de son équipe`} className="mt-4">
-          <Barre part={equipe > 0 ? siens / equipe : 0} className={cn("h-4", TEXTE[joueur.side])} />
-        </div>
-      </div>
-    );
-  }
-
+  // Comme dans LoL, chaque barre se mesure au plus gros total de la game.
+  const plusGros = Math.max(1, ...cotes.flatMap((c) => c.joueurs.map((p) => degatsDe(p) ?? 0)));
   const ecartFinal = bleu - rouge;
   const devant: Side | null = ecartFinal === 0 ? null : ecartFinal > 0 ? "blue" : "red";
   return (
@@ -391,6 +379,29 @@ function DegatsDeFin({ game, joueur }: { game: Recap; joueur: { p: Participant; 
           <span className="text-bleu">Bleus · {nombreLabel(bleu, 0)}</span>
           <span className="text-rouge">{nombreLabel(rouge, 0)} · Rouges</span>
         </div>
+      </div>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        {cotes.map((c) => (
+          <ul key={c.side} aria-label={`Dégâts de l'équipe ${COTE_EQUIPE[c.side]}`} className="flex flex-col gap-2.5">
+            {c.joueurs.map((p) => {
+              const choisi = joueur?.p.playerId === p.playerId;
+              return (
+                <li key={p.playerId} aria-current={choisi || undefined} className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1", choisi && "bg-plan2 ring-1 ring-white/60")}>
+                  <span aria-hidden className="flex shrink-0">
+                    <IconeChampion championId={p.championId} className="size-8 rounded-full" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="truncate">{p.prenom}</span>
+                      <span className="tabular-nums text-zinc-300">{degatsDe(p) === null ? "—" : nombreLabel(degatsDe(p)!, 0)}</span>
+                    </div>
+                    <Barre part={(degatsDe(p) ?? 0) / plusGros} className={cn("h-2", TEXTE[c.side])} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
       </div>
     </div>
   );
