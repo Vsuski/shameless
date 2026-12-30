@@ -84,6 +84,30 @@ describe("Onglet Heatmap", () => {
     expect(largeur("red")).toBeGreaterThan(0);
   }, 15_000);
 
+  it("compare deux joueurs, chacun sa carte, et un troisième remplace le deuxième", async () => {
+    const { container } = await ouvrir(replayInvente);
+    await userEvent.click(await screen.findByRole("button", { name: "Comparer" }, { timeout: 8000 }));
+    expect(screen.getByText("Choisis deux joueurs à comparer.")).toBeVisible();
+    const joueurs = within(screen.getByRole("group", { name: "Joueurs à comparer" }));
+    await userEvent.click(joueurs.getByRole("button", { name: "Alix" }));
+    expect(screen.getByText("Choisis un deuxième joueur.")).toBeVisible();
+    await userEvent.click(joueurs.getByRole("button", { name: "Hana" }));
+    expect(screen.getByRole("heading", { name: "Où meurent Alix et Hana" })).toBeVisible();
+    expect(screen.getAllByRole("img", { name: /sur la carte/ })).toHaveLength(2);
+    // Alix est mort une fois, Hana deux fois ; une même tache a la même chaleur sur les deux cartes.
+    expect(container.querySelectorAll("[data-kill]")).toHaveLength(3);
+    const [a, b] = [...container.querySelectorAll("radialGradient")].map((g) => g.querySelector("stop")!.getAttribute("stop-opacity"));
+    expect(a).toBe(b);
+    const mid = screen.getByRole("button", { name: /^Mid.*Alix :\s*0.*Hana :\s*2/ });
+    await userEvent.click(mid);
+    expect(mid).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelectorAll("[data-tache]")).toHaveLength(2);
+    await userEvent.click(joueurs.getByRole("button", { name: "Driss" }));
+    expect(screen.getByRole("heading", { name: "Où meurent Alix et Driss" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Comparer" }));
+    expect(screen.getByRole("heading", { name: "Où meurent les bleus" })).toBeVisible();
+  }, 15_000);
+
   it("choisir un joueur deux fois revient à toute l'équipe", async () => {
     await ouvrir(replayInvente);
     const joueurs = within(await screen.findByRole("group", { name: "Joueur" }, { timeout: 8000 }));
