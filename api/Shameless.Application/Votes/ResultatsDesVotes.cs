@@ -33,9 +33,10 @@ public static class FenetreDeVote
 /// <param name="FermetureLe">La fermeture des votes, null tant qu'elle n'est pas terminée.</param>
 /// <param name="Votants">Le nombre de votants ayant choisi au moins un Joueur.</param>
 /// <param name="Bulletins">
-/// Qui a voté pour qui, une fois les votes clos (vide avant) : les bulletins nominatifs seuls, par nom du votant (ADR 0029).
+/// Qui a voté pour qui, une fois les votes clos et pour un Administrateur seulement (vide sinon) : les bulletins nominatifs,
+/// par nom du votant (ADR 0029). Pour tous les autres, bot compris, les votes restent anonymes.
 /// </param>
-/// <param name="Anonymes">Le nombre de bulletins d'avant l'ADR 0029, comptés mais sans nom ; 0 tant que les votes ne sont pas clos.</param>
+/// <param name="Anonymes">Le nombre de bulletins d'avant l'ADR 0029, sans nom ; renseigné avec <paramref name="Bulletins"/> seulement.</param>
 public sealed record ResultatsDesVotes(
     int GameId,
     string Statut,
@@ -49,13 +50,14 @@ public sealed record ResultatsDesVotes(
     /// <summary>
     /// Les résultats d'une Game chargée avec ses participants et leurs Joueurs, d'après ses bulletins.
     /// </summary>
-    public static ResultatsDesVotes Calculer(CustomGame game, IEnumerable<BulletinDeVote> bulletins, DateTime maintenant)
+    /// <param name="avecBulletins">Le lecteur est Administrateur : il voit qui a voté pour qui.</param>
+    public static ResultatsDesVotes Calculer(CustomGame game, IEnumerable<BulletinDeVote> bulletins, DateTime maintenant, bool avecBulletins = false)
     {
         var liste = bulletins.ToList();
         var statut = FenetreDeVote.Statut(game, maintenant);
         var clos = statut == FenetreDeVote.Clos;
         var joueurs = game.Participants.ToDictionary(p => p.PlayerId, p => p.Player);
-        var exprimes = clos ? liste.Where(b => b.DofdPlayerId is not null).ToList() : [];
+        var exprimes = clos && avecBulletins ? liste.Where(b => b.DofdPlayerId is not null).ToList() : [];
         return new ResultatsDesVotes(
             game.Id,
             statut,

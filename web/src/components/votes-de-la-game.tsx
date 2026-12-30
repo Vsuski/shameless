@@ -81,12 +81,12 @@ function Titre({ resultat }: { resultat: Schemas["ResultatDuTitre"] }) {
   );
 }
 
-/** Qui a voté pour qui : les bulletins nominatifs, puis le nombre de ceux d'avant, restés anonymes. */
+/** Qui a voté pour qui, montré aux Administrateurs seuls (l'API ne le donne qu'à eux) : les bulletins nominatifs, puis ceux d'avant, restés anonymes. */
 function Bulletins({ votes }: { votes: Schemas["ResultatsDesVotes"] }) {
   if (votes.bulletins.length === 0 && votes.anonymes === 0) return null;
   return (
     <div role="group" aria-label="Qui a voté pour qui" className="flex flex-col gap-1">
-      <h3 className="text-sm font-semibold text-doux">Qui a voté pour qui</h3>
+      <h3 className="text-sm font-semibold text-doux">Qui a voté pour qui · visible des admins seulement</h3>
       <ul className="flex flex-col gap-1 text-zinc-300">
         {votes.bulletins.map((b) => (
           <li key={b.votantNom} className="flex items-baseline justify-between gap-2">
