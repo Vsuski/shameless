@@ -226,6 +226,14 @@ describe("Fiche publique", () => {
     expect(within(groupe).getByRole("link", { name: "Voir la game 30" })).toHaveTextContent("ACE");
   });
 
+  it("additionne les points de cost de la soirée dans son bilan, sans compter les games sans gain", async () => {
+    const games = [ligne(33), ligne(32, { cost: gain({ gain: -0.06 }) }), ligne(31, { cost: gain({ gain: 0.26 }) })];
+    open(fiche({ games, liste: [{ soireeId: 3, jour: null, games }] }));
+
+    const bilan = within(await screen.findByRole("list", { name: "Bilan" })).getAllByRole("listitem");
+    expect(bilan.map((li) => li.textContent)).toEqual(["Cost +0,20 pt", "Note moy. 86", "3 victoires", "0 défaite"]);
+  });
+
   it("marque les games de placement, avec leur numéro jusqu'à 5", async () => {
     open(
       fiche({

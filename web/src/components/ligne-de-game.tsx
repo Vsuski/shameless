@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 type Game = Schemas["GameDeLaFiche"];
 
-const COULEUR_DU_SENS = { hausse: "text-vert", baisse: "text-rouge", stable: "text-doux" };
+export const COULEUR_DU_SENS = { hausse: "text-vert", baisse: "text-rouge", stable: "text-doux" };
 
 const placeLabel = (place: number) => (place === 1 ? "1er" : `${place}e`);
 

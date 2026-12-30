@@ -56,6 +56,12 @@ export function gainText(gain: number): string {
   return gain === 0 ? "0 pt" : `${gain > 0 ? "+" : "−"}${valeur} pt`;
 }
 
+/** Les points gagnés ou perdus sur plusieurs games ; null si aucune n'a fait bouger le cost. */
+export function gainTotal(games: { cost?: { gain: number } | null }[]): number | null {
+  const gains = games.flatMap((g) => (g.cost ? [g.cost.gain] : []));
+  return gains.length ? Math.round(gains.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+}
+
 export const sensDuGain = (gain: number) => (gain > 0 ? "hausse" : gain < 0 ? "baisse" : "stable");
 
 /** Le changement de tier dû à une game ; null si elle laisse le Joueur dans le même. */

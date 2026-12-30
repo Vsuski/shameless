@@ -21,7 +21,7 @@ import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
-import { LigneDeGame } from "@/components/ligne-de-game";
+import { COULEUR_DU_SENS, LigneDeGame } from "@/components/ligne-de-game";
 import { Page } from "@/components/page";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert } from "@/components/query-state";
@@ -30,7 +30,7 @@ import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reduireLesAnimations } from "@/lib/anime";
-import { costText, costTier, points, tierSuivant } from "@/lib/cost";
+import { costText, costTier, gainText, gainTotal, points, sensDuGain, tierSuivant } from "@/lib/cost";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { avancee, COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
 import { posteLabel } from "@/lib/game";
@@ -580,6 +580,7 @@ function ListeDesGames({
       {groupes.map((groupe, i) => {
         const titre = titreDuGroupe(groupe, regroupement);
         const notes = groupe.games.flatMap((g) => (g.performance ? [g.performance.note] : []));
+        const gain = gainTotal(groupe.games);
         const victoires = groupe.games.filter((g) => g.victoire).length;
         return (
           <section key={`${groupe.soireeId}-${groupe.jour}-${i}`} role="group" aria-label={titre ?? "Games"} className="flex flex-col gap-2">
@@ -587,6 +588,11 @@ function ListeDesGames({
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <h3 className="text-lg font-semibold">{titre}</h3>
                 <ul aria-label="Bilan" className="flex flex-wrap items-center gap-x-4 text-sm text-doux">
+                  {gain != null && (
+                    <li title="Total des points gagnés ou perdus sur le cost">
+                      Cost <strong className={COULEUR_DU_SENS[sensDuGain(gain)]}>{gainText(gain)}</strong>
+                    </li>
+                  )}
                   {[
                     `Note moy. ${notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length) : "–"}`,
                     pluriel(victoires, "victoire"),
