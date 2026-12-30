@@ -50,6 +50,8 @@ const draft = (championsDejaJoues: string[] | null): Schemas["DraftChampionsResp
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 });
 
 const series = { seriesId: 5, capitaineA: 1, capitaineB: 6 } as Schemas["SeriesResponse"];
@@ -111,5 +113,44 @@ describe("Fearless dans la Draft de champions", () => {
     const garen = await screen.findByRole("button", { name: /Garen.*déjà joué/ });
     expect(garen).toBeEnabled();
     expect(screen.getByRole("button", { name: "Ahri" })).toBeEnabled();
+  });
+});
+
+describe("Seuil anti-OTP dans la Draft de champions", () => {
+  const avecSeuil = (tourCourant: Partial<Schemas["TourCourantResponse"]>): Schemas["DraftChampionsResponse"] => {
+    const base = draft(null);
+    return {
+      ...base,
+      tourCourant: { ...base.tourCourant!, ...tourCourant },
+      championsPlusBannissablesA: ["Garen"],
+      championsPlusBannissablesB: ["Zed"],
+    };
+  };
+
+  it("au tour de ban de son Équipe, le capitaine voit grisés les champions qu'elle ne peut plus bannir", async () => {
+    mockDraft(avecSeuil({}));
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: /Garen.*plus bannissable/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Zed" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Ahri" })).toBeEnabled();
+  });
+
+  it("le marquage suit l'Équipe du tour", async () => {
+    mockDraft(avecSeuil({ numero: 2, side: "red", equipe: "B" }));
+
+    renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
+
+    expect(await screen.findByRole("button", { name: /Zed.*plus bannissable/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Garen" })).not.toHaveAccessibleName(/plus bannissable/);
+  });
+
+  it("au tour de pick, un champion plus bannissable reste pickable sans mention", async () => {
+    mockDraft(avecSeuil({ numero: 7, action: "pick" }));
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: "Garen" })).toBeEnabled();
   });
 });

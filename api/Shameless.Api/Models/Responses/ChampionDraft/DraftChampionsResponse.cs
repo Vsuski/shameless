@@ -8,7 +8,8 @@ namespace Shameless.Api.Models.Responses.ChampionDraft;
 /// L'état d'une Draft de champions : les vingt tours de l'ordre Tournament avec l'Équipe attendue à
 /// chacun, les tours joués, le tour courant et l'Équipe attendue, les deux
 /// Équipes de la game, avec leurs rôles déclarés (ADR 0030), et leurs capitaines. En Fearless, les champions réellement joués dans les games précédentes de la Série
-/// (d'après les rapports) : ils restent bannissables et pickables ; null sans Fearless. Aucun lien
+/// (d'après les rapports) : ils restent bannissables et pickables ; null sans Fearless. Pour chaque Équipe, les champions
+/// qu'elle ne peut plus bannir (seuil anti-OTP, ADR 0033) ; ils restent pickables. Aucun lien
 /// d'accès n'y figure.
 /// </summary>
 public sealed record DraftChampionsResponse(
@@ -31,7 +32,9 @@ public sealed record DraftChampionsResponse(
     PauseResponse? Pause, // null hors pause
     RepriseDemandeeResponse? RepriseDemandee, // null sans demande de reprise en cours
     bool PauseDisponibleA, // le Capitaine A n'a pas encore utilisé sa pause
-    bool PauseDisponibleB)
+    bool PauseDisponibleB,
+    List<string> ChampionsPlusBannissablesA, // seuil anti-OTP (ADR 0033)
+    List<string> ChampionsPlusBannissablesB)
 {
     public static DraftChampionsResponse From(DraftChampions draft, DateTime maintenant)
     {
@@ -75,7 +78,9 @@ public sealed record DraftChampionsResponse(
                 ? null
                 : new RepriseDemandeeResponse(draft.RepriseDemandeeParEquipe, draft.RepriseExpireLe!.Value),
             PauseDisponibleA: draft.PauseDisponible(Equipes.A),
-            PauseDisponibleB: draft.PauseDisponible(Equipes.B));
+            PauseDisponibleB: draft.PauseDisponible(Equipes.B),
+            ChampionsPlusBannissablesA: [.. draft.ChampionsPlusBannissables(Equipes.A)],
+            ChampionsPlusBannissablesB: [.. draft.ChampionsPlusBannissables(Equipes.B)]);
 
         List<GameParticipantDto> Joueurs(string equipe) =>
             game.ParticipantsOf(equipe)

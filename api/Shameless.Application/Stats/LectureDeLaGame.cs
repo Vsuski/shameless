@@ -15,7 +15,7 @@ public enum BadgeDeGame
 
 /// <summary>Ce que la game dit d'un joueur : note, détails, place dans la game, badge et Impact.</summary>
 /// <param name="Place">Sa place de 1 à 10 d'après sa note ; null sans note.</param>
-/// <param name="Impact">Ses sous-scores et son face-à-face ; null sans stats.</param>
+/// <param name="Impact">Son face-à-face ; null sans stats.</param>
 public sealed record LectureDuJoueur(NoteDePerformance? Note, DetailsDuJoueur Details, int? Place, BadgeDeGame? Badge, ImpactDuJoueur? Impact = null);
 
 /// <summary>Les objectifs d'une Équipe, lus dans <c>donnees.teams</c> du Rapport ; chaque champ est null quand le client ne l'a pas donné.</summary>
@@ -94,21 +94,17 @@ public static class LectureDeLaGame
         var axes = game.Participants.ToDictionary(p => p.PlayerId, p =>
             AxesDImpact.Scores(roles[p.PlayerId].Role, stats[p.PlayerId], totaux[p.Side], duree));
 
-        // L'adversaire d'un joueur : le seul de l'autre Équipe à jouer le même rôle.
-        FaceAFace? FaceAFaceDe(CustomGameParticipant p)
-        {
-            if (roles[p.PlayerId].Role is not { } role) return null;
-            var adversaires = game.Participants.Where(o => o.Side != p.Side && roles[o.PlayerId].Role == role).ToList();
-            return adversaires.Count == 1
-                ? AxesDImpact.Comparer(adversaires[0].PlayerId, role, axes[p.PlayerId], axes[adversaires[0].PlayerId])
+        // Contre l'adversaire direct de la note : le seul de l'autre Équipe à jouer le même rôle.
+        FaceAFace? FaceAFaceDe(CustomGameParticipant p) =>
+            notes[p.PlayerId]?.Adversaire is { } adversaire
+                ? AxesDImpact.Comparer(adversaire.PlayerId, roles[p.PlayerId].Role, axes[p.PlayerId], axes[adversaire.PlayerId])
                 : null;
-        }
 
         var lectures = game.Participants.ToDictionary(p => p.PlayerId, p =>
         {
             var rang = classes.IndexOf(p);
             var details = DetailsDuJoueur.Calculer(roles[p.PlayerId], stats[p.PlayerId], duree, totaux[p.Side]);
-            var impact = stats[p.PlayerId] is null ? null : new ImpactDuJoueur(ImpactDuJoueur.SousScoresDe(notes[p.PlayerId]), FaceAFaceDe(p));
+            var impact = stats[p.PlayerId] is null ? null : new ImpactDuJoueur(FaceAFaceDe(p));
             return new LectureDuJoueur(notes[p.PlayerId], details, rang >= 0 ? rang + 1 : null, rang >= 0 ? BadgeDe(p) : null, impact);
         });
         return (lectures, stats, totaux, duree);

@@ -57,6 +57,20 @@ internal sealed class ChampsLcu
             : null;
     }
 
+    /// <summary>Le premier booléen trouvé sous l'un des <paramref name="noms"/> (true/false, ou 0/1 du bloc de fin de game).</summary>
+    public bool? Booleen(params string[] noms)
+    {
+        foreach (var objet in _objets)
+        foreach (var nom in noms)
+            if (objet.TryGetProperty(nom, out var v))
+                switch (v.ValueKind)
+                {
+                    case JsonValueKind.True or JsonValueKind.False: return v.GetBoolean();
+                    case JsonValueKind.Number when v.TryGetInt32(out var n): return n != 0;
+                }
+        return null;
+    }
+
     /// <summary>Le premier grand entier (un horodatage en millisecondes) trouvé sous <paramref name="nom"/>.</summary>
     public long? Long(string nom) =>
         Premier([nom], JsonValueKind.Number) is { } valeur && valeur.TryGetInt64(out var entier) ? entier : null;

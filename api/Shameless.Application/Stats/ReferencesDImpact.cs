@@ -39,7 +39,7 @@ internal enum MesureDAxe
 /// </remarks>
 internal static class ReferencesDImpact
 {
-    private static ReferenceDeCritere R(double faible, double moyen, double excellent) => new(1, faible, moyen, excellent);
+    private static ReferenceDeCritere R(double faible, double moyen, double excellent) => new(faible, moyen, excellent);
 
     private static readonly Dictionary<MesureDAxe, ReferenceDeCritere> Top = new()
     {

@@ -11139,6 +11139,25 @@
           }
         }
       },
+      "AdversaireDirect": {
+        "required": [
+          "playerId",
+          "championId"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ArbreDuCatalogue": {
         "required": [
           "id",
@@ -11454,6 +11473,15 @@
             }
           }
         }
+      },
+      "CategorieDuScore": {
+        "enum": [
+          "Global",
+          "VsAdversaire",
+          "Objectifs",
+          "Equipe",
+          "Role"
+        ]
       },
       "CauseEchecRiot": {
         "enum": [
@@ -12028,32 +12056,6 @@
           "vuIlYASecondes": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "ComposanteDeNote": {
-        "required": [
-          "critere",
-          "valeur",
-          "score",
-          "poids"
-        ],
-        "type": "object",
-        "properties": {
-          "critere": {
-            "$ref": "#/components/schemas/CritereDeNote"
-          },
-          "valeur": {
-            "type": "number",
-            "format": "double"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "poids": {
-            "type": "number",
-            "format": "double"
           }
         }
       },
@@ -12736,21 +12738,6 @@
           }
         }
       },
-      "CritereDeNote": {
-        "enum": [
-          "Kda",
-          "ParticipationAuxKills",
-          "CsParMinute",
-          "DegatsParMinute",
-          "VisionParMinute",
-          "ObjectifsParMinute",
-          "OrParMinute",
-          "PartDesKills",
-          "PartDesDegats",
-          "PartDeLOr",
-          "Victoire"
-        ]
-      },
       "DefinirPretRequest": {
         "required": [
           "pret"
@@ -13097,7 +13084,9 @@
           "pause",
           "repriseDemandee",
           "pauseDisponibleA",
-          "pauseDisponibleB"
+          "pauseDisponibleB",
+          "championsPlusBannissablesA",
+          "championsPlusBannissablesB"
         ],
         "type": "object",
         "properties": {
@@ -13223,6 +13212,18 @@
           },
           "pauseDisponibleB": {
             "type": "boolean"
+          },
+          "championsPlusBannissablesA": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "championsPlusBannissablesB": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -14728,15 +14729,6 @@
           }
         }
       },
-      "GroupeDImpact": {
-        "enum": [
-          "Global",
-          "VsAdversaire",
-          "Objectifs",
-          "Equipe",
-          "Role"
-        ]
-      },
       "HallDeLaHonte": {
         "required": [
           "joueurs"
@@ -14757,17 +14749,10 @@
       },
       "ImpactDuJoueur": {
         "required": [
-          "sousScores",
           "faceAFace"
         ],
         "type": "object",
         "properties": {
-          "sousScores": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SousScoreDImpact"
-            }
-          },
           "faceAFace": {
             "oneOf": [
               {
@@ -15490,28 +15475,18 @@
           }
         }
       },
-      "LigneDImpact": {
+      "LigneDuScore": {
         "required": [
-          "critere",
+          "stat",
           "valeur",
-          "score",
-          "poids",
           "points"
         ],
         "type": "object",
         "properties": {
-          "critere": {
-            "$ref": "#/components/schemas/CritereDeNote"
+          "stat": {
+            "$ref": "#/components/schemas/StatDuScore"
           },
           "valeur": {
-            "type": "number",
-            "format": "double"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "poids": {
             "type": "number",
             "format": "double"
           },
@@ -15698,7 +15673,8 @@
           "note",
           "role",
           "sourceDuRole",
-          "composantes",
+          "categories",
+          "adversaire",
           "noteOrigine"
         ],
         "type": "object",
@@ -15720,11 +15696,21 @@
           "sourceDuRole": {
             "$ref": "#/components/schemas/SourceDuRole"
           },
-          "composantes": {
+          "categories": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ComposanteDeNote"
+              "$ref": "#/components/schemas/ScoreDeCategorie"
             }
+          },
+          "adversaire": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdversaireDirect"
+              }
+            ]
           },
           "noteOrigine": {
             "type": [
@@ -17864,6 +17850,33 @@
           }
         }
       },
+      "ScoreDeCategorie": {
+        "required": [
+          "categorie",
+          "points",
+          "lettre",
+          "lignes"
+        ],
+        "type": "object",
+        "properties": {
+          "categorie": {
+            "$ref": "#/components/schemas/CategorieDuScore"
+          },
+          "points": {
+            "type": "number",
+            "format": "double"
+          },
+          "lettre": {
+            "$ref": "#/components/schemas/LettreDImpact"
+          },
+          "lignes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LigneDuScore"
+            }
+          }
+        }
+      },
       "SelectPlayersRequest": {
         "required": [
           "playerIds"
@@ -18446,38 +18459,6 @@
           "Inconnue"
         ]
       },
-      "SousScoreDImpact": {
-        "required": [
-          "groupe",
-          "score",
-          "lettre",
-          "points",
-          "lignes"
-        ],
-        "type": "object",
-        "properties": {
-          "groupe": {
-            "$ref": "#/components/schemas/GroupeDImpact"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "lettre": {
-            "$ref": "#/components/schemas/LettreDImpact"
-          },
-          "points": {
-            "type": "number",
-            "format": "double"
-          },
-          "lignes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LigneDImpact"
-            }
-          }
-        }
-      },
       "SpectateursDeLaGame": {
         "required": [
           "gameId",
@@ -18496,6 +18477,43 @@
             }
           }
         }
+      },
+      "StatDuScore": {
+        "enum": [
+          "Kills",
+          "Morts",
+          "Assists",
+          "CsParMinute",
+          "OrParMinute",
+          "DegatsParMinute",
+          "VisionParMinute",
+          "PremierSang",
+          "EcartDXp",
+          "EcartDOr",
+          "EcartDeVision",
+          "EcartDeCs",
+          "Dragons",
+          "Barons",
+          "Herauts",
+          "Larves",
+          "DegatsAuxObjectifsParMinute",
+          "ObjectifsVoles",
+          "ParticipationAuxKills",
+          "PartDesDegatsSubis",
+          "PartDesDegatsInfliges",
+          "Tourelles",
+          "DegatsSubisParMinute",
+          "Niveau",
+          "PlusGrandeSerie",
+          "DragonsTues",
+          "BaronsTues",
+          "MonstresParMinute",
+          "BalisesPoseesParMinute",
+          "BalisesDetruitesParMinute",
+          "BalisesDeControle",
+          "SoinsEtBoucliersParMinute",
+          "ControleParMinute"
+        ]
       },
       "StatsDeCustoms": {
         "required": [
@@ -18646,7 +18664,10 @@
           "items",
           "perks",
           "sortsLances",
-          "pings"
+          "pings",
+          "champExperience",
+          "firstBloodKill",
+          "objectivesStolen"
         ],
         "type": "object",
         "properties": {
@@ -18957,6 +18978,26 @@
                 "$ref": "#/components/schemas/PingsDuJoueur"
               }
             ]
+          },
+          "champExperience": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "firstBloodKill": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "objectivesStolen": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
