@@ -13,16 +13,18 @@ public sealed class ClipsService
 {
     private readonly IClipRepository _clips;
     private readonly ICustomGameRepository _games;
+    private readonly IPlayerRepository _players;
     private readonly IStockageDesClips _stockage;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _fuseau;
 
     public ClipsService(
-        IClipRepository clips, ICustomGameRepository games, IStockageDesClips stockage, TimeProvider clock,
-        IOptions<InstanceOptions> instance)
+        IClipRepository clips, ICustomGameRepository games, IPlayerRepository players, IStockageDesClips stockage,
+        TimeProvider clock, IOptions<InstanceOptions> instance)
     {
         _clips = clips;
         _games = games;
+        _players = players;
         _stockage = stockage;
         _clock = clock;
         _fuseau = instance.Value.Fuseau();
@@ -151,7 +153,12 @@ public sealed class ClipsService
     {
         if (await _clips.GetAsync(clipId) is not { } clip) return null;
         var (debut, fin) = GamePlausible.FenetreDesCandidates(clip.PublieLe, _fuseau);
-        return (await _games.GetLanceesEntreAsync(debut, fin)).Select(GameCandidateDuClip.From).ToList();
+        var games = await _games.GetLanceesEntreAsync(debut, fin);
+        var auteur = await _players.GetPlayerIdByDiscordIdAsync(clip.AuteurDiscordId);
+        // Les games sont lancées avant le clip ; la plus récente finie avant lui, sinon la plus récente en cours.
+        var probable = games.Where(g => g.CompletedAt <= clip.PublieLe).MaxBy(g => g.CompletedAt)
+            ?? games.FirstOrDefault(g => g.CompletedAt == null || g.CompletedAt > clip.PublieLe);
+        return games.Select(g => GameCandidateDuClip.From(g, auteur, g == probable)).ToList();
     }
 
     /// <summary>

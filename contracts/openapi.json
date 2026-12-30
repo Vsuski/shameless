@@ -13851,7 +13851,15 @@
           "seriesId",
           "gameNumber",
           "bestOf",
-          "lanceeLe"
+          "lanceeLe",
+          "finieLe",
+          "scoreEquipeA",
+          "scoreEquipeB",
+          "auteurJouait",
+          "championDeLAuteur",
+          "auteurAGagne",
+          "plusProbable",
+          "joueurs"
         ],
         "type": "object",
         "properties": {
@@ -13880,6 +13888,51 @@
           "lanceeLe": {
             "type": "string",
             "format": "date-time"
+          },
+          "finieLe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "scoreEquipeA": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "scoreEquipeB": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "auteurJouait": {
+            "type": "boolean"
+          },
+          "championDeLAuteur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "auteurAGagne": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "plusProbable": {
+            "type": "boolean"
+          },
+          "joueurs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoueurDeLaGameCandidate"
+            }
           }
         }
       },
@@ -14801,6 +14854,24 @@
           },
           "championId": {
             "type": "string"
+          }
+        }
+      },
+      "JoueurDeLaGameCandidate": {
+        "required": [
+          "prenom",
+          "championId"
+        ],
+        "type": "object",
+        "properties": {
+          "prenom": {
+            "type": "string"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -19,7 +19,7 @@ public interface ICustomGameRepository
 
     /// <summary>
     /// Les games lancées (<c>PlayedAt</c>) dans l'intervalle [debut, fin] (UTC), avec leur Série et ses
-    /// games, de la plus récente à la plus ancienne.
+    /// games, leurs participants et leur joueur, de la plus récente à la plus ancienne.
     /// </summary>
     Task<List<CustomGame>> GetLanceesEntreAsync(DateTime debut, DateTime fin);
     Task<CustomGame?> GetByIdWithParticipantsAsync(int id);
