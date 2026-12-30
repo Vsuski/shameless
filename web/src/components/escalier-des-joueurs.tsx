@@ -82,6 +82,8 @@ export function EscalierDesJoueurs({
   const largeur = useLargeur();
   const [vise, setVise] = useState<number | null>(null);
   const escalier = useRef<HTMLDivElement>(null);
+  /** L'appui en cours vient d'un doigt ou d'un stylet, pas de la souris ni du clavier. */
+  const auDoigt = useRef(false);
   const toutes = useMemo(() => marchesDe(joueurs), [joueurs]);
   const trouve = recherche.trim() ? joueurs.find((j) => matchesPlayerOrRole(j, recherche)) : undefined;
   const joueur = trouve ?? joueurs.find((j) => j.id === vise) ?? toutes.findLast((m) => m.joueurs.length > 0)?.joueurs[0];
@@ -129,16 +131,26 @@ export function EscalierDesJoueurs({
                         key={j.id}
                         to="/joueurs/$playerId"
                         params={{ playerId: String(j.id) }}
-                        onMouseEnter={() => setVise(j.id)}
-                        onFocus={() => setVise(j.id)}
-                        // Au doigt, sans survol : le premier appui montre le joueur, le second ouvre sa fiche.
+                        // Un appui au doigt simule un survol et prend le focus avant son clic : seuls la souris et le clavier visent ainsi.
+                        onPointerEnter={(e) => e.pointerType === "mouse" && setVise(j.id)}
+                        onFocus={() => !auDoigt.current && setVise(j.id)}
+                        onPointerDown={(e) => {
+                          auDoigt.current = e.pointerType !== "mouse";
+                        }}
+                        // L'appui est devenu un défilement : il n'aura pas de clic.
+                        onPointerCancel={() => {
+                          auDoigt.current = false;
+                        }}
+                        // Au doigt : le premier appui montre le joueur, le second ouvre sa fiche.
                         onClick={(e) => {
-                          if (choisi || window.matchMedia?.("(hover: hover)").matches) return;
+                          const doigt = auDoigt.current;
+                          auDoigt.current = false;
+                          if (!doigt || choisi) return;
                           e.preventDefault();
                           setVise(j.id);
                         }}
                         className={cn(
-                          "relative h-24 w-[58px] shrink-0 overflow-hidden rounded-md transition-[translate,filter] duration-300",
+                          "relative h-24 w-[58px] shrink-0 touch-manipulation overflow-hidden rounded-md transition-[translate,filter] duration-300",
                           choisi ? "-translate-y-2.5 ring-3 ring-white" : "brightness-65",
                           recherche && !matchesPlayerOrRole(j, recherche) && "opacity-20",
                         )}

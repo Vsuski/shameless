@@ -73,6 +73,19 @@ describe("Joueurs en escalier", () => {
     expect(within(await vise()).getByRole("link", { name: "Ouvrir sa fiche" })).toHaveAttribute("href", "/joueurs/4");
   });
 
+  it("shows a tapped player first, and opens their page on the second tap", async () => {
+    const { router } = renderApp("/joueurs");
+    const alice = await screen.findByRole("link", { name: "Alice" });
+    const doigt = userEvent.setup();
+
+    await doigt.pointer({ keys: "[TouchA]", target: alice });
+    expect(await vise()).toHaveTextContent("Alice");
+    expect(router.state.location.pathname).toBe("/joueurs");
+
+    await doigt.pointer({ keys: "[TouchA]", target: alice });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/joueurs/1"));
+  });
+
   it("points at the player found by the search", async () => {
     renderApp("/joueurs");
 
