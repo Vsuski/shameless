@@ -1,4 +1,4 @@
-import { type Cote, coteDe, distance, type EvenementDeReplay, FONTAINES, type Lieu, type Replay, surLaCarte } from "@/lib/replay";
+import { type Cote, coteDe, distance, type EvenementDeReplay, FONTAINES, type Lieu, pisteDe, placeA, type Replay, surLaCarte } from "@/lib/replay";
 
 /** La présence se lit dans les relevés de position : un par joueur et par minute. */
 export type Quoi = "morts" | "kills" | "presence";
@@ -37,7 +37,7 @@ const DRAGON: Lieu = { x: 9866, y: 4414 };
 const BARON: Lieu = { x: 5007, y: 10471 };
 const RAYON_DE_FOSSE = 1900;
 const RAYON_DE_BASE = 4400;
-/** Plus près, le joueur attend, achète ou est mort : ce n'est pas de la présence sur la carte. */
+/** Plus près, le joueur attend ou achète : ce n'est pas de la présence sur la carte. */
 const RAYON_DE_FONTAINE = 1500;
 const BORD = 2300;
 /** Le coude des lanes du haut et du bas, que les bords seuls couperaient. */
@@ -61,7 +61,8 @@ export function zoneDe(lieu: Lieu): string {
 }
 
 /** Les kills ou les relevés retenus par les filtres. Les kills dont le lieu est inconnu sont comptés à part. */
-export function chaleurDe({ joueurs, evenements, positions }: Pick<Replay, "joueurs" | "evenements" | "positions">, { quoi, cote, joueur, periode }: Filtres) {
+export function chaleurDe(replay: Replay, { quoi, cote, joueur, periode }: Filtres) {
+  const { joueurs, evenements, positions } = replay;
   const camps = new Map(joueurs.map((j) => [j.joueur, coteDe(j.side)]));
   const { de, a } = PERIODES[periode];
   const garde = (t: number, acteur: number) => t >= de && t < a && (joueur !== null ? acteur === joueur : cote === "tous" || camps.get(acteur) === cote);
@@ -71,10 +72,12 @@ export function chaleurDe({ joueurs, evenements, positions }: Pick<Replay, "joue
   };
 
   if (quoi === "presence") {
+    // Un mort n'est pas présent : son relevé est celui de son corps.
+    const pistes = new Map(joueurs.map((j) => [j.joueur, pisteDe(replay, j.joueur)]));
     const points = positions.flatMap(({ t, joueur: acteur, x, y }) => {
       const camp = camps.get(acteur) ?? null;
       const enFontaine = camp !== null && distance({ x, y }, FONTAINES[camp]) < RAYON_DE_FONTAINE;
-      return garde(t, acteur) && !enFontaine ? [point({ x, y }, camp, null)] : [];
+      return garde(t, acteur) && !enFontaine && !placeA(pistes.get(acteur) ?? [], t)?.mort ? [point({ x, y }, camp, null)] : [];
     });
     return { points, sansLieu: 0 };
   }

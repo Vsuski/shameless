@@ -24,6 +24,12 @@ describe("chaleurDe", () => {
     expect(nombre({ quoi: "presence", cote: "red" })).toBe(45);
     expect(nombre({ quoi: "presence", periode: "milieu" })).toBe(0);
   });
+  it("la présence ne compte pas le relevé d'un corps", () => {
+    const corps = replayInvente.positions.find((p) => p.joueur === 1 && p.t === 120_000)!;
+    const mort = { ...replayInvente.evenements[0]!, t: 118_000, x: corps.x, y: corps.y, tueur: 6, victime: 1, assistants: [] };
+    const replay = { ...replayInvente, evenements: [mort, ...replayInvente.evenements] };
+    expect(chaleurDe(replay, filtres({ quoi: "presence", joueur: 1 })).points).toHaveLength(8);
+  });
   it("compte à part un kill sans lieu, et une exécution comme une mort seulement", () => {
     const kill = replayInvente.evenements[0]!;
     const replay = { ...replayInvente, evenements: [{ ...kill, x: null }, { ...kill, tueur: null, side: null }] };
