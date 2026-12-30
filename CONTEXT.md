@@ -115,7 +115,7 @@ format et options, score, les deux Équipes, la liste des Games avec leur vainqu
 ne montre ni Capitaine, ni lien, ni code, ni commande.
 - **Écran de préparation** : l'écran réservé à l'organisateur, affiché juste après la  
 création de la Série. Il montre les Équipes, affiche les Capitaines en lecture seule (ils se  
-désignent dans le Picker), fait choisir le Side et les rôles de la prochaine game, donne les deux Liens capitaine, et le Lien spectateur, et montre pour chaque  
+désignent dans le Picker), donne les deux Liens capitaine (chaque Capitaine y vérifie les rôles de son Équipe ; le Side de la game 1 se choisit à la création de la Série), et le Lien spectateur, et montre pour chaque  
 Capitaine s'il a rejoint et s'il est prêt, relu régulièrement sans recharger. Il n'a aucun bouton  
 pour lancer la draft : elle démarre toute seule quand les deux Capitaines sont prêts. Il se rouvre  
 depuis l'Espace organisateur.

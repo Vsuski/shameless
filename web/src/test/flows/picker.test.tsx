@@ -191,9 +191,13 @@ const couronner = async (prenom: string, equipe: "A" | "B") =>
   userEvent.click(await screen.findByRole("button", { name: `${prenom} capitaine de l'équipe ${equipe}` }));
 
 describe("Picker : Capitaines après une Roulette", () => {
-  function mockRoulette() {
+  function mockRoulette(surSide?: (side: unknown) => void) {
     let creation: Record<string, unknown> | null = null;
     mockApi({
+      "PUT /series/5/side": async (req) => {
+        surSide?.(await req.json());
+        return json({});
+      },
       "GET /auth/me": user(),
       "GET /soirees/open": soireeAvec(tirage()),
       "GET /players": joueurs,
@@ -218,6 +222,20 @@ describe("Picker : Capitaines après une Roulette", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
     await vi.waitFor(() => expect(creation()).toMatchObject({ capitaineA: 1, capitaineB: 6 }));
+  });
+
+  it("fixe le side de la game 1 choisi à la création : pile ou face par défaut, ou Équipe A blue / red", async () => {
+    stubMotion(true);
+    const sides: unknown[] = [];
+    mockRoulette((side) => sides.push(side));
+    renderApp("/soiree/picker");
+
+    const choix = await screen.findByRole("group", { name: "Side de la game 1" });
+    expect(within(choix).getByRole("radio", { name: "Pile ou face" })).toBeChecked();
+    await userEvent.click(within(choix).getByRole("radio", { name: "A red" }));
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+
+    await vi.waitFor(() => expect(sides).toEqual([{ side: "red" }]));
   });
 
   it("envoie les deux Capitaines choisis à la création de la série", async () => {

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
@@ -14,7 +14,7 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { BoutonRetour } from "@/components/retour";
 import { Seg } from "@/components/seg";
-import { SeriesOptionsForm } from "@/components/series-options-form";
+import { SeriesOptionsForm, useOuvrirLaNouvelleSerie } from "@/components/series-options-form";
 import { TeamCard } from "@/components/team-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -519,7 +519,6 @@ function LancerDraft({ picker, onDone }: { picker: Picker; onDone: (auSort: bool
 // --- Les équipes formées : couronnes, rôles et options de la Série --------------------------------
 
 function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onRetour: () => void; onTirage: () => void }) {
-  const navigate = useNavigate();
   const refresh = usePickerRefresh();
   const parRoulette = picker.methode === "Roulette";
   // Après une Draft, les Capitaines sont déjà désignés ; après une Roulette, le plus gros cost de chaque Équipe, au choix.
@@ -535,12 +534,8 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
     },
   });
   const effacerRoles = $api.useMutation("delete", "/soirees/open/picker/autorole", { onSuccess: () => refresh() });
-  const validate = $api.useMutation("post", "/soirees/open/picker/validate", {
-    onSuccess: async ({ seriesId }) => {
-      await refresh();
-      await navigate({ to: "/series/$seriesId/preparation", params: { seriesId: String(seriesId) } });
-    },
-  });
+  const ouvrir = useOuvrirLaNouvelleSerie();
+  const validate = $api.useMutation("post", "/soirees/open/picker/validate");
 
   const tirerLesRoles = () => autorole.mutate({ body: { variante: "Aleatoire" } });
   const rolesTires = [...picker.teamA, ...picker.teamB].some((p) => p.role);
@@ -619,10 +614,16 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         submitLabel="Créer la série"
         pending={validate.isPending || occupe}
         error={validate.isError ? validate.error : null}
-        onSubmit={(options) =>
-          validate.mutate({
-            body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null },
-          })
+        onSubmit={(options, side) =>
+          validate.mutate(
+            { body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null } },
+            {
+              onSuccess: async ({ seriesId }) => {
+                await refresh();
+                await ouvrir(seriesId, side);
+              },
+            },
+          )
         }
       />
     </div>

@@ -11,7 +11,7 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
 import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
-import { SeriesOptionsForm } from "@/components/series-options-form";
+import { SeriesOptionsForm, useOuvrirLaNouvelleSerie } from "@/components/series-options-form";
 import { BadgesDeSerie } from "@/components/badges-de-serie";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -297,15 +297,9 @@ function StopPanel({ series }: { series: Series }) {
  * nouvelles Équipes formées au Picker.
  */
 function RevanchePanel({ series }: { series: Series }) {
-  const navigate = useNavigate();
   const refresh = useRefreshSeries();
-  const rematch = $api.useMutation("post", "/series/{id}/rematch", {
-    onSuccess: async (created) => {
-      await refresh();
-      // La nouvelle Série s'ouvre sur son Écran de préparation (Capitaines, liens), pas sur le récap.
-      await navigate({ to: "/series/$seriesId/preparation", params: { seriesId: String(created.seriesId) } });
-    },
-  });
+  const ouvrir = useOuvrirLaNouvelleSerie();
+  const rematch = $api.useMutation("post", "/series/{id}/rematch");
 
   return (
     <section aria-labelledby="revanche" className="flex flex-col gap-3">
@@ -322,7 +316,18 @@ function RevanchePanel({ series }: { series: Series }) {
             submitLabel="Lancer la revanche"
             pending={rematch.isPending}
             error={rematch.isError ? rematch.error : null}
-            onSubmit={(options) => rematch.mutate({ params: { path: { id: series.seriesId } }, body: options })}
+            onSubmit={(options, side) =>
+              rematch.mutate(
+                { params: { path: { id: series.seriesId } }, body: options },
+                {
+                  // La nouvelle Série s'ouvre sur son Écran de préparation (Capitaines, liens), pas sur le récap.
+                  onSuccess: async (created) => {
+                    await refresh();
+                    await ouvrir(created.seriesId, side);
+                  },
+                },
+              )
+            }
           />
     </section>
   );

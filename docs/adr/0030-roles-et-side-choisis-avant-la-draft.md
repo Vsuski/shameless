@@ -21,8 +21,10 @@ son side comme en tournoi et annoncer les rôles avant la draft.
   (`SourceDuRole.Declare`). Sans Fearless, on corrige les rôles avant chaque game, pré-remplis
   avec ceux que le Companion a vus à la game précédente (quand il a vu les cinq rôles d'une Équipe, tous différents) ;
   en Fearless, ils sont figés.
-- **Side** : game 1, l'organisateur choisit « Équipe A blue », « Équipe A red » ou « Pile ou face » (le serveur tire et
-  enregistre) avec `PUT /series/{id}/side`. Ensuite, le perdant de la game précédente choisit son side depuis son Lien
+- **Side** : game 1, l'organisateur choisit « A blue », « A red » ou « Pile ou face » (le serveur tire et
+  enregistre) dans le formulaire de création de la Série, à côté du format et du Fearless ; le site l'envoie par
+  `PUT /series/{id}/side` juste après la création. Les rôles, eux, se vérifient sur le Lien capitaine, comme entre
+  deux games : l'Écran de préparation ne règle ni rôles ni side. Ensuite, le perdant de la game précédente choisit son side depuis son Lien
   capitaine (`PUT /liens/{lien}/side`) ; l'organisateur peut choisir à sa place. Pas de défaut. Le choix est gardé sur la
   Série (`best_of_series.side_equipe_a_prochaine_game`), repris par la game à sa création puis remis à null.
 

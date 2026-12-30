@@ -8,7 +8,6 @@ import { CopyField } from "@/components/copy-field";
 import { EtatDuDm } from "@/components/etat-du-dm";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 import { LIEN_DU_COMPANION, lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
@@ -43,11 +42,10 @@ export function PreparationDeSerie({ series }: { series: Series }) {
           <h1 className="titre text-5xl">Prépare la Série</h1>
           <p className="mt-2 text-lg text-zinc-300">
             {series.modeDeDraft === "BlindPick"
-              ? "Choisis le side et vérifie les rôles : en Blind pick, pas de draft sur le site, la game démarre dès que les deux capitaines sont prêts."
-              : "Choisis le side et vérifie les rôles : la draft démarre toute seule dès que les deux capitaines sont prêts."}
+              ? "Envoie les liens : chaque capitaine vérifie les rôles de son équipe sur son lien, puis se met prêt. En Blind pick, pas de draft sur le site : la game démarre dès que les deux sont prêts."
+              : "Envoie les liens : chaque capitaine vérifie les rôles de son équipe sur son lien, puis se met prêt. La draft démarre toute seule dès que les deux le sont."}
           </p>
         </div>
-        {series.outcome === "EnCours" && <RolesEtSideDeLOrganisateur series={series} />}
         <LiensDeSerie seriesId={series.seriesId} />
       </div>
     </>
