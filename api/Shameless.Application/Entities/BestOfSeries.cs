@@ -137,7 +137,10 @@ public class BestOfSeries
         }
     }
 
-    public IEnumerable<SeriesPlayer> PlayersOf(string equipe) => Players.Where(p => p.Equipe == equipe);
+    /// <summary>
+    /// Les joueurs d'une Équipe, dans l'ordre de sa composition (leur Id) : la base ne garantit aucun ordre sans tri.
+    /// </summary>
+    public IEnumerable<SeriesPlayer> PlayersOf(string equipe) => Players.Where(p => p.Equipe == equipe).OrderBy(p => p.Id);
 
     /// <summary>
     /// Remplace un joueur de la composition courante. Le remplaçant ne reprend pas le rôle de capitaine :

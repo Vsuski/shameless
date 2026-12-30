@@ -97,7 +97,7 @@ public static class SnapshotsDuBot
     private static EquipeDuSnapshot EquipeDeLaSerie(BestOfSeries series, string equipe) => new(
         Name: NomDe(equipe),
         Side: null,
-        Players: series.PlayersOf(equipe).OrderBy(p => p.Id)
+        Players: series.PlayersOf(equipe)
             .Select(p => new JoueurDuSnapshot(p.Player.Prenom, GameDuBot.DiscordIdDe(p.Player)))
             .ToList());
 

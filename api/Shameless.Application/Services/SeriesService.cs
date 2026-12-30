@@ -555,7 +555,7 @@ public sealed class SeriesService
         if (!Enum.IsDefined(designation))
             return CommandResult<SeriesResponse>.Invalid("Désignation du capitaine inconnue.");
 
-        var joueurs = series.PlayersOf(equipe).OrderBy(p => p.Id).ToList();
+        var joueurs = series.PlayersOf(equipe).ToList();
         var designe = DesignationDesCapitaines.Designer(
             designation, joueurs.Select(p => new PickerPlayer(p.PlayerId, p.Player.CurrentCost)).ToList(), playerId, _random);
         if (designe == null)

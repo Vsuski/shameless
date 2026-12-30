@@ -34,7 +34,7 @@ public sealed record PreparationDeLaGame(
         Equipe(series, Equipes.B));
 
     internal static List<GameParticipantDto> Equipe(BestOfSeries series, string equipe) =>
-        series.PlayersOf(equipe).OrderBy(p => p.Id).Select(p => GameParticipantDto.From(p.Player, p.Role)).ToList();
+        series.PlayersOf(equipe).Select(p => GameParticipantDto.From(p.Player, p.Role)).ToList();
 }
 
 /// <summary>
