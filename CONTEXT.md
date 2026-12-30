@@ -223,7 +223,7 @@ d'affilée d'un joueur (1,25, puis 1,5 dès la quatrième), si le gain va dans l
 confondre avec une Série, qui oppose deux Équipes.
 - **Cost mensuel** : le cost d'un joueur à la fin d'un mois, conservé mois par mois dans  
 `PlayerMonthlyCost` pour la courbe de sa fiche.
-- **Note de performance** : le score façon dpm.lol d'un joueur pour une game, environ de 0 à 100  
+- **Note de performance** : le score façon dpm.lol d'un joueur pour une game, bornée de 0 à 100  
 (50 pour une game moyenne du rôle), calculé depuis ses stats envoyées par le Companion : la  
 somme des points de ses stats, rangées en cinq catégories (Global, Vs adversaire, Objectifs,  
 Équipe, Rôle) avec une lettre chacune (S+ à D). Les morts retirent des points. Barèmes par rôle  

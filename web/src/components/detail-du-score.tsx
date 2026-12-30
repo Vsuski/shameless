@@ -77,7 +77,8 @@ function valeurLabel(valeur: number, format: Format): string {
   }
 }
 
-const pointsLabel = (points: number): string => `${points < 0 ? "" : "+"}${nombreLabel(points, 1)}`;
+// Les morts sans pénalité arrivent en -0 : « +0,0 » et non « +-0,0 ».
+export const pointsLabel = (points: number): string => `${points < 0 ? "" : "+"}${nombreLabel(points || 0, 1)}`;
 
 /** Les catégories mesurées de la note, dans l'ordre de dpm.lol. */
 export const categoriesDe = (note: Note) => ORDRE.flatMap((c) => (note.categories ?? []).filter((s) => s.categorie === c));

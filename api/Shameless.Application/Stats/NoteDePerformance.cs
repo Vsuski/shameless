@@ -16,7 +16,7 @@ public sealed record AdversaireDirect(int PlayerId, string? ChampionId);
 
 /// <summary>
 /// La note Shameless de performance d'un Joueur pour une Game, façon DPM (ADR 0031) : la somme des points de ses
-/// stats, rangées en cinq catégories, chacune avec sa lettre. Environ 0 à 100 (−10 à 110 sans bonus), 50 pour
+/// stats, rangées en cinq catégories, chacune avec sa lettre. Bornée de 0 à 100 même si la somme en sort, 50 pour
 /// une game moyenne du rôle. Une stat absente est omise et les points des autres sont remis à l'échelle.
 /// </summary>
 /// <param name="Note">La note totale arrondie, celle du cost et des classements.</param>
@@ -57,7 +57,7 @@ public sealed record NoteDePerformance(
                 notees.Select(n => new LigneDuScore(n.Ligne.Stat, Math.Round(mesures[n.Ligne.Stat], 2), Math.Round(n.Points, 1))).ToList()));
         }).ToList();
 
-        return new NoteDePerformance(Arrondi(categories.Sum(c => c.Total)), role.Role, role.Source, categories.Select(c => c.Categorie).ToList());
+        return new NoteDePerformance(Math.Clamp(Arrondi(categories.Sum(c => c.Total)), 0, 100), role.Role, role.Source, categories.Select(c => c.Categorie).ToList());
     }
 
     /// <summary>Les points d'une ligne : une part de ses points selon l'échelle, ou un bonus par unité.</summary>

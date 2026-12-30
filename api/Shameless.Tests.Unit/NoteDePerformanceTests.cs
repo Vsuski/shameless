@@ -132,7 +132,7 @@ public class NoteDePerformanceTests
     }
 
     [Fact]
-    public void Un_role_complet_a_110_points_a_gagner_et_10_a_perdre()
+    public void Un_role_complet_a_110_points_a_gagner_et_10_a_perdre_mais_la_note_reste_entre_0_et_100()
     {
         var parfait = Complet(kills: 30, deaths: 0, assists: 30, minions: 400, neutres: 200, degats: 60000, subis: 60000, or: 30000,
             vision: 150, objectifs: 30000, tourelles: 5, niveau: 18, serie: 10, xp: 20000, dragons: 4, barons: 2,
@@ -145,8 +145,10 @@ public class NoteDePerformanceTests
         {
             var haut = NoteDePerformance.Calculer(parfait, RoleJoue.Determiner(role), equipe, TrenteMinutes, Objectifs(4, 2, 1, 3), nul)!;
             var bas = NoteDePerformance.Calculer(nul, RoleJoue.Determiner(role), equipe with { Kills = 1 }, TrenteMinutes, Objectifs(0, 0, 0, 0), parfait)!;
-            Assert.Equal(110, haut.Note);
-            Assert.Equal(-10, bas.Note);
+            Assert.Equal(110, haut.Categories.Sum(c => c.Points), 1);
+            Assert.Equal(-10, bas.Categories.Sum(c => c.Points), 1);
+            Assert.Equal(100, haut.Note);
+            Assert.Equal(0, bas.Note);
             Assert.All(haut.Categories, c => Assert.Equal(LettreDImpact.SPlus, c.Lettre));
             Assert.All(bas.Categories, c => Assert.Equal(LettreDImpact.D, c.Lettre));
         }

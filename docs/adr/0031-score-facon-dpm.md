@@ -11,8 +11,8 @@ game moyenne vaut 50.
 
 ## Décision
 - **Total** : la note est la somme des points de ses stats, arrondie à l'entier (`NoteDePerformance.Note`, celle
-  du cost et des classements). Un rôle complet a **110 points à gagner et 10 à perdre** (les morts) : de −10 à 110,
-  plus les bonus.
+  du cost et des classements). Un rôle complet a **110 points à gagner et 10 à perdre** (les morts) : la somme va de −10 à 110,
+  plus les bonus, et la note est bornée de 0 à 100.
 - **Points d'une stat** : chaque stat a, par rôle, ses points et une échelle Faible / Moyen / Excellent ; elle
   rapporte 0 à Faible, la moitié à Moyen, tout à Excellent, linéaire entre deux (comme l'ADR 0011). Les morts
   retirent 10 points au pire, 5 à Moyen, rien à Excellent. À Moyen partout : 55 − 5 = **50**.

@@ -165,6 +165,7 @@ public sealed record GainDeLaGame(
     int Serie, decimal Multiplicateur, int? NumeroDePlacement)
 {
     public static GainDeLaGame? De(GainDeCost? g) => g is null ? null : new(
-        g.Gain, g.CostAvant, g.CostApres, g.Note, ReglesDuCost.NoteAttendue(g.CostAvant), g.GainSansBonus,
+        g.Gain, g.CostAvant, g.CostApres, Math.Clamp(g.Note, 0, 100), // un gain d'avant la borne garde sa note brute en base (ADR 0031)
+        ReglesDuCost.NoteAttendue(g.CostAvant), g.GainSansBonus,
         g.Serie, g.Multiplicateur, g.NumeroDePlacement);
 }
