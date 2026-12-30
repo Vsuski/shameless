@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Shameless.Application.Cost;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 
@@ -42,6 +43,15 @@ public sealed class EvenementsBot
 
     /// <summary>Une Game est terminée, quelle que soit la source du résultat (saisie, Companion, revue acceptée).</summary>
     public void GameCompleted(CustomGame game) => Ajouter(EvenementBot.GameCompleted(game, Maintenant()));
+
+    /// <summary>
+    /// Une Game a fait bouger le cost d'un Joueur : le bot ne l'annonce que si son tier (D à SS) change.
+    /// </summary>
+    public void CostRecalcule(int gameId, int playerId, decimal ancien, decimal nouveau)
+    {
+        if (ReglesDuCost.TierDuCost(ancien) != ReglesDuCost.TierDuCost(nouveau))
+            Ajouter(EvenementBot.CostTierChanged(gameId, playerId, ancien, nouveau, Maintenant()));
+    }
 
     private void Ajouter(EvenementBot evenement)
     {

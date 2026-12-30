@@ -39,6 +39,10 @@ disparaît avec sa Série ou sa Game (Série annulée, game en attente supprimé
 - `game_started` : au Début de la Game, la fin de la Draft de champions ; révisé par l'ADR 0017.
 - `game_completed` : à sa fin, quelle que soit la source du résultat (saisie, Companion,
   revue acceptée), avec le score de la Série à l'issue de cette Game.
+- `cost_tier_changed` : quand une Game (sa fin, l'import de son rapport ou son ajout après coup) fait passer un Joueur
+  dans un autre tier de cost, placement compris, avec son meilleur champion. `event_id` : la Game, le Joueur et le numéro
+  d'outbox, car un rapport importé après coup peut faire bouger le même cost une seconde fois. Une correction, un cost fixé
+  par un admin et le recalcul au démarrage n'envoient rien.
 
 **Début de la Game.** *Révisé par l'ADR 0017.* Ce n'est plus le lancement de la Game dans la
 Série (qui porte la Draft de champions) mais la fin de la Draft de champions. `game_started` part alors, la fenêtre de présence du bot s'ouvre, et

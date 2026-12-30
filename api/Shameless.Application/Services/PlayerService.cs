@@ -73,6 +73,10 @@ public class PlayerService : IPlayerService
     public Task<PlayerDto?> GetPlayerAsync(int playerId) =>
         _players.GetDtoByIdAsync(playerId);
 
+    public async Task<string?> GetMeilleurChampionAsync(int playerId) =>
+        (await MeilleursChampionsAsync()).GetValueOrDefault(playerId)?.FirstOrDefault()
+        ?? (await _players.GetByIdAsync(playerId))?.ChampionSoloQ;
+
     public async Task<(AjouterJoueurResult Resultat, PlayerResponse? Joueur)> CreatePlayerAsync(string prenom, string riotId)
     {
         prenom = prenom.Trim();

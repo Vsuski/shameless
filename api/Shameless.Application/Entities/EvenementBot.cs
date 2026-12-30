@@ -21,12 +21,21 @@ public class EvenementBot
     public int? SeriesId { get; set; }
     public BestOfSeries? Series { get; set; }
 
-    /// <summary>La Game de <see cref="TypeEvenementBot.GameStarted"/> et <see cref="TypeEvenementBot.GameCompleted"/>, null sinon.</summary>
+    /// <summary>
+    /// La Game de <see cref="TypeEvenementBot.GameStarted"/> et <see cref="TypeEvenementBot.GameCompleted"/>, et celle qui
+    /// a fait bouger le cost de <see cref="TypeEvenementBot.CostTierChanged"/> ; null sinon.
+    /// </summary>
     public int? GameId { get; set; }
     public CustomGame? Game { get; set; }
 
     /// <summary>L'Équipe ("A" | "B") d'un <see cref="TypeEvenementBot.CaptainLink"/>, null sinon.</summary>
     public string? Equipe { get; set; }
+
+    /// <summary>Le Joueur de <see cref="TypeEvenementBot.CostTierChanged"/>, avec son cost avant et après la Game ; null sinon.</summary>
+    public int? PlayerId { get; set; }
+    public Player? Player { get; set; }
+    public decimal? AncienCost { get; set; }
+    public decimal? NouveauCost { get; set; }
 
     public DateTime OccurredAt { get; set; }
     public StatutEvenementBot Statut { get; set; } = StatutEvenementBot.ALivrer;
@@ -39,21 +48,24 @@ public class EvenementBot
     /// <summary>La raison du dernier échec, pour le diagnostic.</summary>
     public string? DerniereErreur { get; set; }
 
-    /// <summary>Le type du contrat du bot : <c>teams_formed</c>, <c>captain_link</c>, <c>spectator_link</c>, <c>game_started</c> ou <c>game_completed</c>.</summary>
+    /// <summary>Le type du contrat du bot : <c>teams_formed</c>, <c>captain_link</c>, <c>spectator_link</c>, <c>game_started</c>, <c>game_completed</c> ou <c>cost_tier_changed</c>.</summary>
     public string TypeDuContrat => Type switch
     {
         TypeEvenementBot.TeamsFormed => "teams_formed",
         TypeEvenementBot.CaptainLink => "captain_link",
         TypeEvenementBot.SpectatorLink => "spectator_link",
         TypeEvenementBot.GameStarted => "game_started",
+        TypeEvenementBot.CostTierChanged => "cost_tier_changed",
         _ => "game_completed"
     };
 
     /// <summary>
     /// Stable pour toutes les tentatives : <c>{type}:series:{id}</c>, <c>captain_link:series:{id}:team:{A|B}</c>
-    /// ou <c>{type}:game:{id}</c>.
+    /// ou <c>{type}:game:{id}</c>. Un changement de tier porte en plus son numéro d'outbox : la même Game peut faire
+    /// bouger deux fois le cost d'un Joueur (rapport importé après coup).
     /// </summary>
-    public string EventId => SeriesId is { } seriesId
+    public string EventId => PlayerId is { } playerId ? $"{TypeDuContrat}:game:{GameId}:player:{playerId}:{Id}"
+        : SeriesId is { } seriesId
         ? Equipe is { } equipe ? $"{TypeDuContrat}:series:{seriesId}:team:{equipe}" : $"{TypeDuContrat}:series:{seriesId}"
         : $"{TypeDuContrat}:game:{GameId}";
 
@@ -73,6 +85,14 @@ public class EvenementBot
 
     public static EvenementBot GameCompleted(CustomGame game, DateTime maintenant) =>
         new() { Type = TypeEvenementBot.GameCompleted, Game = game, OccurredAt = maintenant, ProchaineTentative = maintenant };
+
+    /// <summary>La Game a fait passer le Joueur dans un autre tier de cost.</summary>
+    public static EvenementBot CostTierChanged(int gameId, int playerId, decimal ancien, decimal nouveau, DateTime maintenant) =>
+        new()
+        {
+            Type = TypeEvenementBot.CostTierChanged, GameId = gameId, PlayerId = playerId, AncienCost = ancien,
+            NouveauCost = nouveau, OccurredAt = maintenant, ProchaineTentative = maintenant
+        };
 
     public void MarquerLivre(DateTime maintenant)
     {
@@ -113,7 +133,8 @@ public enum TypeEvenementBot
     CaptainLink,
     SpectatorLink,
     GameStarted,
-    GameCompleted
+    GameCompleted,
+    CostTierChanged
 }
 
 public enum StatutEvenementBot

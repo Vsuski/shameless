@@ -264,6 +264,53 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Une_game_qui_fait_changer_de_tier_l_annonce_avec_le_champion_et_une_seule_fois()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await CreateSerieAsync(client, format: 5);
+        async Task JouerAsync(int numero)
+        {
+            await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
+            var code = await CodeCompanionAsync(client, serie.SeriesId);
+            await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport($"EUW1_810000000{numero}", "blue", "A",
+                statsDe: CostMensuelTests.StatsNotees, donnees: new { gameMode = "CLASSIC" })));
+            await PublierAsync();
+        }
+
+        // A1, noté 79, part de 2 (C) : 2,3 après une game, encore C, puis 2,6 à la deuxième.
+        await JouerAsync(1);
+        Assert.DoesNotContain(Envoyes("cost_tier_changed"), DeA1);
+        await JouerAsync(2);
+        await JouerAsync(3);
+
+        var enveloppe = Assert.Single(Envoyes("cost_tier_changed"), DeA1);
+        Assert.StartsWith("cost_tier_changed:game:", enveloppe.GetProperty("event_id").GetString());
+        var data = enveloppe.GetProperty("data");
+        Assert.Equal("A1", data.GetProperty("player_name").GetString());
+        Assert.Equal("Garen", data.GetProperty("champion").GetString());
+        Assert.Equal(("C", "B"), (data.GetProperty("old_tier").GetString(), data.GetProperty("new_tier").GetString()));
+        Assert.Equal((2.3m, 2.6m), (data.GetProperty("old_cost").GetDecimal(), data.GetProperty("new_cost").GetDecimal()));
+
+        bool DeA1(JsonElement e) => e.GetProperty("data").GetProperty("player_id").GetString() == serie.TeamA[0].ToString();
+    }
+
+    [Fact]
+    public async Task Un_cost_fixe_par_un_admin_ou_recalcule_au_demarrage_n_annonce_rien()
+    {
+        var client = Factory.CreateSignedInClient();
+        var admin = Factory.CreateAdminClient();
+        var serie = await CreateSerieAsync(client, format: 1);
+        await PlayAndWinAsync(client, serie.SeriesId, "A");
+        await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{serie.TeamA[0]}/cost", new { cost = 5 }, Ct));
+        using (var scope = Factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<Shameless.Application.Services.CostCalculationService>().RecalculerLesPlacementsAsync();
+
+        await PublierAsync();
+
+        Assert.Empty(Envoyes("cost_tier_changed"));
+    }
+
+    [Fact]
     public async Task Un_webhook_livre_n_est_plus_renvoye()
     {
         var client = Factory.CreateSignedInClient();

@@ -17,6 +17,8 @@ public interface IPlayerService
 {
     Task<List<PlayerDto>> GetPlayersAsync();
     Task<PlayerDto?> GetPlayerAsync(int playerId);
+    /// <summary>Le champion qui représente le Joueur : son meilleur en custom, sinon celui de sa SoloQ ; null si aucun n'est connu.</summary>
+    Task<string?> GetMeilleurChampionAsync(int playerId);
     /// <summary>
     /// Ajoute un Joueur avec son Compte Riot, ses rangs et son cost de départ, en deux appels à Riot. Son rôle, son
     /// champion et son icône sont lus plus tard par <see cref="CompleterAsync"/>.

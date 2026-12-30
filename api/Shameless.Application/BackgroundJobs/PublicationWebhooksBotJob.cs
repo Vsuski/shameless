@@ -74,7 +74,7 @@ public sealed class PublicationWebhooksBotJob : BackgroundService
 
         foreach (var evenement in await evenements.GetALivrerAsync(Maintenant()))
         {
-            if (Snapshot(evenement) is not { } snapshot)
+            if (await SnapshotAsync(evenement, scope.ServiceProvider) is not { } snapshot)
             {
                 // Lien capitaine d'une Équipe sans Capitaine : il attend sa désignation (ou ses 24 h).
                 evenement.Reporter(Maintenant(), "Aucun Capitaine désigné");
@@ -115,12 +115,15 @@ public sealed class PublicationWebhooksBotJob : BackgroundService
         }
     }
 
-    private object? Snapshot(EvenementBot evenement) => evenement.Type switch
+    private async Task<object?> SnapshotAsync(EvenementBot evenement, IServiceProvider services) => evenement.Type switch
     {
         TypeEvenementBot.TeamsFormed => SnapshotsDuBot.TeamsFormed(evenement.Series!),
         TypeEvenementBot.CaptainLink => SnapshotsDuBot.CaptainLink(evenement.Series!, evenement.Equipe!, _bot.Value.WebUrl),
         TypeEvenementBot.SpectatorLink => SnapshotsDuBot.SpectatorLink(evenement.Series!, _bot.Value.WebUrl),
         TypeEvenementBot.GameStarted => SnapshotsDuBot.GameStarted(evenement.Game!, _bot.Value.WebUrl),
+        TypeEvenementBot.CostTierChanged => SnapshotsDuBot.CostTierChanged(
+            evenement,
+            await services.GetRequiredService<IPlayerService>().GetMeilleurChampionAsync(evenement.PlayerId!.Value)),
         _ => SnapshotsDuBot.GameCompleted(evenement.Game!, _bot.Value.WebUrl)
     };
 

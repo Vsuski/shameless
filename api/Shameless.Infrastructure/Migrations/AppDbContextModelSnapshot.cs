@@ -558,6 +558,11 @@ namespace Shameless.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<decimal?>("AncienCost")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("ancien_cost");
+
                     b.Property<string>("DerniereErreur")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -576,9 +581,18 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("livre_le");
 
+                    b.Property<decimal?>("NouveauCost")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("nouveau_cost");
+
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("occurred_at");
+
+                    b.Property<int?>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
 
                     b.Property<DateTime>("ProchaineTentative")
                         .HasColumnType("timestamp without time zone")
@@ -608,6 +622,9 @@ namespace Shameless.Infrastructure.Migrations
                     b.HasIndex("GameId")
                         .HasDatabaseName("ix_evenements_bot_game_id");
 
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_evenements_bot_player_id");
+
                     b.HasIndex("SeriesId")
                         .HasDatabaseName("ix_evenements_bot_series_id");
 
@@ -617,7 +634,7 @@ namespace Shameless.Infrastructure.Migrations
                     b.HasIndex("Type", "GameId")
                         .IsUnique()
                         .HasDatabaseName("ix_evenements_bot_type_game_id")
-                        .HasFilter("game_id IS NOT NULL");
+                        .HasFilter("game_id IS NOT NULL AND player_id IS NULL");
 
                     b.HasIndex("Type", "SeriesId")
                         .IsUnique()
@@ -1683,6 +1700,12 @@ namespace Shameless.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_evenements_bot_custom_games_game_id");
 
+                    b.HasOne("Shameless.Application.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_evenements_bot_players_player_id");
+
                     b.HasOne("Shameless.Application.Entities.BestOfSeries", "Series")
                         .WithMany()
                         .HasForeignKey("SeriesId")
@@ -1690,6 +1713,8 @@ namespace Shameless.Infrastructure.Migrations
                         .HasConstraintName("fk_evenements_bot_best_of_series_series_id");
 
                     b.Navigation("Game");
+
+                    b.Navigation("Player");
 
                     b.Navigation("Series");
                 });

@@ -1,3 +1,4 @@
+using Shameless.Application.Bot;
 using Shameless.Application.Cost;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
@@ -18,21 +19,27 @@ public class CostCalculationService
     private readonly ICustomGameRepository _gameRepo;
     private readonly IPlayerRepository _playerRepo;
     private readonly IPlayerMonthlyCostRepository _monthlyCostRepo;
+    private readonly EvenementsBot _evenements;
     private readonly TimeProvider _clock;
 
     public CostCalculationService(
         ICustomGameRepository gameRepo,
         IPlayerRepository playerRepo,
         IPlayerMonthlyCostRepository monthlyCostRepo,
+        EvenementsBot evenements,
         TimeProvider clock)
     {
         _gameRepo = gameRepo;
         _playerRepo = playerRepo;
         _monthlyCostRepo = monthlyCostRepo;
+        _evenements = evenements;
         _clock = clock;
     }
 
-    /// <summary>Recalcule le cost du mois de la game (sa date de lancement) pour chacun de ses participants.</summary>
+    /// <summary>
+    /// Recalcule le cost du mois de la game (sa date de lancement) pour chacun de ses participants. Le bot annonce ceux
+    /// qu'elle fait changer de tier ; une correction, un cost fixé par un admin ou un recalcul au démarrage n'annoncent rien.
+    /// </summary>
     public async Task RecalculateCosts(int gameId)
     {
         var game = await _gameRepo.GetByIdWithParticipantsAsync(gameId);
@@ -40,7 +47,7 @@ public class CostCalculationService
 
         var mois = DateOnly.FromDateTime(game.PlayedAt);
         foreach (var playerId in game.Participants.Select(p => p.PlayerId).ToList())
-            await RecalculatePlayerCost(playerId, mois);
+            await RecalculerAsync(playerId, mois, game.Id);
     }
 
     /// <summary>
@@ -48,13 +55,15 @@ public class CostCalculationService
     /// enregistré, qui repart du cost final du mois précédent. Un placement en cours est repris depuis son
     /// premier mois. Le cost actuel du Joueur est celui de son mois le plus récent.
     /// </summary>
-    public async Task RecalculatePlayerCost(int playerId, DateOnly month)
+    public Task RecalculatePlayerCost(int playerId, DateOnly month) => RecalculerAsync(playerId, month, annoncerPourLaGame: null);
+
+    private async Task RecalculerAsync(int playerId, DateOnly month, int? annoncerPourLaGame)
     {
         var player = await _playerRepo.GetByIdAsync(playerId);
         if (player == null) return;
 
         var historique = await _monthlyCostRepo.GetByPlayerAsync(playerId);
-        await RecalculerDepuisAsync(player, historique, PremierJour(month));
+        await RecalculerDepuisAsync(player, historique, PremierJour(month), annoncerPourLaGame);
     }
 
     /// <summary>
@@ -150,9 +159,10 @@ public class CostCalculationService
 
     /// <summary>
     /// Recalcule et enregistre ce mois puis, en cascade, chaque mois suivant de l'historique ; le
-    /// dernier recalculé est le plus récent : c'est le cost actuel du Joueur.
+    /// dernier recalculé est le plus récent : c'est le cost actuel du Joueur. Avec <paramref name="annoncerPourLaGame"/>,
+    /// un changement de tier part au bot, enregistré avec le nouveau cost.
     /// </summary>
-    private async Task RecalculerDepuisAsync(Player player, List<PlayerMonthlyCost> historique, DateOnly depuis)
+    private async Task RecalculerDepuisAsync(Player player, List<PlayerMonthlyCost> historique, DateOnly depuis, int? annoncerPourLaGame = null)
     {
         var aRecalculer = historique.Select(MoisDe).Where(m => m > depuis).Append(depuis);
         if (player.IsPlacement)
@@ -176,6 +186,8 @@ public class CostCalculationService
             await _monthlyCostRepo.UpsertAsync(ligne);
         }
 
+        if (annoncerPourLaGame is { } gameId)
+            _evenements.CostRecalcule(gameId, player.Id, player.CurrentCost, cost!.Cost);
         player.CurrentCost = cost!.Cost;
         player.IsPlacement = parcours.EnPlacement;
         await _playerRepo.UpdateAsync(player);

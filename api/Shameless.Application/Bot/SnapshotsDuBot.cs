@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Shameless.Application.Cost;
 using Shameless.Application.Entities;
 using Shameless.Application.Picker;
 using Shameless.Application.Stats;
@@ -75,6 +76,22 @@ public static class SnapshotsDuBot
             DurationSeconds = DonneesDuMatch.Lire(game.RiotMatchData)?.DurationSeconds,
             RecapUrl = Lien(webUrl, $"games/{game.Id}")
         };
+    }
+
+    /// <summary>
+    /// <c>cost_tier_changed</c> : le Joueur change de tier de cost, avec son meilleur champion pour l'illustration.
+    /// </summary>
+    public static CostTierChangedData CostTierChanged(EvenementBot evenement, string? champion)
+    {
+        var (ancien, nouveau) = (evenement.AncienCost!.Value, evenement.NouveauCost!.Value);
+        return new CostTierChangedData(
+            PlayerId: Id(evenement.PlayerId!.Value),
+            PlayerName: evenement.Player!.Prenom,
+            Champion: champion,
+            OldTier: ReglesDuCost.TierDuCost(ancien),
+            NewTier: ReglesDuCost.TierDuCost(nouveau),
+            OldCost: ancien,
+            NewCost: nouveau);
     }
 
     private static EquipeDuSnapshot EquipeDeLaSerie(BestOfSeries series, string equipe) => new(
@@ -157,6 +174,10 @@ public sealed record CaptainLinkData(string SeriesId, string Team, string TeamNa
 
 /// <summary>Le snapshot de <c>spectator_link</c> : <c>url</c> est null si l'URL publique du site n'est pas configurée.</summary>
 public sealed record SpectatorLinkData(string SeriesId, string? Url);
+
+/// <summary>Le snapshot de <c>cost_tier_changed</c> ; <c>champion</c> est null si le Joueur n'en a aucun de connu.</summary>
+public sealed record CostTierChangedData(
+    string PlayerId, string PlayerName, string? Champion, string OldTier, string NewTier, decimal OldCost, decimal NewCost);
 
 /// <summary>Le snapshot de <c>game_started</c> et, complété, de <c>game_completed</c>.</summary>
 public sealed record GameData(
