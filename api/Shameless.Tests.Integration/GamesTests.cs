@@ -118,7 +118,7 @@ public class GamesTests(ApiFactory factory) : IntegrationTest(factory)
         }
 
         // Games saisies à la main, sans note de performance : le winrate seul ne fait pas évoluer le
-        // cost (ADR 0012), mais chaque victoire compte pour l'Équipe gagnante, quel que soit son Side.
+        // cost (ADR 0035), mais chaque victoire compte pour l'Équipe gagnante, quel que soit son Side.
         Assert.Equal([(1, 2m), (1, 2m), (2, 2m), (2, 2m), (3, 2m)], suivi);
         var b = await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamB[0]}/cost", Ct));
         Assert.Equal((2, 2m), (b.GetProperty("victoires").GetInt32(), b.GetProperty("cost").GetDecimal()));
