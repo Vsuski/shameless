@@ -18,11 +18,11 @@ const CAMP = { blue: "les bleus", red: "les rouges", tous: "les joueurs" };
 const VERBES: Record<Quoi, [string, string]> = { morts: ["meurt", "meurent"], kills: ["tue", "tuent"], presence: ["est", "sont"] };
 const NOMS: Record<Quoi, string> = { morts: "mort", kills: "kill", presence: "position" };
 
-/** Du violet au jaune pâle, toujours plus clair, sans le bleu ni le rouge des équipes. Une valeur par palier, de froid à chaud. */
+/** Un radar : vert, jaune, puis rouge, plus sombre que les points rouges pour qu'ils y restent visibles. Une valeur par palier, de froid à chaud. */
 const PALETTE = {
-  rouge: "0.25 0.45 0.78 0.97 1 1",
-  vert: "0.05 0.1 0.18 0.48 0.8 0.97",
-  bleu: "0.5 0.62 0.5 0.18 0.25 0.75",
+  rouge: "0.04 0.07 0.49 0.96 0.94 0.69",
+  vert: "0.36 0.6 0.8 0.83 0.44 0.06",
+  bleu: "0.21 0.29 0.18 0.14 0.11 0.1",
   opacite: "0 0.55 0.75 0.85 0.92 0.95",
 };
 const EN_ALPHA = "0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0";
@@ -132,7 +132,7 @@ function Legende({ quoi, points }: { quoi: Quoi; points: PointDeChaleur[] }) {
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-sm text-doux">
       <p className="flex items-center gap-2.5">
         Peu
-        <span aria-hidden="true" className="h-2 w-24 rounded-full bg-linear-to-r from-[#73199e] via-[#f77a2e] to-[#fff7bf]" />
+        <span aria-hidden="true" className="h-2 w-24 rounded-full bg-[linear-gradient(90deg,#0a5c36,#129a4a,#7ccb2f,#f5d423,#f0701c,#b0101a)]" />
         Beaucoup
       </p>
       {quoi === "presence" ? (
@@ -168,6 +168,19 @@ function ChoixDuJoueur({ joueurs, valeur, onChange }: { joueurs: JoueurDeReplay[
   );
 }
 
+/** La barre d'une zone, aux couleurs des points de la carte : les bleus, puis les rouges. */
+function PartDesCamps({ points, max }: { points: PointDeChaleur[]; max: number }) {
+  const largeur = (nombre: number) => (nombre / max) * 100;
+  const bleus = largeur(points.filter((p) => p.camp === "blue").length);
+  const rouges = largeur(points.filter((p) => p.camp === "red").length);
+  return (
+    <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-trait">
+      <rect data-camp="blue" width={bleus} height="8" className="fill-bleu" />
+      <rect data-camp="red" x={bleus} width={rouges} height="8" className="fill-rouge" />
+    </svg>
+  );
+}
+
 /** Toutes les zones, à choisir pour les isoler sur la carte et lire leurs kills : la carte entière, en texte. */
 function Zones({ points, joueurs, presence, zone, montre, onZone, onMontrer }: {
   points: PointDeChaleur[];
@@ -197,9 +210,7 @@ function Zones({ points, joueurs, presence, zone, montre, onZone, onMontrer }: {
                   className={cn("grid min-h-11 w-full grid-cols-[6.5rem_minmax(0,1fr)_2.75rem_1rem] items-center gap-3 rounded-lg px-2 text-left hover:bg-plan2", ouverte && "bg-plan2 font-semibold")}
                 >
                   <span>{nom}</span>
-                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-trait">
-                    <rect width={(nombre / zones[0]!.nombre) * 100} height="8" fill="#f77a2e" />
-                  </svg>
+                  <PartDesCamps points={points.filter((p) => p.zone === nom)} max={zones[0]!.nombre} />
                   <span className="text-right tabular-nums">{presence ? `${Math.round((nombre / points.length) * 100)} %` : nombre}</span>
                   {!presence && <ChevronDownIcon aria-hidden="true" className={cn("size-4 text-doux transition-transform motion-reduce:transition-none", ouverte && "rotate-180")} />}
                 </button>

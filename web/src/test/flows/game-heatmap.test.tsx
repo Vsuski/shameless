@@ -73,6 +73,17 @@ describe("Onglet Heatmap", () => {
     expect(container.querySelectorAll("[data-tache]")).toHaveLength(2);
   }, 15_000);
 
+  it("colore les zones comme les points de la carte", async () => {
+    const { container } = await ouvrir(replayInvente);
+    await screen.findByRole("button", { name: /^Bot/ }, { timeout: 8000 });
+    const largeur = (camp: string) => [...container.querySelectorAll(`[data-camp=${camp}]`)].reduce((somme, r) => somme + Number(r.getAttribute("width")), 0);
+    expect(largeur("blue")).toBeGreaterThan(0);
+    expect(largeur("red")).toBe(0);
+    await userEvent.click(screen.getByRole("button", { name: "Les deux" }));
+    expect(largeur("blue")).toBeGreaterThan(0);
+    expect(largeur("red")).toBeGreaterThan(0);
+  }, 15_000);
+
   it("choisir un joueur deux fois revient à toute l'équipe", async () => {
     await ouvrir(replayInvente);
     const joueurs = within(await screen.findByRole("group", { name: "Joueur" }, { timeout: 8000 }));

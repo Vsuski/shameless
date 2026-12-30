@@ -20,7 +20,7 @@ export function BarreDOngletsGame() {
   return (
     <TabsList className="barre-de-game sticky top-16 z-20 w-full flex-nowrap overflow-x-auto bg-fond py-2 [scrollbar-width:none]">
       {ONGLETS.map(({ valeur, nom, Icone }) => (
-        <TabsTrigger key={valeur} value={valeur} className="shrink-0 md:max-lg:px-2.5">
+        <TabsTrigger key={valeur} value={valeur} className="shrink-0 grow md:max-lg:px-2.5">
           <Icone aria-hidden="true" className="size-4.5 md:max-lg:hidden" />
           {nom}
         </TabsTrigger>
