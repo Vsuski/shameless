@@ -50,6 +50,12 @@ export function gainText(gain: number): string {
 
 export const sensDuGain = (gain: number) => (gain > 0 ? "hausse" : gain < 0 ? "baisse" : "stable");
 
+/** Le changement de tier dû à une game ; null si elle laisse le Joueur dans le même. */
+export function changementDeTier({ costAvant, costApres }: { costAvant: number; costApres: number }) {
+  const [avant, apres] = [costTier(costAvant), costTier(costApres)];
+  return avant === apres ? null : { avant, apres, monte: costApres > costAvant };
+}
+
 /** Le bonus de série appliqué à un gain (« ×1,25 ») ; null sans bonus. */
 export const bonusText = ({ multiplicateur }: { multiplicateur: number }) =>
   multiplicateur > 1 ? `×${String(multiplicateur).replace(".", ",")}` : null;

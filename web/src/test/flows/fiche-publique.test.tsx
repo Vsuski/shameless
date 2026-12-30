@@ -323,6 +323,20 @@ describe("Fiche publique", () => {
     expect(screen.getByText(/la game ne l'a pas fait bouger/)).toBeInTheDocument();
   });
 
+  it("signale les games qui font changer de tier de cost, et seulement elles", async () => {
+    open(fiche({ liste: [{ soireeId: null, jour: null, games: [
+      ligne(31, { cost: gain({ gain: 0.36, costAvant: 4.2, costApres: 4.56 }) }),
+      ligne(32, { cost: gain({ gain: 0.19, costAvant: 4.56, costApres: 4.75 }) }),
+      ligne(33, { victoire: false, cost: gain({ gain: -0.05, costAvant: 2.48, costApres: 2.43 }) }),
+      ligne(34),
+    ] }] }));
+
+    const game = (id: number) => screen.findByRole("link", { name: `Voir la game ${id}` });
+    expect(within(await game(31)).getByRole("img", { name: "Monte de A en S" })).toHaveTextContent("▲A→S");
+    expect(within(await game(33)).getByRole("img", { name: "Descend de B en C" })).toHaveTextContent("▼B→C");
+    for (const id of [32, 34]) expect(within(await game(id)).queryByRole("img", { name: /^(Monte|Descend)/ })).not.toBeInTheDocument();
+  });
+
   it("ouvre la fenêtre du score au clic sur la note d'une game, sans quitter la fiche", async () => {
     const performance: Schemas["NoteDePerformance"] = {
       note: 81,

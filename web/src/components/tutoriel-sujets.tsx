@@ -165,7 +165,7 @@ export const sujets: Sujet[] = [
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Où le voir</h3>
-          <p className="mt-1">Sur ta fiche, chaque game notée montre les points gagnés ou perdus. Déplie-la pour le détail : ta note, la note attendue et le bonus.</p>
+          <p className="mt-1">Sur ta fiche, chaque game notée montre les points gagnés ou perdus. Déplie-la pour le détail : ta note, la note attendue et le bonus. Une game qui te fait changer de tier l'affiche aussi, par exemple « ▲ A → S ».</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Un exemple</h3>

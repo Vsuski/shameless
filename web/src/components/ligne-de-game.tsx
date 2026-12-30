@@ -12,10 +12,11 @@ import {
 } from "@/components/icones-de-jeu/icones-catalogue";
 import { dateHeureLabel, ilYALabel } from "@/lib/dates";
 import { EtiquetteGameDePlacement } from "@/components/rank";
-import { bonusText, costText, gainText, sensDuGain, serieText } from "@/lib/cost";
+import { bonusText, changementDeTier, costText, gainText, sensDuGain, serieText } from "@/lib/cost";
 import { decimalLabel } from "@/lib/fiche";
 import { csParMinute, dureeLabel, ratioKda, titreDeBadge } from "@/lib/game";
 import { PanneauDeGame } from "@/components/panneau-de-game";
+import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
 type Game = Schemas["GameDeLaFiche"];
@@ -23,6 +24,30 @@ type Game = Schemas["GameDeLaFiche"];
 const COULEUR_DU_SENS = { hausse: "text-vert", baisse: "text-rouge", stable: "text-doux" };
 
 const placeLabel = (place: number) => (place === 1 ? "1er" : `${place}e`);
+
+/** La game a fait changer le Joueur de tier de cost : « ▲ A → S ». */
+function ChangementDeTier({ cost }: { cost: Game["cost"] }) {
+  const changement = cost && changementDeTier(cost);
+  if (!changement) return null;
+  const { avant, apres, monte } = changement;
+  const dit = `${monte ? "Monte" : "Descend"} de ${avant} en ${apres}`;
+  return (
+    <span
+      role="img"
+      aria-label={dit}
+      title={dit}
+      className={cn(
+        "my-0.5 flex w-fit items-center gap-1 rounded border px-1.5 py-0.5 text-sm font-bold whitespace-nowrap",
+        monte ? "border-vert/60 bg-vert/15" : "border-rouge/60 bg-rouge/15",
+      )}
+    >
+      <span className={cn("text-xs", monte ? "text-vert" : "text-rouge")}>{monte ? "▲" : "▼"}</span>
+      <span className={costTierTexte[avant]}>{avant}</span>
+      <span className="text-doux">→</span>
+      <span className={costTierTexte[apres]}>{apres}</span>
+    </span>
+  );
+}
 
 /** Durée et ancienneté, les points gagnés ou perdus sur le cost, le résultat, puis le placement : ce que la ligne dit de la game avant son champion. */
 function Contexte({ game: g }: { game: Game }) {
@@ -44,6 +69,7 @@ function Contexte({ game: g }: { game: Game }) {
           {gainText(g.cost.gain)}
         </span>
       )}
+      <ChangementDeTier cost={g.cost} />
       {g.cost && bonusText(g.cost) && (
         <span className="text-xs font-semibold text-or" title={`Bonus : ${serieText(g.cost.serie, g.victoire)}`}>
           {g.cost.serie} d'affilée {bonusText(g.cost)}
