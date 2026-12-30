@@ -1088,6 +1088,12 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("peak_tier");
 
+                    b.Property<bool>("PlacementAncienneRegle")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("placement_ancienne_regle");
+
                     b.Property<string>("Prenom")
                         .IsRequired()
                         .HasColumnType("text")

@@ -104,11 +104,10 @@ public class CostMensuelTests
     [InlineData(null, null, 1, "D")]
     public void Sans_historique_le_rang_soloq_donne_le_cost_de_depart(string? tier, int? division, decimal attendu, string palier)
     {
-        var depart = CostDeDepart.DuRangSoloQ(tier, division);
+        var cost = ReglesDuCost.CostInitial(tier, division, null, null, peakRecent: false);
 
-        Assert.Equal(attendu, depart.Cost);
-        Assert.Equal(palier, ReglesDuCost.TierDuCost(depart.Cost));
-        Assert.Equal(SourceDuCostDeDepart.RangSoloQ, depart.Source);
+        Assert.Equal(attendu, cost);
+        Assert.Equal(palier, ReglesDuCost.TierDuCost(cost));
     }
 
     [Fact]

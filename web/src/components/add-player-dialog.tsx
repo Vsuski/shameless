@@ -77,7 +77,7 @@ function AddPlayerForm({ onFermer, onAjoute }: { onFermer: () => void; onAjoute?
     <>
       <DialogHeader>
         <DialogTitle>Ajouter un joueur</DialogTitle>
-        <DialogDescription>Son rang SoloQ donne son cost de départ.</DialogDescription>
+        <DialogDescription>Son rang SoloQ donne son cost de départ, son peak pourra le relever.</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">

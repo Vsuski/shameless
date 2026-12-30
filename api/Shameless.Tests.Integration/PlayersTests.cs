@@ -250,7 +250,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task The_cost_starts_from_the_current_soloq_rank_not_the_peak()
+    public async Task The_cost_starts_from_the_current_soloq_rank_when_the_peak_is_old()
     {
         var client = Factory.CreateSignedInClient(discordId: "2003");
         var playerId = await CreatePlayerAsync(client, "Chloe", "GOLD", "II");

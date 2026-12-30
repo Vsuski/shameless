@@ -43,7 +43,7 @@ export function EtiquettePlacement({ joueur, className }: { joueur: { isPlacemen
   if (!joueur.isPlacement) return null;
   return (
     <span
-      title="Cost provisoire : il devient définitif après 5 games dans le même mois"
+      title="Cost provisoire : le placement finit après 5 games au total, dont une avec les stats du Companion"
       className={cn(
         "inline-block shrink-0 rounded border border-or/60 bg-black/70 px-1.5 py-0.5 font-sans text-[11px] leading-none font-semibold tracking-normal whitespace-nowrap text-[#f2c14e] normal-case",
         className,

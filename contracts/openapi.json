@@ -13959,7 +13959,8 @@
           "place",
           "badge",
           "participationAuxKills",
-          "adversaireChampionId"
+          "adversaireChampionId",
+          "variationDuCost"
         ],
         "type": "object",
         "properties": {
@@ -14060,6 +14061,13 @@
               "null",
               "string"
             ]
+          },
+          "variationDuCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

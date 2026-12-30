@@ -1,4 +1,4 @@
-import { COST_TIERS, costTier, groupByCostTier, points } from "./cost";
+import { COST_TIERS, costTier, groupByCostTier, points, variationDuCost } from "./cost";
 
 describe("points", () => {
   it("shows a cost in points, with at most two decimals", () => {
@@ -47,5 +47,20 @@ describe("groupByCostTier", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("variationDuCost", () => {
+  it.each([
+    [0.4, "hausse", "+0,4 pt"],
+    [-0.3, "baisse", "−0,3 pt"],
+    [2, "hausse", "+2,0 pts"],
+    [0, "stable", "0 pt"],
+  ])("écrit %s en points gagnés ou perdus", (variation, sens, texte) => {
+    expect(variationDuCost(variation)).toEqual({ sens, texte });
+  });
+
+  it("se tait quand la game n'a pas de variation connue", () => {
+    expect(variationDuCost(null)).toBeNull();
   });
 });

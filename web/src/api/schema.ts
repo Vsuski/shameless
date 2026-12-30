@@ -10668,6 +10668,8 @@ export interface components {
             /** Format: double */
             participationAuxKills: null | number;
             adversaireChampionId: null | string;
+            /** Format: double */
+            variationDuCost: null | number;
         };
         GameDeLaListeDeClips: {
             /** Format: int32 */

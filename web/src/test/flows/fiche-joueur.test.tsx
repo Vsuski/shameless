@@ -60,6 +60,7 @@ const fiche = (overrides: Partial<Fiche> = {}): Fiche => ({
       badge: null,
       participationAuxKills: null,
       adversaireChampionId: null,
+      variationDuCost: null,
     },
     {
       gameId: 30,
@@ -77,6 +78,7 @@ const fiche = (overrides: Partial<Fiche> = {}): Fiche => ({
       badge: null,
       participationAuxKills: null,
       adversaireChampionId: null,
+      variationDuCost: null,
     },
   ],
   titres: { dofd: 1 },

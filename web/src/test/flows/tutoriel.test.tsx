@@ -45,13 +45,13 @@ describe("Tutoriel", () => {
     }
   });
 
-  it("explique le calcul du cost : départ, ajustements, seuil et exemple", async () => {
+  it("explique le calcul du cost : départ, peak, placement, règle mensuelle et exemple", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/tutoriel");
 
     const sujet = await screen.findByRole("region", { name: "Comment est calculé le cost ?" });
     expect(within(sujet).getByText("Diamond").nextElementSibling).toHaveTextContent("3,6 à 4,2");
-    for (const mot of [/jusqu'à 0,7 point/, /jusqu'à 0,3 point/, /5 games terminées/, /arrondi à 3,5/]) {
+    for (const mot of [/jusqu'à 0,7 point/, /jusqu'à 0,3 point/, /70 % de ton rang actuel et 30 % de ton peak/, /moins 0,5/, /5 games terminées au total/, /2 points au plus à la cinquième/, /arrondi à 2,5/, /arrondi à 3,4/, /arrondi à 3,9/]) {
       expect(sujet).toHaveTextContent(mot);
     }
   });

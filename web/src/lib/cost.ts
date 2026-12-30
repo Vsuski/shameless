@@ -38,3 +38,13 @@ export function evolutionDuCost(evolution: number | null) {
   const dit = sens === "hausse" ? `+${valeur}` : sens === "baisse" ? `-${valeur}` : "stable";
   return { sens, texte: `${signe} ${valeur}`, label: `Évolution du cost : ${dit}` } as const;
 }
+
+/** Les points qu'une game a fait gagner ou perdre au cost (« +0,4 pt ») ; null quand l'API ne les connaît pas. */
+export function variationDuCost(variation: number | null) {
+  const evolution = evolutionDuCost(variation);
+  if (variation === null || !evolution) return null;
+  const signe = { hausse: "+", baisse: "−", stable: "" }[evolution.sens];
+  const valeur = Math.abs(variation);
+  const texte = evolution.sens === "stable" ? "0 pt" : `${signe}${costText(valeur)} ${valeur >= 2 ? "pts" : "pt"}`;
+  return { sens: evolution.sens, texte } as const;
+}

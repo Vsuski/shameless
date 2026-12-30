@@ -1,12 +1,24 @@
 namespace Shameless.Application.Cost;
 
 /// <summary>
-/// Les seuils, poids et bornes du cost mensuel : le seul endroit où ils sont fixés (ADR 0012).
+/// Les seuils, poids et bornes du cost : le seul endroit où ils sont fixés (ADR 0012 et 0034).
 /// </summary>
 public static class ReglesDuCost
 {
-    /// <summary>Nombre de Games terminées dans le mois à partir duquel le cost évolue.</summary>
+    /// <summary>Après le placement, nombre de Games terminées dans le mois à partir duquel le cost évolue.</summary>
     public const int GamesMinimum = 5;
+
+    /// <summary>Nombre de Games terminées au total, dont une notée, qui finit le placement.</summary>
+    public const int GamesDePlacement = 5;
+
+    /// <summary>Variation maximale du cost sur tout le placement, atteinte à la cinquième Game.</summary>
+    public const decimal VariationMaximaleDuPlacement = 2m;
+
+    /// <summary>Part du Peak récent dans le cost de départ d'un Joueur classé ; le reste vient du rang actuel.</summary>
+    public const decimal PoidsDuPeak = 0.3m;
+
+    /// <summary>Ce que perd le cost du Peak quand le Joueur n'est pas classé.</summary>
+    public const decimal DecoteDuPeakSansRang = 0.5m;
 
     /// <summary>Bornes de l'échelle du cost (tiers D à SS).</summary>
     public const decimal CostMinimum = 1m;
@@ -37,7 +49,7 @@ public static class ReglesDuCost
         Tiers[(int)Math.Clamp(Math.Round(cost, MidpointRounding.AwayFromZero), CostMinimum, CostMaximum) - 1];
 
     /// <summary>
-    /// Le cost de départ d'un Rang SoloQ, division comprise (1 = I ; absente : IV). Platinum et Emerald sont en B,
+    /// Le cost d'un Rang SoloQ (ou d'un Peak), division comprise (1 = I ; absente : IV). Platinum et Emerald sont en B,
     /// Diamond seul en A. Non classé : 1. Affiché aussi dans le tutoriel du site.
     /// </summary>
     public static decimal CostDuRang(string? tier, int? division)
@@ -57,4 +69,28 @@ public static class ReglesDuCost
             _ => CostMinimum
         };
     }
+
+    /// <summary>
+    /// Le cost de départ d'un Joueur sans historique (ADR 0034) : son Rang SoloQ, relevé par son Peak. Un Peak de la
+    /// saison courante ou précédente compte pour 30 % ; plus ancien, il ne compte que si le Joueur n'est pas classé.
+    /// Le Peak ne fait jamais baisser le cost.
+    /// </summary>
+    public static decimal CostInitial(string? tier, int? division, string? peakTier, int? peakDivision, bool peakRecent)
+    {
+        var rang = CostDuRang(tier, division);
+        if (!EstClasse(peakTier)) return rang;
+
+        var peak = CostDuRang(peakTier, peakDivision);
+        var avecPeak = !EstClasse(tier) ? peak - DecoteDuPeakSansRang
+            : peakRecent ? (1 - PoidsDuPeak) * rang + PoidsDuPeak * peak
+            : rang;
+        return Math.Max(rang, Borner(avecPeak));
+    }
+
+    /// <summary>Un cost au dixième, entre 1 et 6.</summary>
+    public static decimal Borner(decimal cost) =>
+        Math.Clamp(Math.Round(cost, 1, MidpointRounding.AwayFromZero), CostMinimum, CostMaximum);
+
+    private static bool EstClasse(string? tier) => tier?.ToUpperInvariant() is
+        "IRON" or "BRONZE" or "SILVER" or "GOLD" or "PLATINUM" or "EMERALD" or "DIAMOND" or "MASTER" or "GRANDMASTER" or "CHALLENGER";
 }
