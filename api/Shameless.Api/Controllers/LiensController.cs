@@ -80,7 +80,7 @@ public sealed class LiensController : ControllerBase
         if (!result.IsOk) return this.Refusal(result);
 
         return AccesParLienResponse.From(this.AccesParLien(), result.Value!);
-    
+
     }
 
     /// <summary>

@@ -79,10 +79,13 @@ public static class NotesDeLaGame
         return adversaires.Count == 1 ? adversaires[0] : null;
     }
 
-    /// <summary>Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon Autorole, sinon rôle principal.</summary>
+    /// <summary>
+    /// Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon rôle de la composition de la
+    /// Série, sinon rôle principal.
+    /// </summary>
     internal static RoleJoue RoleJoueDe(CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats) =>
-        RoleJoue.Determiner(stats?.Position, AutoroleDe(game, participant.PlayerId), Autorole.RolePrincipal(participant.Player.MainRole),
-            participant.Role);
+        RoleJoue.Determiner(participant.Role, stats?.Position, RoleDeLaCompositionDe(game, participant.PlayerId),
+            Autorole.RolePrincipal(participant.Player.MainRole));
 
     /// <summary>La durée de la game envoyée par le Companion, null sans données.</summary>
     internal static int? DureeDe(CustomGame game) => DonneesDuMatch.Lire(game.RiotMatchData)?.DurationSeconds;
@@ -114,7 +117,10 @@ public static class NotesDeLaGame
             side => side,
             side => EquipeDe(game.Participants.Where(p => p.Side == side).Select(p => stats[p.PlayerId]).ToList()));
 
-    /// <summary>Le rôle attribué au Joueur par l'Autorole de la Série, null sans Autorole (ou sans <c>Series.Players</c> chargé).</summary>
-    internal static Role? AutoroleDe(CustomGame game, int playerId) =>
+    /// <summary>
+    /// Le rôle du Joueur dans la composition courante de la Série : Autorole, rôle principal ou rôle choisi depuis (ADR 0030),
+    /// pas forcément celui de cette game. Null sans rôle (ou sans <c>Series.Players</c> chargé).
+    /// </summary>
+    internal static Role? RoleDeLaCompositionDe(CustomGame game, int playerId) =>
         game.Series?.Players.FirstOrDefault(p => p.PlayerId == playerId)?.Role;
 }

@@ -12,7 +12,7 @@ import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
 import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
 import { SeriesOptionsForm } from "@/components/series-options-form";
-import { Badge } from "@/components/ui/badge";
+import { BadgesDeSerie } from "@/components/badges-de-serie";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -82,8 +82,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
       <div>
         <h1 className="titre flex flex-wrap items-center gap-3 text-6xl">
           Pilotage, série BO{series.format}
-          {series.fearless && <Badge variant="outline">Fearless</Badge>}
-          {series.modeDeDraft === "BlindPick" && <Badge variant="outline">Blind pick</Badge>}
+          <BadgesDeSerie series={series} />
         </h1>
         <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
       </div>

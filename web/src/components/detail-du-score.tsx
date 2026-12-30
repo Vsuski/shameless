@@ -2,22 +2,8 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
 import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { nombreLabel, partLabel, posteLabel } from "@/lib/game";
 import { cn } from "@/lib/utils";
@@ -26,13 +12,7 @@ type Note = Schemas["NoteDePerformance"];
 type Categorie = Schemas["CategorieDuScore"];
 type Stat = Schemas["StatDuScore"];
 
-const ORDRE: Categorie[] = [
-  "Global",
-  "VsAdversaire",
-  "Objectifs",
-  "Equipe",
-  "Role",
-];
+const ORDRE: Categorie[] = ["Global", "VsAdversaire", "Objectifs", "Equipe", "Role"];
 
 const NOMS: Record<Exclude<Categorie, "Role">, string> = {
   Global: "Global",
@@ -42,8 +22,7 @@ const NOMS: Record<Exclude<Categorie, "Role">, string> = {
 };
 
 /** Le nom d'une catégorie ; celle du rôle prend le nom du rôle joué. */
-export const nomDeCategorie = (categorie: Categorie, role: Note["role"]) =>
-  categorie === "Role" ? (posteLabel(role) ?? "Rôle") : NOMS[categorie];
+export const nomDeCategorie = (categorie: Categorie, role: Note["role"]) => (categorie === "Role" ? (posteLabel(role) ?? "Rôle") : NOMS[categorie]);
 
 type Format = "decimal1" | "entier" | "part" | "oui-non" | "ecart";
 
@@ -64,16 +43,10 @@ const STATS: Record<Stat, { nom: string; format: Format }> = {
   Barons: { nom: "Barons", format: "entier" },
   Herauts: { nom: "Hérauts", format: "entier" },
   Larves: { nom: "Larves", format: "entier" },
-  DegatsAuxObjectifsParMinute: {
-    nom: "Dégâts aux objectifs par minute",
-    format: "entier",
-  },
+  DegatsAuxObjectifsParMinute: { nom: "Dégâts aux objectifs par minute", format: "entier" },
   ObjectifsVoles: { nom: "Objectifs volés", format: "entier" },
   ParticipationAuxKills: { nom: "Participation aux kills", format: "part" },
-  PartDesDegatsSubis: {
-    nom: "Part des dégâts subis de l'équipe",
-    format: "part",
-  },
+  PartDesDegatsSubis: { nom: "Part des dégâts subis de l'équipe", format: "part" },
   PartDesDegatsInfliges: { nom: "Part des dégâts de l'équipe", format: "part" },
   Tourelles: { nom: "Tourelles", format: "entier" },
   DegatsSubisParMinute: { nom: "Dégâts subis par minute", format: "entier" },
@@ -82,19 +55,10 @@ const STATS: Record<Stat, { nom: string; format: Format }> = {
   DragonsTues: { nom: "Dragons achevés", format: "entier" },
   BaronsTues: { nom: "Barons achevés", format: "entier" },
   MonstresParMinute: { nom: "Monstres par minute", format: "decimal1" },
-  BalisesPoseesParMinute: {
-    nom: "Balises posées par minute",
-    format: "decimal1",
-  },
-  BalisesDetruitesParMinute: {
-    nom: "Balises détruites par minute",
-    format: "decimal1",
-  },
+  BalisesPoseesParMinute: { nom: "Balises posées par minute", format: "decimal1" },
+  BalisesDetruitesParMinute: { nom: "Balises détruites par minute", format: "decimal1" },
   BalisesDeControle: { nom: "Balises de contrôle", format: "entier" },
-  SoinsEtBoucliersParMinute: {
-    nom: "Soins et boucliers par minute",
-    format: "entier",
-  },
+  SoinsEtBoucliersParMinute: { nom: "Soins et boucliers par minute", format: "entier" },
   ControleParMinute: { nom: "Contrôle par minute (s)", format: "decimal1" },
 };
 
@@ -113,33 +77,20 @@ function valeurLabel(valeur: number, format: Format): string {
   }
 }
 
-const pointsLabel = (points: number): string =>
-  `${points < 0 ? "" : "+"}${nombreLabel(points, 1)}`;
+const pointsLabel = (points: number): string => `${points < 0 ? "" : "+"}${nombreLabel(points, 1)}`;
 
 /** Les catégories mesurées de la note, dans l'ordre de dpm.lol. */
-export const categoriesDe = (note: Note) =>
-  ORDRE.flatMap((c) =>
-    (note.categories ?? []).filter((s) => s.categorie === c),
-  );
+export const categoriesDe = (note: Note) => ORDRE.flatMap((c) => (note.categories ?? []).filter((s) => s.categorie === c));
 
 /** Le score catégorie par catégorie, un onglet chacune avec sa lettre : chaque ligne donne la stat, sa valeur et ses points. */
 export function DetailDuScore({ note }: { note: Note }) {
   const categories = categoriesDe(note);
-  if (categories.length === 0)
-    return (
-      <p className="text-doux">
-        Aucun critère mesuré pour ce joueur dans cette game.
-      </p>
-    );
+  if (categories.length === 0) return <p className="text-doux">Aucun critère mesuré pour ce joueur dans cette game.</p>;
   return (
     <Tabs defaultValue={categories[0]!.categorie} className="min-w-0">
       <TabsList className="flex-wrap">
         {categories.map((c) => (
-          <TabsTrigger
-            key={c.categorie}
-            value={c.categorie}
-            className="gap-1.5 px-2.5"
-          >
+          <TabsTrigger key={c.categorie} value={c.categorie} className="gap-1.5 px-2.5">
             {nomDeCategorie(c.categorie, note.role)}{" "}
             <span className="titre text-lg">{c.lettre}</span>
           </TabsTrigger>
@@ -148,21 +99,13 @@ export function DetailDuScore({ note }: { note: Note }) {
       {categories.map((c) => (
         <TabsContent key={c.categorie} value={c.categorie}>
           <p className="flex items-center gap-3 py-2">
-            <span
-              role="img"
-              aria-label={`Lettre ${c.lettre}`}
-              className="titre text-4xl"
-            >
+            <span role="img" aria-label={`Lettre ${c.lettre}`} className="titre text-4xl">
               {c.lettre}
             </span>
             <span>{pointsLabel(c.points)} points</span>
             {c.categorie === "VsAdversaire" && note.adversaire?.championId && (
               <span className="ml-auto flex items-center gap-2 text-sm text-doux">
-                contre{" "}
-                <IconeChampion
-                  championId={note.adversaire.championId}
-                  className="size-8 rounded-md"
-                />
+                contre <IconeChampion championId={note.adversaire.championId} className="size-8 rounded-md" />
               </span>
             )}
           </p>
@@ -177,18 +120,9 @@ export function DetailDuScore({ note }: { note: Note }) {
             <TableBody>
               {c.lignes.map((l) => (
                 <TableRow key={l.stat}>
-                  <TableCell className="whitespace-normal">
-                    {STATS[l.stat].nom}
-                  </TableCell>
-                  <TableCell className="chiffre text-right">
-                    {valeurLabel(l.valeur, STATS[l.stat].format)}
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      "chiffre text-right font-semibold",
-                      l.points > 0 ? "text-vert" : l.points < 0 && "text-rouge",
-                    )}
-                  >
+                  <TableCell className="whitespace-normal">{STATS[l.stat].nom}</TableCell>
+                  <TableCell className="chiffre text-right">{valeurLabel(l.valeur, STATS[l.stat].format)}</TableCell>
+                  <TableCell className={cn("chiffre text-right font-semibold", l.points > 0 ? "text-vert" : l.points < 0 && "text-rouge")}>
                     {pointsLabel(l.points)}
                   </TableCell>
                 </TableRow>
@@ -230,20 +164,12 @@ export function NoteCliquable({
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader className="flex-row items-center gap-4">
-          <IconeChampion
-            championId={championId}
-            className="size-16 rounded-lg"
-          />
+          <IconeChampion championId={championId} className="size-16 rounded-lg" />
           <div className="min-w-0 flex-1">
             <DialogTitle>Le score de {prenom}</DialogTitle>
-            <DialogDescription>
-              {role ? `Barème ${role}` : "Barème sans rôle connu"}
-            </DialogDescription>
+            <DialogDescription>{role ? `Barème ${role}` : "Barème sans rôle connu"}</DialogDescription>
           </div>
-          <AnneauDeNote
-            note={note.note}
-            className="size-18 [&_.titre]:text-3xl"
-          />
+          <AnneauDeNote note={note.note} className="size-18 [&_.titre]:text-3xl" />
         </DialogHeader>
         <DetailDuScore note={note} />
         {enPlus}

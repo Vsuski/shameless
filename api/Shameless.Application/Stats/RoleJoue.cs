@@ -11,8 +11,11 @@ public enum SourceDuRole
     /// <summary>La position donnée par les stats de la partie (Companion).</summary>
     Partie,
 
-    /// <summary>Le rôle attribué par l'Autorole dans la Série.</summary>
-    Autorole,
+    /// <summary>
+    /// Le rôle du Joueur dans la composition courante de la Série (Autorole, rôle principal ou rôle choisi depuis) : le
+    /// repli des games sans rôle déclaré, celles d'avant l'ADR 0030.
+    /// </summary>
+    Composition,
 
     /// <summary>Le rôle principal du Joueur en SoloQ.</summary>
     RolePrincipal,
@@ -25,13 +28,13 @@ public enum SourceDuRole
 public sealed record RoleJoue(Role? Role, SourceDuRole Source)
 {
     /// <summary>
-    /// Le premier rôle connu, dans l'ordre : rôle déclaré pour la game, position de la partie, rôle de l'Autorole, rôle
-    /// principal SoloQ.
+    /// Le premier rôle connu, dans l'ordre : rôle déclaré pour la game, position de la partie, rôle de la composition de
+    /// la Série, rôle principal SoloQ.
     /// </summary>
-    public static RoleJoue Determiner(Role? positionDeLaPartie, Role? autorole = null, Role? rolePrincipal = null, Role? roleDeclare = null) =>
+    public static RoleJoue Determiner(Role? roleDeclare, Role? positionDeLaPartie = null, Role? roleDeLaComposition = null, Role? rolePrincipal = null) =>
         roleDeclare is { } declare ? new(declare, SourceDuRole.Declare)
         : positionDeLaPartie is { } partie ? new(partie, SourceDuRole.Partie)
-        : autorole is { } auto ? new(auto, SourceDuRole.Autorole)
+        : roleDeLaComposition is { } composition ? new(composition, SourceDuRole.Composition)
         : rolePrincipal is { } principal ? new(principal, SourceDuRole.RolePrincipal)
         : new(null, SourceDuRole.Inconnue);
 }

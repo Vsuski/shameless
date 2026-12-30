@@ -34,8 +34,8 @@ game moyenne vaut 50.
   mid sans catégorie Rôle.
 - **Lettre d'une catégorie** : sa place entre le pire et le meilleur possibles sur ses lignes mesurées
   (S+ ≥ 90 %, S ≥ 80, A ≥ 70, B ≥ 55, C ≥ 40, sinon D).
-- **Adversaire direct** : le seul joueur de l'autre Équipe au même rôle (le rôle de la note : position de la
-  partie, sinon Autorole, sinon rôle principal). Sans adversaire unique, pas de catégorie Vs adversaire. Les écarts
+- **Adversaire direct** : le seul joueur de l'autre Équipe au même rôle (le rôle de la note : rôle déclaré,
+  sinon position de la partie, sinon Autorole (rôle de la composition de la Série), sinon rôle principal). Sans adversaire unique, pas de catégorie Vs adversaire. Les écarts
   vont de −Excellent à +Excellent (XP ±2 500, or ±3 000, vision ±25, CS ±60), symétriques autour de 0 : la moitié des
   points à égalité.
 - **Échelles** : celles déjà calées sur dpm.lol (CS, or, dégâts, vision et dégâts aux objectifs par minute, KP, part
