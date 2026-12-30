@@ -46,7 +46,7 @@ const fiche = (overrides = {}) => ({
       championId: "LeeSin",
       role: "Jungle",
       stats: { kills: 11, deaths: 3, assists: 9 },
-      performance: { note: 86, role: "Jungle", sourceDuRole: "Position", composantes: [] },
+      performance: { note: 86, role: "Jungle", sourceDuRole: "Position", categories: [], adversaire: null },
       dofd: false,
     },
     {
@@ -59,7 +59,7 @@ const fiche = (overrides = {}) => ({
       championId: "LeeSin",
       role: "Jungle",
       stats: { kills: 2, deaths: 8, assists: 3 },
-      performance: { note: 40, role: "Jungle", sourceDuRole: "Position", composantes: [] },
+      performance: { note: 40, role: "Jungle", sourceDuRole: "Position", categories: [], adversaire: null },
       dofd: true,
     },
     {
@@ -72,7 +72,7 @@ const fiche = (overrides = {}) => ({
       championId: "LeeSin",
       role: "Jungle",
       stats: { kills: 5, deaths: 4, assists: 6 },
-      performance: { note: 60, role: "Jungle", sourceDuRole: "Position", composantes: [] },
+      performance: { note: 60, role: "Jungle", sourceDuRole: "Position", categories: [], adversaire: null },
       dofd: false,
     },
   ],

@@ -5,9 +5,8 @@ using static Shameless.Tests.Integration.Infrastructure.RapportsDeTest;
 namespace Shameless.Tests.Integration;
 
 /// <summary>
-/// Ce que la page d'une game (<c>GET /games/{id}</c>) donne pour le panneau Impact d'un joueur : les sous-scores
-/// Global / Vs adversaire / Objectifs / Équipe / Rôle avec lettre et lignes tirées de la note (ADR 0011), et le
-/// face-à-face à six axes contre l'adversaire du même rôle (#200, spec #196). Game de 25 minutes, rôle Mid
+/// Ce que la page d'une game (<c>GET /games/{id}</c>) donne d'un joueur face à son adversaire direct : les catégories
+/// de son score façon DPM (ADR 0031), et le face-à-face à six axes contre l'adversaire du même rôle (#200, spec #196). Game de 25 minutes, rôle Mid
 /// (références du Mid de <c>ReferencesDeNote</c> et de <c>ReferencesDImpact</c>, à calibrer) ; les valeurs
 /// attendues sont calculées à la main à partir de ces références.
 /// </summary>
@@ -57,11 +56,11 @@ public class ImpactDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
 
     private static JsonElement Impact(JsonElement game, string equipe = "teamA") => Joueur(game, equipe).GetProperty("impact");
 
-    private static JsonElement Groupe(JsonElement impact, string nom) =>
-        impact.GetProperty("sousScores").EnumerateArray().Single(g => g.GetProperty("groupe").GetString() == nom);
+    private static JsonElement Categorie(JsonElement game, string nom) =>
+        Joueur(game).GetProperty("performance").GetProperty("categories").EnumerateArray().Single(c => c.GetProperty("categorie").GetString() == nom);
 
-    private static string[] Criteres(JsonElement groupe) =>
-        [.. groupe.GetProperty("lignes").EnumerateArray().Select(l => l.GetProperty("critere").GetString()!)];
+    private static string[] Stats(JsonElement categorie) =>
+        [.. categorie.GetProperty("lignes").EnumerateArray().Select(l => l.GetProperty("stat").GetString()!)];
 
     private static JsonElement Axe(JsonElement impact, string nom) =>
         impact.GetProperty("faceAFace").GetProperty("axes").EnumerateArray().Single(a => a.GetProperty("axe").GetString() == nom);
@@ -70,51 +69,19 @@ public class ImpactDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
         (axe.GetProperty("score").GetInt32(), axe.GetProperty("scoreAdversaire").GetInt32(), axe.GetProperty("ecart").GetInt32());
 
     [Fact]
-    public async Task Une_performance_au_sommet_de_toutes_les_references_est_S_plus_et_les_lignes_suivent_la_note()
+    public async Task La_note_compare_le_joueur_a_son_adversaire_direct_ecart_par_ecart()
     {
         var game = await GameAsync(MidA());
 
-        var performance = Joueur(game).GetProperty("performance");
-        Assert.Equal(100, performance.GetProperty("note").GetInt32());
-        var global = Groupe(Impact(game), "Global");
-        Assert.Equal("S+", global.GetProperty("lettre").GetString());
-        Assert.Equal(100, global.GetProperty("score").GetInt32());
-        // Une ligne par composante de la note, victoire comprise.
-        Assert.Equal(performance.GetProperty("composantes").EnumerateArray().Select(c => c.GetProperty("critere").GetString()), Criteres(global));
-        foreach (var ligne in global.GetProperty("lignes").EnumerateArray())
-            Assert.Equal(100, ligne.GetProperty("score").GetInt32());
-        Assert.Equal(100.0, global.GetProperty("lignes").EnumerateArray().Sum(l => l.GetProperty("points").GetDouble()), 0);
-    }
-
-    [Fact]
-    public async Task Les_criteres_sont_repartis_dans_les_groupes_Vs_adversaire_Objectifs_Equipe_et_Role()
-    {
-        var impact = Impact(await GameAsync(MidA()));
-
-        Assert.Equal(["Kda", "CsParMinute", "DegatsParMinute", "OrParMinute"], Criteres(Groupe(impact, "VsAdversaire")));
-        Assert.Equal(["ObjectifsParMinute"], Criteres(Groupe(impact, "Objectifs")));
-        Assert.Equal(["ParticipationAuxKills", "PartDesKills", "PartDesDegats", "PartDeLOr", "Victoire"], Criteres(Groupe(impact, "Equipe")));
-        // Les trois critères les plus lourds du Mid (KDA 23, dégâts 20, objectifs 12), victoire exclue.
-        Assert.Equal(["Kda", "DegatsParMinute", "ObjectifsParMinute"], Criteres(Groupe(impact, "Role")));
-    }
-
-    [Fact]
-    public async Task Un_score_intermediaire_donne_sa_valeur_son_poids_et_ses_points()
-    {
-        var mid = MidA();
-        mid["kills"] = 2; mid["deaths"] = 1; mid["assists"] = 0; // KDA 2,0 : 50 + 50 × (2 - 1,53) / (3,51 - 1,53) = 61,87
-        var impact = Impact(await GameAsync(mid));
-
-        var kda = Groupe(impact, "VsAdversaire").GetProperty("lignes").EnumerateArray().First();
-        Assert.Equal("Kda", kda.GetProperty("critere").GetString());
-        Assert.Equal(2.0, kda.GetProperty("valeur").GetDouble());
-        Assert.Equal(62, kda.GetProperty("score").GetInt32());
-        Assert.Equal(0.228, kda.GetProperty("poids").GetDouble()); // 23 / 101
-        Assert.Equal(14.1, kda.GetProperty("points").GetDouble()); // 62 × 0,228
-        // Groupe Rôle : (62 × 23 + 100 × 20 + 100 × 12) / 55 = 83,5 → 84, lettre S.
-        var role = Groupe(impact, "Role");
-        Assert.Equal(84, role.GetProperty("score").GetInt32());
-        Assert.Equal("S", role.GetProperty("lettre").GetString());
+        var adversaire = Joueur(game).GetProperty("performance").GetProperty("adversaire");
+        Assert.Equal(Joueur(game, "teamB").GetProperty("playerId").GetInt32(), adversaire.GetProperty("playerId").GetInt32());
+        Assert.Equal("Darius", adversaire.GetProperty("championId").GetString());
+        var vs = Categorie(game, "VsAdversaire");
+        Assert.Equal(["EcartDOr", "EcartDeVision", "EcartDeCs"], Stats(vs)); // pas d'XP dans le rapport
+        Assert.Equal([11000, 25, 100], vs.GetProperty("lignes").EnumerateArray().Select(l => l.GetProperty("valeur").GetDouble()));
+        // Tous au sommet : 6, 3 et 5 points, sur les 79 points mesurables remis à 110.
+        Assert.Equal([8.4, 4.2, 7.0], vs.GetProperty("lignes").EnumerateArray().Select(l => l.GetProperty("points").GetDouble()));
+        Assert.Equal("S+", vs.GetProperty("lettre").GetString());
     }
 
     [Fact]
@@ -122,9 +89,10 @@ public class ImpactDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var mid = MidA();
         mid.Remove("visionScore"); mid.Remove("wardsPlaced"); mid.Remove("wardsKilled");
-        var impact = Impact(await GameAsync(mid));
+        var game = await GameAsync(mid);
+        var impact = Impact(game);
 
-        Assert.DoesNotContain("VisionParMinute", Criteres(Groupe(impact, "Global")));
+        Assert.DoesNotContain("VisionParMinute", Stats(Categorie(game, "Global")));
         var axes = impact.GetProperty("faceAFace").GetProperty("axes").EnumerateArray().Select(a => a.GetProperty("axe").GetString()).ToList();
         Assert.Equal(["Survie", "Utilite", "Combat", "Objectifs", "Economie"], axes);
     }
@@ -156,14 +124,17 @@ public class ImpactDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Sans_adversaire_unique_du_meme_role_il_n_y_a_pas_de_face_a_face_mais_les_sous_scores_restent()
+    public async Task Sans_adversaire_unique_du_meme_role_il_n_y_a_ni_face_a_face_ni_ecarts_mais_la_note_reste()
     {
         // L'équipe B n'a que des supports : personne ne joue le Mid en face.
         var game = await GameAsync(MidA(), _ => new Dictionary<string, object> { ["kills"] = 1, ["deaths"] = 1, ["assists"] = 1, ["teamPosition"] = "UTILITY" });
 
         var impact = Impact(game);
         Assert.Equal(JsonValueKind.Null, impact.GetProperty("faceAFace").ValueKind);
-        Assert.NotEmpty(Criteres(Groupe(impact, "Global")));
+        var performance = Joueur(game).GetProperty("performance");
+        Assert.Equal(JsonValueKind.Null, performance.GetProperty("adversaire").ValueKind);
+        Assert.DoesNotContain("VsAdversaire", performance.GetProperty("categories").EnumerateArray().Select(c => c.GetProperty("categorie").GetString()));
+        Assert.NotEmpty(Stats(Categorie(game, "Global")));
     }
 
     [Fact]

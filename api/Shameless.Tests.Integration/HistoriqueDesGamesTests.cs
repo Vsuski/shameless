@@ -173,7 +173,7 @@ public class HistoriqueDesGamesTests(ApiFactory factory) : IntegrationTest(facto
     }
 
     [Fact]
-    public async Task Chaque_participant_a_sa_note_de_performance_sur_100_et_ses_composantes_selon_le_role_joue()
+    public async Task Chaque_participant_a_son_score_facon_dpm_par_categorie_selon_le_role_joue()
     {
         var client = Factory.CreateSignedInClient();
         var serie = await CreateSerieAsync(client, format: 3);
@@ -196,20 +196,21 @@ public class HistoriqueDesGamesTests(ApiFactory factory) : IntegrationTest(facto
 
         var participants = ParticipantsParJoueur(Assert.Single(await GamesDuMoisAsync(client)));
         var a3 = participants[serie.TeamA[2]].GetProperty("performance");
-        Assert.Equal(74, a3.GetProperty("note").GetInt32()); // 73,75 : voir les scores ci-dessous, pondérés selon le mid
+        // Score façon DPM (ADR 0031) : 52 points mesurables (Global, dégâts aux objectifs, KP) remis à 110.
+        Assert.Equal(61, a3.GetProperty("note").GetInt32());
         Assert.Equal("Mid", a3.GetProperty("role").GetString());
         Assert.Equal("Partie", a3.GetProperty("sourceDuRole").GetString());
-        var composantes = a3.GetProperty("composantes").EnumerateArray().ToList();
-        Assert.Equal(
-            ["Kda", "ParticipationAuxKills", "CsParMinute", "DegatsParMinute", "VisionParMinute", "ObjectifsParMinute",
-             "OrParMinute", "PartDesKills", "Victoire"],
-            composantes.Select(c => c.GetProperty("critere").GetString()));
-        Assert.Equal([87, 68, 83, 64, 47, 70, 50, 34, 100], composantes.Select(c => c.GetProperty("score").GetInt32()));
-        var cs = composantes[2];
+        Assert.Equal(JsonValueKind.Null, a3.GetProperty("adversaire").ValueKind); // les cinq B sont mid (rôle principal) : pas d'adversaire unique
+        var categories = a3.GetProperty("categories").EnumerateArray().ToList();
+        Assert.Equal(["Global", "Objectifs", "Equipe"], categories.Select(c => c.GetProperty("categorie").GetString()));
+        var global = categories[0];
+        Assert.Equal((43.8, "B"), (global.GetProperty("points").GetDouble(), global.GetProperty("lettre").GetString())); // (43,8 + 10) / (84,6 + 10)
+        Assert.Equal(["Kills", "Morts", "Assists", "CsParMinute", "OrParMinute", "DegatsParMinute", "VisionParMinute"],
+            global.GetProperty("lignes").EnumerateArray().Select(l => l.GetProperty("stat").GetString()));
+        var cs = global.GetProperty("lignes")[3];
         Assert.Equal(7, cs.GetProperty("valeur").GetDouble());
-        Assert.Equal(0.091, cs.GetProperty("poids").GetDouble()); // 9 sur 99
-        Assert.Equal(1, composantes[^1].GetProperty("valeur").GetDouble());
-        Assert.Equal(0.152, composantes[^1].GetProperty("poids").GetDouble()); // 15 sur 99
+        Assert.Equal(12.3, cs.GetProperty("points").GetDouble()); // 83 % des 7 points remis à l'échelle
+        Assert.Equal(-3.3, global.GetProperty("lignes")[1].GetProperty("points").GetDouble()); // 4 morts
     }
 
     [Fact]
@@ -227,16 +228,13 @@ public class HistoriqueDesGamesTests(ApiFactory factory) : IntegrationTest(facto
         var a1 = ParticipantsParJoueur(Assert.Single(await GamesDuMoisAsync(client)))[serie.TeamA[0]].GetProperty("performance");
         Assert.Equal("Mid", a1.GetProperty("role").GetString()); // rôle principal SoloQ (MIDDLE)
         Assert.Equal("RolePrincipal", a1.GetProperty("sourceDuRole").GetString());
-        // Sans durée de game : le KDA (3,5 : 100), la KP (70 % : 100), la part des kills (0 sur 10 : 0), la part
-        // des dégâts (12 000 sur 60 010 : 30) et la victoire de l'Équipe A (100), pondérés selon le mid :
-        // (99,75 × 23 + 100 × 1 + 0 × 4 + 30 × 1 + 100 × 15) / 44 = 89,2.
-        Assert.Equal(["Kda", "ParticipationAuxKills", "PartDesKills", "PartDesDegats", "Victoire"],
-            a1.GetProperty("composantes").EnumerateArray().Select(c => c.GetProperty("critere").GetString()));
-        Assert.Equal(89, a1.GetProperty("note").GetInt32());
-        // B1 est dans l'Équipe perdante : sa victoire vaut 0.
-        var b1 = ParticipantsParJoueur(Assert.Single(await GamesDuMoisAsync(client)))[serie.TeamB[0]].GetProperty("performance");
-        var victoireB1 = b1.GetProperty("composantes").EnumerateArray().Single(c => c.GetProperty("critere").GetString() == "Victoire");
-        Assert.Equal(0, victoireB1.GetProperty("score").GetInt32());
+        // Sans durée de game : kills (0 : 0 point), morts (2 : rien de retiré), assists (7 : la moitié), KP (70 % : tout)
+        // et part des dégâts (12 000 sur 60 010 : 30 %), sur 29 points remis à 110 : 0 + 9,5 + 30,3 + 9,1 = 48,9.
+        var lignes = a1.GetProperty("categories").EnumerateArray().SelectMany(c => c.GetProperty("lignes").EnumerateArray()).ToList();
+        Assert.Equal(["Kills", "Morts", "Assists", "ParticipationAuxKills", "PartDesDegatsInfliges"],
+            lignes.Select(l => l.GetProperty("stat").GetString()));
+        Assert.Equal([0, 0, 9.5, 30.3, 9.1], lignes.Select(l => l.GetProperty("points").GetDouble()));
+        Assert.Equal(49, a1.GetProperty("note").GetInt32());
     }
 
     [Fact]

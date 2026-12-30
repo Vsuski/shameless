@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 type Participant = Schemas["GameHistoryParticipantDto"];
 type Impact = Schemas["ImpactDuJoueur"];
 type FaceAFace = NonNullable<Impact["faceAFace"]>;
-type Groupe = Schemas["GroupeDImpact"];
-type Critere = Schemas["CritereDeNote"];
+type Groupe = Schemas["CategorieDuScore"];
+type Stat = Schemas["StatDuScore"];
 type Axe = Schemas["AxeDImpact"];
 type Side = "blue" | "red";
 
@@ -28,18 +28,40 @@ const NOMS_DE_GROUPE: Record<Exclude<Groupe, "Role">, string> = {
 
 type Format = "decimal1" | "entier" | "part" | "oui-non";
 
-const CRITERES: Record<Critere, { nom: string; format: Format }> = {
-  Kda: { nom: "KDA", format: "decimal1" },
-  ParticipationAuxKills: { nom: "Participation aux kills", format: "part" },
+const STATS: Record<Stat, { nom: string; format: Format }> = {
+  Kills: { nom: "Kills", format: "entier" },
+  Morts: { nom: "Morts", format: "entier" },
+  Assists: { nom: "Assists", format: "entier" },
   CsParMinute: { nom: "CS par minute", format: "decimal1" },
+  OrParMinute: { nom: "Or par minute", format: "entier" },
   DegatsParMinute: { nom: "Dégâts par minute", format: "entier" },
   VisionParMinute: { nom: "Vision par minute", format: "decimal1" },
-  ObjectifsParMinute: { nom: "Dégâts aux objectifs par minute", format: "entier" },
-  OrParMinute: { nom: "Or par minute", format: "entier" },
-  PartDesKills: { nom: "Part des kills de l'équipe", format: "part" },
-  PartDesDegats: { nom: "Part des dégâts de l'équipe", format: "part" },
-  PartDeLOr: { nom: "Part de l'or de l'équipe", format: "part" },
-  Victoire: { nom: "Victoire", format: "oui-non" },
+  PremierSang: { nom: "Premier sang", format: "oui-non" },
+  EcartDXp: { nom: "Écart d'XP", format: "entier" },
+  EcartDOr: { nom: "Écart d'or", format: "entier" },
+  EcartDeVision: { nom: "Écart de vision", format: "entier" },
+  EcartDeCs: { nom: "Écart de CS", format: "entier" },
+  Dragons: { nom: "Dragons", format: "entier" },
+  Barons: { nom: "Barons", format: "entier" },
+  Herauts: { nom: "Hérauts", format: "entier" },
+  Larves: { nom: "Larves", format: "entier" },
+  DegatsAuxObjectifsParMinute: { nom: "Dégâts aux objectifs par minute", format: "entier" },
+  ObjectifsVoles: { nom: "Objectifs volés", format: "entier" },
+  ParticipationAuxKills: { nom: "Participation aux kills", format: "part" },
+  PartDesDegatsSubis: { nom: "Part des dégâts subis de l'équipe", format: "part" },
+  PartDesDegatsInfliges: { nom: "Part des dégâts de l'équipe", format: "part" },
+  Tourelles: { nom: "Tourelles", format: "entier" },
+  DegatsSubisParMinute: { nom: "Dégâts subis par minute", format: "entier" },
+  Niveau: { nom: "Niveau", format: "entier" },
+  PlusGrandeSerie: { nom: "Plus grande série", format: "entier" },
+  DragonsTues: { nom: "Dragons achevés", format: "entier" },
+  BaronsTues: { nom: "Barons achevés", format: "entier" },
+  MonstresParMinute: { nom: "Monstres par minute", format: "decimal1" },
+  BalisesPoseesParMinute: { nom: "Balises posées par minute", format: "decimal1" },
+  BalisesDetruitesParMinute: { nom: "Balises détruites par minute", format: "decimal1" },
+  BalisesDeControle: { nom: "Balises de contrôle", format: "entier" },
+  SoinsEtBoucliersParMinute: { nom: "Soins et boucliers par minute", format: "entier" },
+  ControleParMinute: { nom: "Contrôle par minute (s)", format: "decimal1" },
 };
 
 function valeurLabel(valeur: number, format: Format): string {
@@ -55,7 +77,7 @@ function valeurLabel(valeur: number, format: Format): string {
   }
 }
 
-const pointsLabel = (points: number): string => `+${nombreLabel(points, 1)}`;
+const pointsLabel = (points: number): string => `${points < 0 ? "" : "+"}${nombreLabel(points, 1)}`;
 
 /** Chaque axe : son nom, son icône et ses mesures, telles que les décrit l'ADR 0011. */
 export const AXES: Record<Axe, { nom: string; icone: LucideIcon; mesures: string }> = {
@@ -123,7 +145,7 @@ export function NoteDuJoueur({
         <details className="rounded-lg bg-black/60">
           <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">Le calcul de la note</summary>
           <div className="grid gap-8 p-4 pt-2 lg:grid-cols-2">
-            <Calcul joueur={joueur} impact={impact} />
+            <Calcul joueur={joueur} />
             {face && <Comparaison joueur={joueur} adversaire={adversaire} face={face} axes={axes} />}
           </div>
         </details>
@@ -214,23 +236,23 @@ function Radar({ axes, joueur, adversaire, side }: { axes: FaceAFace["axes"]; jo
   );
 }
 
-/** Les critères de la note, par groupe : valeur, score et points. */
-function Calcul({ joueur, impact }: { joueur: Participant; impact: Impact }) {
+/** Les stats de la note, par catégorie : valeur et points. */
+function Calcul({ joueur }: { joueur: Participant }) {
   const role = posteLabel(joueur.performance?.role ?? joueur.details?.role ?? joueur.stats?.position);
-  const groupes = ORDRE.flatMap((g) => impact.sousScores.filter((s) => s.groupe === g));
+  const groupes = ORDRE.flatMap((g) => (joueur.performance?.categories ?? []).filter((s) => s.categorie === g));
   const nomDuGroupe = (g: Groupe) => (g === "Role" ? (role ?? "Rôle") : NOMS_DE_GROUPE[g]);
   if (groupes.length === 0) return <p className="text-zinc-300">Aucun critère mesuré pour ce joueur dans cette game.</p>;
   return (
-    <Tabs defaultValue={groupes[0]!.groupe} className="min-w-0">
+    <Tabs defaultValue={groupes[0]!.categorie} className="min-w-0">
       <TabsList>
         {groupes.map((g) => (
-          <TabsTrigger key={g.groupe} value={g.groupe} className="px-2.5">
-            {nomDuGroupe(g.groupe)}
+          <TabsTrigger key={g.categorie} value={g.categorie} className="px-2.5">
+            {nomDuGroupe(g.categorie)}
           </TabsTrigger>
         ))}
       </TabsList>
       {groupes.map((g) => (
-        <TabsContent key={g.groupe} value={g.groupe}>
+        <TabsContent key={g.categorie} value={g.categorie}>
           <p className="flex items-center gap-3 py-2">
             <span role="img" aria-label={`Lettre ${g.lettre}`} className="titre text-4xl">
               {g.lettre}
@@ -240,18 +262,16 @@ function Calcul({ joueur, impact }: { joueur: Participant; impact: Impact }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="whitespace-normal">Critère</TableHead>
+                <TableHead className="whitespace-normal">Stat</TableHead>
                 <TableHead className="text-right">Valeur</TableHead>
-                <TableHead className="text-right">Score</TableHead>
                 <TableHead className="text-right">Points</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {g.lignes.map((l) => (
-                <TableRow key={l.critere}>
-                  <TableCell className="whitespace-normal">{CRITERES[l.critere].nom}</TableCell>
-                  <TableCell className="chiffre text-right">{valeurLabel(l.valeur, CRITERES[l.critere].format)}</TableCell>
-                  <TableCell className="chiffre text-right">{l.score}</TableCell>
+                <TableRow key={l.stat}>
+                  <TableCell className="whitespace-normal">{STATS[l.stat].nom}</TableCell>
+                  <TableCell className="chiffre text-right">{valeurLabel(l.valeur, STATS[l.stat].format)}</TableCell>
                   <TableCell className="chiffre text-right font-semibold">{pointsLabel(l.points)}</TableCell>
                 </TableRow>
               ))}
