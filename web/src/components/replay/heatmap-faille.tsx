@@ -27,26 +27,40 @@ const RADAR: Palette = {
   bleu: "0.21 0.29 0.18 0.14 0.11 0.1",
   degrade: "bg-[linear-gradient(90deg,#0a5c36,#129a4a,#7ccb2f,#f5d423,#f0701c,#b0101a)]",
 };
-/**
- * Deux joueurs sur une même carte : une seule teinte chacun, du sombre au vif, sans rien en commun. Presque
- * complémentaires, elles donnent du blanc là où ils se croisent. `repere` colore leurs points et leurs barres.
- */
-const COMPARES: readonly [Palette & { repere: string }, Palette & { repere: string }] = [
-  {
+/** La couleur d'un joueur comparé : sa chaleur va du sombre au vif, `repere` colore ses points et ses barres. */
+interface Teinte extends Palette { repere: string; forme: Cote }
+/** Les couleurs des équipes, et celle du second joueur quand les deux sont de la même. */
+const TEINTES: Record<Cote | "coequipier", Omit<Teinte, "forme">> = {
+  blue: {
+    rouge: "0.05 0.08 0.12 0.23 0.3 0.44",
+    vert: "0.16 0.27 0.39 0.51 0.6 0.69",
+    bleu: "0.4 0.64 0.84 0.96 1 1",
+    degrade: "bg-[linear-gradient(90deg,#0c2a66,#1444a3,#1f63d6,#3a83f5,#4c9aff,#6fb0ff)]",
+    repere: "var(--color-bleu)",
+  },
+  red: {
+    rouge: "0.37 0.58 0.79 0.93 1 1",
+    vert: "0.06 0.1 0.17 0.26 0.35 0.48",
+    bleu: "0.07 0.1 0.15 0.22 0.31 0.43",
+    degrade: "bg-[linear-gradient(90deg,#5e0f12,#931a1a,#c92c26,#ee4339,#ff5a4f,#ff7a6e)]",
+    repere: "var(--color-rouge)",
+  },
+  coequipier: {
     rouge: "0.03 0.05 0.12 0.3 0.45 0.55",
     vert: "0.34 0.52 0.68 0.8 0.89 0.95",
     bleu: "0.16 0.2 0.2 0.17 0.15 0.15",
     degrade: "bg-[linear-gradient(90deg,#085729,#0d8533,#1fad33,#4dcc2b,#73e326,#8cf226)]",
     repere: "#8cf226",
   },
-  {
-    rouge: "0.27 0.42 0.57 0.72 0.83 0.9",
-    vert: "0.06 0.1 0.15 0.22 0.3 0.38",
-    bleu: "0.5 0.68 0.82 0.92 0.98 1",
-    degrade: "bg-[linear-gradient(90deg,#450f80,#6b1aad,#9126d1,#b838eb,#d44dfa,#e661ff)]",
-    repere: "#e661ff",
-  },
-];
+};
+/** Chacun la couleur et la forme de son équipe ; deux coéquipiers se confondraient, le second passe au vert. */
+function teintesDe(joueurs: JoueurDeReplay[]): Teinte[] {
+  return joueurs.map(({ side }, rang) => {
+    const coequipier = rang > 0 && side === joueurs[0]!.side;
+    const camp = side === "blue" ? "blue" : "red";
+    return { ...TEINTES[coequipier ? "coequipier" : camp], forme: coequipier ? (camp === "blue" ? "red" : "blue") : camp };
+  });
+}
 const OPACITE = "0 0.55 0.75 0.85 0.92 0.95";
 const EN_ALPHA = "0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0";
 
@@ -59,11 +73,6 @@ function Marque({ camp, grande = false, couleur }: { camp: Cote | null; grande?:
   ) : (
     <circle r={r} strokeWidth={grande ? 2 : 1.5} fill={couleur} className={style} />
   );
-}
-
-/** La marque d'un joueur comparé, sur la carte comme dans les légendes : rond vert pour le premier, losange violet pour le second. */
-function MarqueCompare({ rang, grande }: { rang: number; grande?: boolean }) {
-  return <Marque camp={rang === 0 ? "blue" : "red"} grande={grande} couleur={COMPARES[rang]!.repere} />;
 }
 
 const BULLE = { largeur: 210, hauteur: 52, ecart: 14 };
@@ -90,10 +99,11 @@ function Bulle({ point: { x, y, zone, kill }, joueurs, echelle }: { point: Point
 }
 
 /** Chaque point pose une tache ; là où elles s'additionnent, le filtre monte dans la palette. Une zone choisie éteint les autres. */
-function CarteDeChaleur({ couches, compare = false, titre, zone, montre, joueurs, onMontrer }: {
+function CarteDeChaleur({ couches, teintes, titre, zone, montre, joueurs, onMontrer }: {
   /** Une seule, ou une par joueur comparé. */
   couches: PointDeChaleur[][];
-  compare?: boolean;
+  /** Une par couche, en comparaison. */
+  teintes?: Teinte[];
   titre: string;
   zone: string | null;
   montre: PointDeChaleur | null;
@@ -105,7 +115,7 @@ function CarteDeChaleur({ couches, compare = false, titre, zone, montre, joueurs
   const echelle = useLargeur() < 640 ? 1.4 : 0.9;
   // La même tache pour tous les joueurs, sinon deux morts brilleraient autant que neuf.
   const opacite = useMemo(() => Math.min(1, ...couches.map(opaciteDesTaches)), [couches]);
-  const marque = (p: PointDeChaleur, rang: number, grande = false) => (compare ? <MarqueCompare rang={rang} grande={grande} /> : <Marque camp={p.camp} grande={grande} />);
+  const marque = (p: PointDeChaleur, rang: number, grande = false) => <Marque camp={teintes ? teintes[rang]!.forme : p.camp} couleur={teintes?.[rang]!.repere} grande={grande} />;
   const allume = (p: PointDeChaleur) => zone === null || p.zone === zone;
   const viser = (e: PointerEvent<SVGSVGElement>) => {
     const cadre = e.currentTarget.getBoundingClientRect();
@@ -130,7 +140,7 @@ function CarteDeChaleur({ couches, compare = false, titre, zone, montre, joueurs
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
         {couches.map((_, rang) => {
-          const palette = compare ? COMPARES[rang]! : RADAR;
+          const palette = teintes?.[rang] ?? RADAR;
           return (
             <filter key={rang} id={`${id}chaleur${rang}`} x="0" y="0" width={COTE_CARTE} height={COTE_CARTE} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
               <feColorMatrix values={EN_ALPHA} />
@@ -194,12 +204,13 @@ function Legende({ quoi, points }: { quoi: Quoi; points: PointDeChaleur[] }) {
 }
 
 /** Le visage du champion se repère plus vite que le prénom ; sur un téléphone, la rangée défile. */
-function ChoixDuJoueur({ joueurs, valeur, onChange, compares }: {
+function ChoixDuJoueur({ joueurs, valeur, onChange, compares, teintes }: {
   joueurs: JoueurDeReplay[];
   valeur: number | null;
   onChange: (joueur: number | null) => void;
   /** Les joueurs comparés, dans l'ordre de leurs couleurs ; null hors comparaison. */
   compares: number[] | null;
+  teintes: Teinte[];
 }) {
   const choisi = (joueur: number) => (compares ? compares.includes(joueur) : valeur === joueur);
   return (
@@ -211,15 +222,15 @@ function ChoixDuJoueur({ joueurs, valeur, onChange, compares }: {
             <AvatarJoueur prenom={j.prenom} avatarUrl={j.championId && carreUrl(j.championId)} className="size-7 text-[11px]" />
           </span>
           {j.prenom}
-          {compares?.includes(j.joueur) && <Repere rang={compares.indexOf(j.joueur)} />}
+          {compares?.includes(j.joueur) && <Repere teinte={teintes[compares.indexOf(j.joueur)]!} />}
         </button>
       ))}
     </div>
   );
 }
 
-function Repere({ rang }: { rang: number }) {
-  return <svg viewBox="-6 -6 12 12" aria-hidden="true" className="size-4 shrink-0"><MarqueCompare rang={rang} /></svg>;
+function Repere({ teinte }: { teinte: Teinte }) {
+  return <svg viewBox="-6 -6 12 12" aria-hidden="true" className="size-4 shrink-0"><Marque camp={teinte.forme} couleur={teinte.repere} /></svg>;
 }
 
 /** La barre d'une zone, aux couleurs des points de la carte : les bleus, puis les rouges. */
@@ -300,8 +311,8 @@ const COLONNES = "grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,max(30
 
 type Chaleur = ReturnType<typeof chaleurDe> & { joueur: JoueurDeReplay };
 
-/** Deux joueurs sur la même carte, chacun sa couleur ; puis leurs zones, barre contre barre. */
-function Comparaison({ chaleurs, quoi, titre, joueurs }: { chaleurs: Chaleur[]; quoi: Quoi; titre: string; joueurs: JoueurDeReplay[] }) {
+/** Deux joueurs sur la même carte, chacun la couleur de son équipe ; puis leurs zones, barre contre barre. */
+function Comparaison({ chaleurs, teintes, quoi, titre, joueurs }: { chaleurs: Chaleur[]; teintes: Teinte[]; quoi: Quoi; titre: string; joueurs: JoueurDeReplay[] }) {
   const [zoneVoulue, setZone] = useState<string | null>(null);
   const [kill, setKill] = useState<EvenementDeReplay | null>(null);
   const couches = useMemo(() => chaleurs.map((c) => c.points), [chaleurs]);
@@ -315,17 +326,20 @@ function Comparaison({ chaleurs, quoi, titre, joueurs }: { chaleurs: Chaleur[]; 
   return (
     <div className={COLONNES}>
       <div className="flex min-w-0 flex-col gap-2.5">
-        <CarteDeChaleur couches={couches} compare titre={titre} zone={zone} montre={montre} joueurs={joueurs} onMontrer={setKill} />
+        <CarteDeChaleur couches={couches} teintes={teintes} titre={titre} zone={zone} montre={montre} joueurs={joueurs} onMontrer={setKill} />
         <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-doux">
           {chaleurs.map(({ joueur }, rang) => (
             <li key={joueur.joueur} className="flex items-center gap-2">
-              <span aria-hidden="true" className={cn("h-2 w-14 rounded-full", COMPARES[rang]!.degrade)} />
+              <span aria-hidden="true" className={cn("h-2 w-14 rounded-full", teintes[rang]!.degrade)} />
               {joueur.prenom}
             </li>
           ))}
           {chaleurs.length === 2 && (
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="h-2 w-6 rounded-full bg-white" />
+              {/* Le même mélange que sur la carte : il dépend des deux couleurs. */}
+              <svg viewBox="0 0 24 8" aria-hidden="true" className="isolate h-2 w-6 overflow-hidden rounded-full">
+                {teintes.map((teinte, rang) => <rect key={rang} width="24" height="8" fill={teinte.repere} className="mix-blend-screen" />)}
+              </svg>
               Les deux au même endroit
             </li>
           )}
@@ -339,7 +353,7 @@ function Comparaison({ chaleurs, quoi, titre, joueurs }: { chaleurs: Chaleur[]; 
               const total = points.length + sansLieu;
               return (
                 <li key={joueur.joueur} className="flex items-center gap-2">
-                  <Repere rang={rang} />
+                  <Repere teinte={teintes[rang]!} />
                   <span className="font-semibold">{joueur.prenom}</span>
                   <span className="text-doux">{total} {NOMS[quoi]}{total > 1 && "s"}{sansLieu > 0 && `, dont ${sansLieu} sans lieu connu`}</span>
                 </li>
@@ -363,7 +377,7 @@ function Comparaison({ chaleurs, quoi, titre, joueurs }: { chaleurs: Chaleur[]; 
                       {nombres.map((nombre, rang) => (
                         <span key={chaleurs[rang]!.joueur.joueur} className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3 text-sm">
                           <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-trait">
-                            <rect width={(valeur(nombre, rang) / max) * 100} height="8" fill={COMPARES[rang]!.repere} />
+                            <rect width={(valeur(nombre, rang) / max) * 100} height="8" fill={teintes[rang]!.repere} />
                           </svg>
                           <span className="text-right tabular-nums"><span className="sr-only">{chaleurs[rang]!.joueur.prenom} : </span>{Math.round(valeur(nombre, rang))}{presence && " %"}</span>
                         </span>
@@ -397,7 +411,8 @@ export default function HeatmapFaille({ replay }: { replay: Replay }) {
     }),
     [replay, compares, quoi, periode],
   );
-  // Un troisième joueur prend la place du deuxième : le premier garde sa couleur.
+  const teintes = teintesDe(chaleurs.map((c) => c.joueur));
+  // Un troisième joueur prend la place du deuxième : le premier reste.
   const comparer = (numero: number) => setCompares((avant) => (avant?.includes(numero) ? avant.filter((n) => n !== numero) : [...(avant ?? []).slice(0, 1), numero]));
   // Un filtre peut faire disparaître la zone ou le kill choisis : ils ne comptent que s'ils sont encore là.
   const zone = points.some((p) => p.zone === zoneVoulue) ? zoneVoulue : null;
@@ -441,10 +456,11 @@ export default function HeatmapFaille({ replay }: { replay: Replay }) {
           valeur={compares ? null : joueur}
           onChange={(v) => (compares ? v !== null && comparer(v) : setFiltres({ ...filtres, joueur: v }))}
           compares={compares}
+          teintes={teintes}
         />
       </div>
       {compares ? (
-        <Comparaison chaleurs={chaleurs} quoi={quoi} titre={titre} joueurs={replay.joueurs} />
+        <Comparaison chaleurs={chaleurs} teintes={teintes} quoi={quoi} titre={titre} joueurs={replay.joueurs} />
       ) : (
         <div className={COLONNES}>
           <div className="flex min-w-0 flex-col gap-2.5">

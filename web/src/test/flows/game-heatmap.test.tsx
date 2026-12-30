@@ -94,16 +94,17 @@ describe("Onglet Heatmap", () => {
     await userEvent.click(joueurs.getByRole("button", { name: "Hana" }));
     expect(screen.getByRole("heading", { name: "Où meurent Alix et Hana" })).toBeVisible();
     expect(screen.getAllByRole("img", { name: /sur la carte/ })).toHaveLength(1);
-    // Alix est mort une fois, Hana deux fois : un rond, puis deux losanges d'une autre couleur.
-    const points = [...container.querySelectorAll("[data-kill] > *")];
-    expect(points.map((p) => p.tagName)).toEqual(["circle", "path", "path"]);
-    expect(new Set(points.map((p) => p.getAttribute("fill"))).size).toBe(2);
+    // Alix est mort une fois, Hana deux fois : un rond bleu, puis deux losanges rouges.
+    const points = () => [...container.querySelectorAll("[data-kill] > *")].map((p) => [p.tagName, p.getAttribute("fill")]);
+    expect(points()).toEqual([["circle", "var(--color-bleu)"], ["path", "var(--color-rouge)"], ["path", "var(--color-rouge)"]]);
     const mid = screen.getByRole("button", { name: /^Mid.*Alix :\s*0.*Hana :\s*2/ });
     await userEvent.click(mid);
     expect(mid).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelectorAll("[data-tache]")).toHaveLength(2);
     await userEvent.click(joueurs.getByRole("button", { name: "Driss" }));
     expect(screen.getByRole("heading", { name: "Où meurent Alix et Driss" })).toBeVisible();
+    // Deux bleus : le second change de couleur et de forme, sinon on les confondrait.
+    expect(points()).toEqual([["circle", "var(--color-bleu)"], ["path", "#8cf226"]]);
     await userEvent.click(screen.getByRole("button", { name: "Comparer" }));
     expect(screen.getByRole("heading", { name: "Où meurent les bleus" })).toBeVisible();
   }, 15_000);
