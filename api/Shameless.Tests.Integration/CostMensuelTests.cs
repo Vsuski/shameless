@@ -353,8 +353,8 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         var open = await ReadJsonAsync(await client.GetAsync("/soirees/open", Ct));
         if (open.GetProperty("soiree").ValueKind == JsonValueKind.Null)
             await OpenSoireeAsync(client);
-        return (await ReadJsonAsync(await client.PostAsJsonAsync("/series",
+        return await AvecUneAutreSerieEnCoursAsync(serie.SeriesId, async () => (await ReadJsonAsync(await client.PostAsJsonAsync("/series",
             new { teamA = serie.TeamA, teamB = serie.TeamB, format = 5, fearless = false }, Ct)))
-            .GetProperty("seriesId").GetInt32();
+            .GetProperty("seriesId").GetInt32());
     }
 }

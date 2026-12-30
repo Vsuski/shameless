@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { DraftParLien } from "@/components/draft-champions-view";
 import { mockApi, problem } from "@/test/api";
+import { preparation } from "@/test/fixtures";
 import { renderComponent } from "@/test/render";
 
 describe("Attente d'une draft par un lien", () => {
@@ -21,4 +22,15 @@ describe("Attente d'une draft par un lien", () => {
     }
     expect(titres.filter((t) => t === "Draft")).toEqual([]);
   }, 10_000);
+
+  it("dit à quelle game de la Série on en est", async () => {
+    mockApi({
+      "GET /champions": [],
+      "GET /liens/lien-a": { seriesId: 5, portee: "Capitaine", equipe: "A", pretPossible: true, pret: false, adversairePret: false, preparation: preparation({ numeroDeGame: 2 }) },
+      "GET /liens/lien-a/draft-champions": problem(404),
+    });
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByText("Game 2")).toBeInTheDocument();
+  });
 });

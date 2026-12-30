@@ -18,6 +18,21 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
 
     public async ValueTask InitializeAsync() => await Factory.ResetAsync();
 
+    /// <summary>
+    /// Une seule Série en cours par Soirée : pour tester deux Séries simultanées (concurrence, données d'avant la règle),
+    /// la Série <paramref name="seriesId"/> sort de sa Soirée le temps que <paramref name="creer"/> crée l'autre.
+    /// </summary>
+    protected async Task<T> AvecUneAutreSerieEnCoursAsync<T>(int seriesId, Func<Task<T>> creer)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Shameless.Infrastructure.Data.AppDbContext>();
+        var serie = db.BestOfSeries.Where(s => s.Id == seriesId);
+        var soiree = await serie.Select(s => s.SoireeId).SingleAsync(Ct);
+        await serie.ExecuteUpdateAsync(u => u.SetProperty(s => s.SoireeId, (int?)null), Ct);
+        try { return await creer(); }
+        finally { await serie.ExecuteUpdateAsync(u => u.SetProperty(s => s.SoireeId, soiree), Ct); }
+    }
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     protected async Task<int> CreatePlayerAsync(HttpClient client, string prenom, string tier = "GOLD", string division = "IV")

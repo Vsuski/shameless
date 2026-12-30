@@ -210,7 +210,7 @@ public class BestOfSeries
         : SideEquipeA == null
             ? EquipeQuiChoisitLeSide is { } choix
                 ? $"Le side de la prochaine game n'est pas encore choisi : c'est à l'Équipe {choix}, qui a perdu la game précédente, de le choisir."
-                : "Le side de la première game n'est pas encore choisi : l'organisateur le choisit sur l'écran de préparation."
+                : "Le side de la première game n'est pas encore choisi : l'organisateur le choisit à la création de la Série, ou depuis sa page."
             : !RolesComplets(equipe)
                 ? $"L'Équipe {equipe} n'a pas encore ses cinq rôles (Top, Jungle, Mid, Adc, Support), chacun à un joueur."
                 : null;

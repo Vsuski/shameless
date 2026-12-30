@@ -98,6 +98,9 @@ public sealed class SeriesService
         var soiree = await _soirees.GetOpenAsync();
         if (soiree == null)
             return CommandResult<BestOfSeries>.Conflict("Aucune Soirée n'est ouverte : ouvrez-en une pour créer une Série.");
+        // Une seule Série à la fois dans une Soirée : la suivante se crée une fois celle-ci terminée.
+        if ((await _series.GetEnCoursWithGamesAsync()).Any(s => s.SoireeId == soiree.Id))
+            return CommandResult<BestOfSeries>.Conflict("Une Série est déjà en cours dans la Soirée : terminez-la avant d'en créer une autre.");
 
         var series = new BestOfSeries
         {

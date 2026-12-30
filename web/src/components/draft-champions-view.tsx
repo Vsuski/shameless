@@ -156,7 +156,7 @@ export function DraftParLien({
     // Blind pick (ADR 0032) : jamais de draft sur le site, la game démarre aux deux « prêts ».
     const lancee = !acces.data.pretPossible && !acces.data.preparation.sideModifiable;
     return (
-      <Attente titre={lancee ? "Game lancée" : equipe ? "Prêt pour la game ?" : "Ça va commencer"} badge={badge}>
+      <Attente titre={lancee ? "Game lancée" : equipe ? "Prêt pour la game ?" : "Ça va commencer"} badge={badge} game={acces.data.preparation?.numeroDeGame}>
         {lancee ? (
           <p>La game est lancée : choisis ton champion dans le client LoL. Garde ton lien, c'est le même pour la game suivante.</p>
         ) : (
@@ -172,7 +172,7 @@ export function DraftParLien({
 
   if (!draftOuverte) {
     return problemStatus(draft.error) === 404 || draft.isPending ? (
-      <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} actions={son}>
+      <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} game={acces.data.preparation?.numeroDeGame} actions={son}>
         {draft.data && (
           <p role="status" className="surgit">
             <strong className="block">Draft remise à zéro</strong>
@@ -276,7 +276,7 @@ export function DraftParLien({
 }
 
 /** La page d'un lien tant que la draft n'est pas ouverte : ce qu'on attend, et « Je suis prêt » pour un Capitaine. */
-function Attente({ titre, badge, actions, children }: { titre: string; badge?: string; actions?: ReactNode; children: ReactNode }) {
+function Attente({ titre, badge, game, actions, children }: { titre: string; badge?: string; game?: number; actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="scene relative flex min-h-screen flex-col overflow-hidden">
       <img src={splashUrl("Azir", 14)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />
@@ -286,6 +286,7 @@ function Attente({ titre, badge, actions, children }: { titre: string; badge?: s
         {actions}
       </header>
       <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-5 px-4 pb-24 text-center text-lg">
+        {game && <p className="titre rounded-full bg-white px-5 py-1 text-3xl text-black">Game {game}</p>}
         {badge && <p className="text-zinc-300">{badge}</p>}
         <h1 className="titre text-[clamp(52px,9vw,120px)]">{titre}</h1>
         {children}

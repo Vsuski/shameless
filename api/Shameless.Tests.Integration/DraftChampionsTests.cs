@@ -256,7 +256,8 @@ public class DraftChampionsTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await OuvrirAsync(client, preparee.Serie.SeriesId));
         // Une deuxième Série, sans Draft de champions ouverte.
         var ids = await CreatePlayersAsync(client, "C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "D5");
-        var autre = await ReadJsonAsync(await client.PostAsJsonAsync("/series", new { teamA = ids[..5], teamB = ids[5..], format = 1 }, Ct));
+        var autre = await AvecUneAutreSerieEnCoursAsync(preparee.Serie.SeriesId, async () =>
+            await ReadJsonAsync(await client.PostAsJsonAsync("/series", new { teamA = ids[..5], teamB = ids[5..], format = 1 }, Ct)));
         var liensAutre = await ReadJsonAsync(await client.GetAsync($"/series/{autre.GetProperty("seriesId").GetInt32()}/liens", Ct));
 
         await AssertRefusAsync(await JouerAsync(liensAutre.GetProperty("lienCapitaineA").GetString()!, 1, "Ahri"), HttpStatusCode.NotFound);

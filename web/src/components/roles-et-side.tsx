@@ -146,7 +146,8 @@ export function RolesEtSideDeLOrganisateur({ series }: { series: Schemas["Series
     <RolesEtSide
       preparation={series.preparation}
       modifiables={["A", "B"]}
-      choixDuSide={CHOIX_DE_L_ORGANISATEUR}
+      // Après la game 1, l'organisateur choisit à la place du perdant : pas de tirage.
+      choixDuSide={series.preparation?.choixDuSide ? CHOIX_DE_L_ORGANISATEUR.filter((c) => c.side !== "pile-ou-face") : CHOIX_DE_L_ORGANISATEUR}
       enCours={role.isPending || side.isPending}
       erreur={role.error ?? side.error}
       onRole={(playerId, r) => role.mutate({ params: { path: { id: series.seriesId, playerId } }, body: { role: r } })}

@@ -165,7 +165,8 @@ function SoireeEnCours({ soiree, action }: { soiree: Schemas["SoireeResponse"]; 
           <Page className="flex flex-col gap-10">
             {enCours && <PronosticsEnCours seriesId={enCours.seriesId} />}
             {enCours && <LiensDuConnecte seriesId={enCours.seriesId} />}
-            <ProchaineSerie picker={picker} seule={!enCours} />
+            {/* Une seule Série à la fois : la suivante se forme une fois celle-ci terminée. */}
+            {!enCours && <ProchaineSerie picker={picker} />}
             {liste.length > 0 && <Deroule series={liste} indexEnCours={indexEnCours} />}
           </Page>
         </>
@@ -240,15 +241,15 @@ function LiensDuConnecte({ seriesId }: { seriesId: number }) {
 }
 
 /** Former les Équipes de la Série suivante, ou reprendre là où on en était. */
-function ProchaineSerie({ picker, seule }: { picker: Schemas["PickerResponse"] | null; seule: boolean }) {
+function ProchaineSerie({ picker }: { picker: Schemas["PickerResponse"] | null }) {
   const connecte = useConnecte();
   return (
-    <section aria-label="Prochaine série" className={cn("flex flex-wrap items-end justify-between gap-5", !seule && "rounded-xl bg-plan p-5")}>
+    <section aria-label="Prochaine série" className="flex flex-wrap items-end justify-between gap-5">
       <div>
-        <h1 className={cn("titre", seule ? "text-[clamp(56px,8vw,110px)]" : "text-4xl")}>{seule ? "Qui joue ?" : "La série d'après"}</h1>
+        <h1 className="titre text-[clamp(56px,8vw,110px)]">Qui joue ?</h1>
         <p className="mt-2 text-lg text-zinc-300">{picker ? `Déjà commencé : ${pickerProgress(picker)}.` : connecte ? "Choisis dix joueurs, puis fais les équipes." : "Les équipes ne sont pas encore faites."}</p>
       </div>
-      {connecte && <Button asChild size={seule ? "lg" : "default"}>
+      {connecte && <Button asChild size="lg">
         <Link to="/soiree/picker">
           <UsersIcon />
           {picker ? "Reprendre les équipes" : "Former les équipes"}

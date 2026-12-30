@@ -16664,6 +16664,7 @@
       },
       "PreparationDeLaGame": {
         "required": [
+          "numeroDeGame",
           "modeDeDraft",
           "sideEquipeA",
           "choixDuSide",
@@ -16674,6 +16675,10 @@
         ],
         "type": "object",
         "properties": {
+          "numeroDeGame": {
+            "type": "integer",
+            "format": "int32"
+          },
           "modeDeDraft": {
             "$ref": "#/components/schemas/ModeDeDraft"
           },
