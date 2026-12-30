@@ -18477,8 +18477,8 @@
       },
       "SourceDuRole": {
         "enum": [
-          "Declare",
           "Partie",
+          "Declare",
           "Composition",
           "RolePrincipal",
           "Inconnue"

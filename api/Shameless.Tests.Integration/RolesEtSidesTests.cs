@@ -280,8 +280,33 @@ public class RolesEtSidesTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.False((await LienAsync(serie.LienA)).GetProperty("pret").GetBoolean());
     }
 
-    [Fact]
-    public async Task Le_role_declare_passe_avant_la_position_du_rapport_pour_la_note()
+    [Theory]
+    [InlineData(false, new[] { "Mid", "Jungle", "Top", "Adc", "Support" })]
+    [InlineData(true, new[] { "Top", "Jungle", "Mid", "Adc", "Support" })]
+    public async Task Sans_fearless_les_roles_de_la_game_suivante_reprennent_ceux_vus_par_le_Companion(bool fearless, string[] attendus)
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await PreparerAsync(client, fearless: fearless, avecRoles: true);
+        await ReadJsonAsync(await SideParOrganisateurAsync(client, serie.Id, "blue"));
+        (await PretAsync(serie.LienA)).EnsureSuccessStatusCode();
+        (await PretAsync(serie.LienB)).EnsureSuccessStatusCode();
+
+        // A1 (déclaré top) et A3 (déclaré mid) ont échangé pendant la game ; l'Équipe B a joué comme déclaré.
+        string[] vus = ["MIDDLE", "JUNGLE", "TOP", "BOTTOM", "UTILITY", "TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+        await ReadJsonAsync(await EnvoyerRapportAsync(await CodeCompanionAsync(client, serie.Id), Rapport("EUW1_7300000002", "blue", "A",
+            statsDe: i => new { kills = 3, deaths = 2, assists = 9, totalMinionsKilled = 40, teamPosition = vus[i] },
+            donnees: new { gameDuration = 1800, gameMode = "CLASSIC", gameType = "CUSTOM_GAME" })));
+
+        var apres = await SerieAsync(client, serie.Id);
+        Assert.Equal(attendus, Roles(apres.GetProperty("teamA")));
+        Assert.Equal(CinqRoles, Roles(apres.GetProperty("teamB")));
+    }
+
+    [Theory]
+    [InlineData("MIDDLE", "Mid", "Partie")]
+    [InlineData(null, "Support", "Declare")]
+    public async Task La_position_vue_par_le_Companion_fait_foi_et_le_role_declare_la_remplace_quand_elle_manque(
+        string? position, string role, string source)
     {
         var client = Factory.CreateSignedInClient();
         var serie = await PreparerAsync(client, avecRoles: true);
@@ -289,14 +314,14 @@ public class RolesEtSidesTests(ApiFactory factory) : IntegrationTest(factory)
         (await PretAsync(serie.LienA)).EnsureSuccessStatusCode();
         (await PretAsync(serie.LienB)).EnsureSuccessStatusCode();
 
-        // Le Companion voit tout le monde mid ; A5 a déclaré Support.
+        // A5 a déclaré Support ; le Companion le voit mid (un swap pendant la game), ou ne donne pas de position.
         await ReadJsonAsync(await EnvoyerRapportAsync(await CodeCompanionAsync(client, serie.Id), Rapport("EUW1_7300000001", "blue", "A",
-            statsDe: _ => new { kills = 3, deaths = 2, assists = 9, totalMinionsKilled = 40, teamPosition = "MIDDLE" },
+            statsDe: _ => new { kills = 3, deaths = 2, assists = 9, totalMinionsKilled = 40, teamPosition = position },
             donnees: new { gameDuration = 1800, gameMode = "CLASSIC", gameType = "CUSTOM_GAME" })));
 
         var fiche = await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamA[4]}/fiche", Ct));
         var performance = fiche.GetProperty("games")[0].GetProperty("performance");
-        Assert.Equal("Support", performance.GetProperty("role").GetString());
-        Assert.Equal("Declare", performance.GetProperty("sourceDuRole").GetString());
+        Assert.Equal(role, performance.GetProperty("role").GetString());
+        Assert.Equal(source, performance.GetProperty("sourceDuRole").GetString());
     }
 }

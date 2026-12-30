@@ -80,11 +80,11 @@ public static class NotesDeLaGame
     }
 
     /// <summary>
-    /// Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon rôle de la composition de la
+    /// Le rôle joué par le participant : position de la partie, sinon rôle déclaré, sinon rôle de la composition de la
     /// Série, sinon rôle principal.
     /// </summary>
     internal static RoleJoue RoleJoueDe(CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats) =>
-        RoleJoue.Determiner(participant.Role, stats?.Position, RoleDeLaCompositionDe(game, participant.PlayerId),
+        RoleJoue.Determiner(stats?.Position, participant.Role, RoleDeLaCompositionDe(game, participant.PlayerId),
             Autorole.RolePrincipal(participant.Player.MainRole));
 
     /// <summary>La durée de la game envoyée par le Companion, null sans données.</summary>

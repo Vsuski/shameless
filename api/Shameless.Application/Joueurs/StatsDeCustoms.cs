@@ -97,8 +97,8 @@ internal sealed record PartieDuJoueur(
         var stats = toutesLesStats[playerId];
         var lecture = lectures[playerId];
 
-        // Rôle joué : la position de la partie, sinon le rôle de la composition de la Série.
-        var role = stats?.Position ?? NotesDeLaGame.RoleDeLaCompositionDe(game, playerId);
+        // Rôle joué, comme pour la note : la position de la partie, sinon le rôle déclaré, sinon celui de la composition.
+        var role = stats?.Position ?? participant.Role ?? NotesDeLaGame.RoleDeLaCompositionDe(game, playerId);
 
         return new PartieDuJoueur(
             game,
@@ -121,7 +121,7 @@ internal sealed record PartieDuJoueur(
         if (role is null) return null;
         var adverses = game.Participants
             .Where(p => p.Side != participant.Side
-                && (stats[p.PlayerId]?.Position ?? NotesDeLaGame.RoleDeLaCompositionDe(game, p.PlayerId)) == role)
+                && (stats[p.PlayerId]?.Position ?? p.Role ?? NotesDeLaGame.RoleDeLaCompositionDe(game, p.PlayerId)) == role)
             .ToList();
         return adverses.Count == 1 ? ValeursEffectives.Champion(adverses[0]) : null;
     }

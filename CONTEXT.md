@@ -316,8 +316,8 @@ classement, ni stats, ni cost, ni bot (`GameDeTest`).
 la plus haute note de l'Équipe gagnante (`MeilleurePerf` dans l'API), « ACE » celui de la plus haute note  
 de l'Équipe perdante, « DOFD » vient des votes clos.
 - **Rôle joué** : le rôle qu'un Joueur a réellement tenu dans une Game, tel que le client LoL  
-le détecte et le transmet dans le Rapport (`teamPosition`, ADR 0021). À défaut, le rôle de  
-l'Autorole de la Série, puis le rôle principal du Joueur. Un Administrateur peut le corriger.
+le détecte et le transmet dans le Rapport (`teamPosition`, ADR 0021) : il fait foi. À défaut, le rôle  
+déclaré avant la draft (ADR 0030), puis celui de la composition de la Série, puis le rôle principal du Joueur. Un Administrateur peut le corriger.
 - **Objet de rôle** : l'objet de quête propre au rôle d'un joueur, à côté de ses six objets et de sa  
 babiole. Quête en cours (objets 1200 à 1204) ou terminée (récompenses 1205 à 1208 et 1221).
 - **Fichier de Rapport** : le corps JSON exact d'un Rapport, gardé par le Companion tant  

@@ -44,7 +44,7 @@ public class NoteDePerformanceTests
         var adversaire = Complet(minions: 180, or: 15300, vision: 30);
 
         var note = NoteDePerformance.Calculer(
-            mid, RoleJoue.Determiner(null, Role.Mid), EquipeType, TrenteMinutes, Objectifs(dragons: 2, barons: 0, herauts: 1, larves: 3), adversaire)!;
+            mid, RoleJoue.Determiner(Role.Mid), EquipeType, TrenteMinutes, Objectifs(dragons: 2, barons: 0, herauts: 1, larves: 3), adversaire)!;
 
         Assert.Equal(
             [CategorieDuScore.Global, CategorieDuScore.VsAdversaire, CategorieDuScore.Objectifs, CategorieDuScore.Equipe, CategorieDuScore.Role],
@@ -72,7 +72,7 @@ public class NoteDePerformanceTests
     {
         var stats = new StatsDuParticipant(6, 9, 7, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
-        var note = NoteDePerformance.Calculer(stats, RoleJoue.Determiner(null, Role.Mid), new NotesDeLaGame.TotauxDEquipe(null, null, null), dureeSecondes: null)!;
+        var note = NoteDePerformance.Calculer(stats, RoleJoue.Determiner(Role.Mid), new NotesDeLaGame.TotauxDEquipe(null, null, null), dureeSecondes: null)!;
 
         var global = Assert.Single(note.Categories);
         Assert.Equal([StatDuScore.Kills, StatDuScore.Morts, StatDuScore.Assists], global.Lignes.Select(l => l.Stat));
@@ -90,7 +90,7 @@ public class NoteDePerformanceTests
         // 6 kills, 5 morts, 7 assists, 605 dégâts par minute, 24 % des dégâts de l'Équipe : la moyenne du mid.
         var equipe = new NotesDeLaGame.TotauxDEquipe(Kills: null, Degats: 75625, Or: null);
 
-        var note = NoteDePerformance.Calculer(stats, RoleJoue.Determiner(null, Role.Mid), equipe, TrenteMinutes)!;
+        var note = NoteDePerformance.Calculer(stats, RoleJoue.Determiner(Role.Mid), equipe, TrenteMinutes)!;
 
         Assert.Equal(50, note.Note);
         Assert.Equal(-5, Ligne(note, StatDuScore.Morts).Points);
@@ -103,7 +103,7 @@ public class NoteDePerformanceTests
         var tout = Objectifs(dragons: 4, barons: 2, herauts: 1, larves: 3);
 
         double ObjectifsDu(Role role) => Categorie(
-            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(null, role), EquipeType, TrenteMinutes, tout, stats)!, CategorieDuScore.Objectifs).Points;
+            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(role), EquipeType, TrenteMinutes, tout, stats)!, CategorieDuScore.Objectifs).Points;
 
         Assert.Equal(30, ObjectifsDu(Role.Jungle));
         Assert.Equal(15, ObjectifsDu(Role.Mid));
@@ -114,7 +114,7 @@ public class NoteDePerformanceTests
     {
         var stats = Complet();
         IEnumerable<StatDuScore> RoleDu(Role? role) =>
-            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(null, role), EquipeType, TrenteMinutes)!.Categories
+            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(role), EquipeType, TrenteMinutes)!.Categories
                 .Where(c => c.Categorie == CategorieDuScore.Role).SelectMany(c => c.Lignes).Select(l => l.Stat);
 
         Assert.Equal([StatDuScore.Tourelles, StatDuScore.DegatsSubisParMinute, StatDuScore.Niveau], RoleDu(Role.Top));
@@ -127,7 +127,7 @@ public class NoteDePerformanceTests
             RoleDu(Role.Support));
         Assert.Empty(RoleDu(null));
         Assert.DoesNotContain(
-            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(null, Role.Support), EquipeType, TrenteMinutes)!.Categories.SelectMany(c => c.Lignes),
+            NoteDePerformance.Calculer(stats, RoleJoue.Determiner(Role.Support), EquipeType, TrenteMinutes)!.Categories.SelectMany(c => c.Lignes),
             l => l.Stat == StatDuScore.CsParMinute);
     }
 
@@ -143,8 +143,8 @@ public class NoteDePerformanceTests
 
         foreach (var role in new[] { Role.Top, Role.Jungle, Role.Mid, Role.Adc, Role.Support })
         {
-            var haut = NoteDePerformance.Calculer(parfait, RoleJoue.Determiner(null, role), equipe, TrenteMinutes, Objectifs(4, 2, 1, 3), nul)!;
-            var bas = NoteDePerformance.Calculer(nul, RoleJoue.Determiner(null, role), equipe with { Kills = 1 }, TrenteMinutes, Objectifs(0, 0, 0, 0), parfait)!;
+            var haut = NoteDePerformance.Calculer(parfait, RoleJoue.Determiner(role), equipe, TrenteMinutes, Objectifs(4, 2, 1, 3), nul)!;
+            var bas = NoteDePerformance.Calculer(nul, RoleJoue.Determiner(role), equipe with { Kills = 1 }, TrenteMinutes, Objectifs(0, 0, 0, 0), parfait)!;
             Assert.Equal(110, haut.Note);
             Assert.Equal(-10, bas.Note);
             Assert.All(haut.Categories, c => Assert.Equal(LettreDImpact.SPlus, c.Lettre));
@@ -184,8 +184,8 @@ public class NoteDePerformanceTests
                 e.Values.Sum(s => s.Kills), e.Values.Sum(s => s.DamageToChampions), null, e.Values.Sum(s => s.DamageTaken));
             foreach (var role in types.Keys)
             {
-                notes.Add(NoteDePerformance.Calculer(bleu[role], RoleJoue.Determiner(null, role), Totaux(bleu), TrenteMinutes, bleus, rouge[role])!.Note);
-                notes.Add(NoteDePerformance.Calculer(rouge[role], RoleJoue.Determiner(null, role), Totaux(rouge), TrenteMinutes, rouges, bleu[role])!.Note);
+                notes.Add(NoteDePerformance.Calculer(bleu[role], RoleJoue.Determiner(role), Totaux(bleu), TrenteMinutes, bleus, rouge[role])!.Note);
+                notes.Add(NoteDePerformance.Calculer(rouge[role], RoleJoue.Determiner(role), Totaux(rouge), TrenteMinutes, rouges, bleu[role])!.Note);
             }
         }
 
@@ -197,7 +197,7 @@ public class NoteDePerformanceTests
     {
         var vide = new StatsDuParticipant(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
-        Assert.Null(NoteDePerformance.Calculer(vide, RoleJoue.Determiner(null, Role.Mid), EquipeType, TrenteMinutes));
+        Assert.Null(NoteDePerformance.Calculer(vide, RoleJoue.Determiner(Role.Mid), EquipeType, TrenteMinutes));
     }
 
     [Fact]
@@ -359,10 +359,10 @@ public class NoteDePerformanceTests
     }
 
     [Fact]
-    public void Le_role_note_est_le_role_declare_sinon_la_position_de_la_partie_sinon_celui_de_l_autorole_sinon_le_role_principal()
+    public void Le_role_note_est_la_position_de_la_partie_sinon_le_role_declare_sinon_celui_de_la_composition_sinon_le_role_principal()
     {
-        Assert.Equal(new RoleJoue(Role.Support, SourceDuRole.Declare), RoleJoue.Determiner(Role.Support, Role.Jungle, Role.Top, Role.Mid));
-        Assert.Equal(new RoleJoue(Role.Jungle, SourceDuRole.Partie), RoleJoue.Determiner(null, Role.Jungle, Role.Top, Role.Mid));
+        Assert.Equal(new RoleJoue(Role.Jungle, SourceDuRole.Partie), RoleJoue.Determiner(Role.Jungle, Role.Support, Role.Top, Role.Mid));
+        Assert.Equal(new RoleJoue(Role.Support, SourceDuRole.Declare), RoleJoue.Determiner(null, Role.Support, Role.Top, Role.Mid));
         Assert.Equal(new RoleJoue(Role.Top, SourceDuRole.Composition), RoleJoue.Determiner(null, null, Role.Top, Role.Mid));
         Assert.Equal(new RoleJoue(Role.Mid, SourceDuRole.RolePrincipal), RoleJoue.Determiner(null, null, null, Role.Mid));
         Assert.Equal(new RoleJoue(null, SourceDuRole.Inconnue), RoleJoue.Determiner(null, null, null, null));

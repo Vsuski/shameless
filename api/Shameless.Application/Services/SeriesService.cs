@@ -4,6 +4,7 @@ using Shameless.Application.ChampionDraft;
 using Shameless.Application.DTOs.Match;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Stats;
 using Shameless.Application.Votes;
 using Shameless.Application.Picker;
 
@@ -408,6 +409,7 @@ public sealed class SeriesService
             _evenements.GameStarted(game);
         }
         series?.ApplyResults(series.Games);
+        if (series is { Fearless: false }) ReprendreLesRolesJoues(series, game);
         series?.RemettrePasPrets();
         series?.Touch();
         _evenements.GameCompleted(game);
@@ -440,6 +442,22 @@ public sealed class SeriesService
 
         await _costs.RecalculateCosts(game.Id);
         return CommandResult<CustomGame>.Ok(game);
+    }
+
+    /// <summary>
+    /// Sans Fearless, les rôles de la game suivante partent de ceux que le Companion a vus (un swap pendant la game compte),
+    /// pour chaque Équipe dont il a vu les cinq rôles, tous différents ; sinon ils restent tels quels, à corriger à la main.
+    /// </summary>
+    private static void ReprendreLesRolesJoues(BestOfSeries series, CustomGame game)
+    {
+        foreach (var cote in game.Participants.GroupBy(p => p.Side))
+        {
+            var vus = cote.Select(p => (p.PlayerId, Role: ValeursEffectives.Stats(p)?.Position)).ToList();
+            if (vus.Count != 5 || vus.Any(v => v.Role is null) || vus.Select(v => v.Role).Distinct().Count() != 5) continue;
+            foreach (var (playerId, role) in vus)
+                if (series.Players.SingleOrDefault(sp => sp.PlayerId == playerId) is { } joueur)
+                    joueur.Role = role;
+        }
     }
 
     /// <summary>

@@ -15,8 +15,12 @@ son side comme en tournoi et annoncer les rôles avant la draft.
   change (`PUT /series/{id}/roles/{playerId}`), chaque Capitaine ceux de son Équipe (`PUT /liens/{lien}/roles/{playerId}`),
   entre deux games seulement. En Fearless, ils sont figés après la game 1 (sauf s'ils sont incomplets). Changer un rôle remet
   le Capitaine de l'Équipe « pas prêt ». Les rôles ne sont plus cachés pendant la draft.
-- **Rôle déclaré** : copié sur chaque participant à la création de la game (`custom_game_participants.role`), il est la
-  source prioritaire du rôle pour la note, avant la position du Companion (`SourceDuRole.Declare`).
+- **Rôle déclaré** : copié sur chaque participant à la création de la game (`custom_game_participants.role`). Il prépare
+  la game (équipes complètes, rôles affichés dans la draft) ; après la partie, la position vue par le Companion fait foi,
+  un swap pendant la game compte. Le rôle déclaré ne sert à la note et à la fiche que sans position du Companion
+  (`SourceDuRole.Declare`). Sans Fearless, on corrige les rôles avant chaque game, pré-remplis
+  avec ceux que le Companion a vus à la game précédente (quand il a vu les cinq rôles d'une Équipe, tous différents) ;
+  en Fearless, ils sont figés.
 - **Side** : game 1, l'organisateur choisit « Équipe A blue », « Équipe A red » ou « Pile ou face » (le serveur tire et
   enregistre) avec `PUT /series/{id}/side`. Ensuite, le perdant de la game précédente choisit son side depuis son Lien
   capitaine (`PUT /liens/{lien}/side`) ; l'organisateur peut choisir à sa place. Pas de défaut. Le choix est gardé sur la

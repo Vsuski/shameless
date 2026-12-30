@@ -11765,7 +11765,7 @@ export interface components {
         /** @enum {unknown} */
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */
-        SourceDuRole: "Declare" | "Partie" | "Composition" | "RolePrincipal" | "Inconnue";
+        SourceDuRole: "Partie" | "Declare" | "Composition" | "RolePrincipal" | "Inconnue";
         SpectateursDeLaGame: {
             /** Format: int32 */
             gameId: number;
