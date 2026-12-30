@@ -10622,6 +10622,26 @@ export interface components {
         FonctionDuBotRequest: {
             active: boolean;
         };
+        GainDeLaGame: {
+            /** Format: double */
+            gain: number;
+            /** Format: double */
+            costAvant: number;
+            /** Format: double */
+            costApres: number;
+            /** Format: int32 */
+            note: number;
+            /** Format: double */
+            noteAttendue: number;
+            /** Format: double */
+            gainSansBonus: number;
+            /** Format: int32 */
+            serie: number;
+            /** Format: double */
+            multiplicateur: number;
+            /** Format: int32 */
+            numeroDePlacement: null | number;
+        };
         GameCandidateDuClip: {
             /** Format: int32 */
             gameId: number;
@@ -10668,10 +10688,7 @@ export interface components {
             /** Format: double */
             participationAuxKills: null | number;
             adversaireChampionId: null | string;
-            /** Format: double */
-            variationDuCost: null | number;
-            /** Format: int32 */
-            numeroDePlacement: null | number;
+            cost: null | components["schemas"]["GainDeLaGame"];
         };
         GameDeLaListeDeClips: {
             /** Format: int32 */
@@ -11235,17 +11252,12 @@ export interface components {
             victoires: number;
             /** Format: double */
             winrate: null | number;
-            /** Format: int32 */
-            gamesNotees: number;
             /** Format: double */
             noteMoyenne: null | number;
-            evolue: boolean;
             /** Format: int32 */
-            gamesMinimum: number;
-            /** Format: double */
-            ajustementPerformance: number;
-            /** Format: double */
-            ajustementResultats: number;
+            gamesNotees: number;
+            /** Format: int32 */
+            gamesDePlacement: number;
         };
         PlayerDto: {
             /** Format: int32 */

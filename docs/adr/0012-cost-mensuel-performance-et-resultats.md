@@ -1,6 +1,6 @@
 # 0012 — Cost mensuel : performance individuelle et résultats, à partir de cinq games
 
-Statut : acceptée — 2026-10-16. Complétée par l'ADR 0034 (2026-12-30) : le Peak entre dans le cost de départ, et les
+Statut : remplacée par l'ADR 0035 (2026-12-30), sauf le barème des rangs. Acceptée le 2026-10-16, complétée par l'ADR 0034 (2026-12-30) : le Peak entre dans le cost de départ, et les
 cinq premières games suivent la règle du placement ; la règle mensuelle ci-dessous vaut ensuite.
 
 ## Contexte

@@ -49,7 +49,7 @@ public class ModifierJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Un_autre_compte_riot_remplace_le_puuid_et_relit_les_rangs_sans_toucher_au_cost()
+    public async Task Un_autre_compte_riot_remplace_le_puuid_et_relit_les_rangs_et_le_cost_suit_tant_qu_aucune_game_n_est_jouee()
     {
         Factory.CleRiotConfiguree = true;
         var admin = Factory.CreateAdminClient();
@@ -63,7 +63,7 @@ public class ModifierJoueurTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("Smurf#EUW", joueur.GetProperty("riotId").GetString());
         Assert.Equal("MASTER", joueur.GetProperty("rankTier").GetString());
         Assert.Equal("JUNGLE", joueur.GetProperty("mainRole").GetString());
-        Assert.Equal(avant.GetProperty("currentCost").GetDecimal(), joueur.GetProperty("currentCost").GetDecimal());
+        Assert.Equal((2.2m, 4.8m), (avant.GetProperty("currentCost").GetDecimal(), joueur.GetProperty("currentCost").GetDecimal()));
         Assert.NotEqual(ancien, await PuuidAsync(id));
     }
 

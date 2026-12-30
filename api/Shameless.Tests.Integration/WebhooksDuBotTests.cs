@@ -277,7 +277,7 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
             await PublierAsync();
         }
 
-        // A1, noté 79, part de 2 (C) : 2,3 après une game, encore C, puis 2,6 à la deuxième.
+        // A1, noté 79, part de 2 (C) : 2,31 après une game, encore C, puis 2,55 à la deuxième.
         await JouerAsync(1);
         Assert.DoesNotContain(Envoyes("cost_tier_changed"), DeA1);
         await JouerAsync(2);
@@ -295,7 +295,7 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Un_cost_fixe_par_un_admin_ou_recalcule_au_demarrage_n_annonce_rien()
+    public async Task Un_cost_fixe_par_un_admin_ou_un_peak_modifie_n_annonce_rien()
     {
         var client = Factory.CreateSignedInClient();
         var admin = Factory.CreateAdminClient();
@@ -303,7 +303,7 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
         await PlayAndWinAsync(client, serie.SeriesId, "A");
         await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{serie.TeamA[0]}/cost", new { cost = 5 }, Ct));
         using (var scope = Factory.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<Shameless.Application.Services.CostCalculationService>().RecalculerLesPlacementsAsync();
+            await scope.ServiceProvider.GetRequiredService<Shameless.Application.Services.CostCalculationService>().ActualiserLePeakAsync(serie.TeamB[0]);
 
         await PublierAsync();
 

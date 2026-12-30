@@ -1,6 +1,6 @@
 # 0034 — Peak dans le cost de départ et placement sur cinq games
 
-Statut : acceptée — 2026-12-30. Complète l'ADR 0012, dont la règle mensuelle reste valable après le placement.
+Statut : remplacée par l'ADR 0035 — 2026-12-30. Complète l'ADR 0012, dont la règle mensuelle reste valable après le placement.
 
 ## Contexte
 Un nouveau Joueur partait de son seul Rang SoloQ, figé pour cinq games jouées dans le même mois : un bon joueur peu actif en

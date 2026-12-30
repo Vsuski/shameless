@@ -1,7 +1,10 @@
 import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { costTier } from "@/lib/cost";
 import { LIEN_DE_RIFT_VOICE, LIEN_DU_COMPANION } from "@/lib/liens";
+import { costTierTexte } from "@/lib/tier-styles";
+import { cn } from "@/lib/utils";
 
 /**
  * Un sujet du Tutoriel. Pour en ajouter un, ajouter une entrée à `sujets` (en bas de ce fichier) :
@@ -61,19 +64,29 @@ const roles: [string, string][] = [
   ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour LA GROSSE MERDE."],
 ];
 
-/** Le barème de l'API (ReglesDuCost.CostDuRang) : ce que vaut un rang SoloQ ou un peak. */
-const COST_DE_DEPART: [string, string][] = [
-  ["Non classé, Iron", "1"],
-  ["Bronze", "1,1 à 1,4"],
-  ["Silver", "1,5 à 1,8"],
-  ["Gold", "2 à 2,3"],
-  ["Platinum", "2,5 à 2,8"],
-  ["Emerald", "3 à 3,3"],
-  ["Diamond", "3,6 à 4,2"],
-  ["Master", "4,8"],
-  ["Grandmaster", "5,5"],
-  ["Challenger", "6"],
+/** Le barème de l'API (ReglesDuCost.CostDuRang) : ce que vaut un rang SoloQ ou un peak, de la division IV à la I. */
+const COST_DE_DEPART: [rangs: string, bas: number, haut?: number][] = [
+  ["Non classé, Iron", 1],
+  ["Bronze", 1.1, 1.4],
+  ["Silver", 1.5, 1.8],
+  ["Gold", 2, 2.3],
+  ["Platinum", 2.5, 2.8],
+  ["Emerald", 3, 3.3],
+  ["Diamond", 3.6, 4.2],
+  ["Master", 4.8],
+  ["Grandmaster", 5.5],
+  ["Challenger", 6],
 ];
+
+/** Ce que vaut au plus la énième game notée, hors bonus de série (ReglesDuCost.Amplitude). */
+const GAIN_MAXIMAL: [game: string, points: string][] = [
+  ["1re game", "0,40"],
+  ["5e game", "0,18"],
+  ["10e game", "0,09"],
+  ["20e game et après", "0,05"],
+];
+
+const nombre = (n: number) => String(n).replace(".", ",");
 
 /** Les sujets, dans l'ordre d'affichage. */
 export const sujets: Sujet[] = [
@@ -96,15 +109,18 @@ export const sujets: Sujet[] = [
     titre: "Comment est calculé le cost ?",
     corps: (
       <div className="flex max-w-prose flex-col gap-4 text-zinc-300">
-        <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ et de ton peak. Tes 5 premières games le placent, puis tes customs le font bouger d'un point au plus par mois.</p>
+        <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ et de ton peak, puis chaque custom notée le fait bouger tout de suite : à la hausse si tu joues mieux que ce qu'on attend de ton cost, à la baisse sinon.</p>
         <div>
           <h3 className="font-semibold text-foreground">Ton cost de départ</h3>
-          <p className="mt-1">Chaque rang a une valeur. Plus ta division est haute, plus elle monte :</p>
+          <p className="mt-1">Chaque rang a une valeur et un tier de cost. Plus ta division est haute, plus la valeur monte :</p>
           <dl className="mt-2 flex max-w-xs flex-col gap-1">
-            {COST_DE_DEPART.map(([rangs, cost]) => (
+            {COST_DE_DEPART.map(([rangs, bas, haut]) => (
               <div key={rangs} className="flex justify-between gap-4">
                 <dt>{rangs}</dt>
-                <dd className="font-semibold text-foreground">{cost}</dd>
+                <dd className="flex gap-3 font-semibold text-foreground">
+                  {haut ? `${nombre(bas)} à ${nombre(haut)}` : nombre(bas)}
+                  <span className={cn("w-6 text-right", costTierTexte[costTier(bas)])}>{costTier(bas)}</span>
+                </dd>
               </div>
             ))}
           </dl>
@@ -115,32 +131,47 @@ export const sujets: Sujet[] = [
             <li>Non classé avec un peak, même ancien : la valeur du peak moins 0,5, sans descendre sous 1.</li>
             <li>Non classé sans peak : 1.</li>
           </ul>
-          <p className="mt-2">Tu peux changer ton peak tant que tu n'as fini aucune game : ton cost suit. À ta première game terminée, le cost de départ est figé.</p>
-          <p className="mt-2">Ensuite, chaque mois repart du cost du mois d'avant : il n'est jamais remis à zéro. Un administrateur peut aussi le fixer à la main.</p>
+          <p className="mt-2">Ton rang est figé à ta première game notée. Il n'y a pas de remise à zéro : le cost continue d'un mois à l'autre. Un administrateur peut aussi le fixer à la main ; les games du mois s'y ajoutent.</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Ce qui le fait bouger</h3>
           <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
-            <li>Ta note moyenne, sur 100 : 70 % du calcul. À 50, elle ne change rien.</li>
-            <li>Tes victoires : 30 % du calcul. À 50 % de victoires, elles ne changent rien.</li>
+            <li>Ta note, sur 100 : 70 % du gain. On la compare à la note attendue pour ton cost : 50 à 3 de cost, et 5 de plus par point de cost (60 à 5, 40 à 1).</li>
+            <li>Le résultat : 30 % du gain. Une victoire ajoute, une défaite retire.</li>
           </ul>
-          <p className="mt-2">Bien jouer compte donc plus que gagner. La note regarde entre autres le KDA, les CS, les dégâts, l'or et la vision, selon ton rôle.</p>
+          <p className="mt-2">Bien jouer compte donc plus que gagner : une victoire avec une très mauvaise note peut te faire perdre des points, et une défaite avec une très bonne note t'en faire gagner. La note regarde entre autres le KDA, les CS, les dégâts, l'or et la vision, selon ton rôle.</p>
+          <p className="mt-2">Une game sans les stats du Companion n'a pas de note : elle ne change rien et ne compte pas.</p>
         </div>
         <div>
-          <h3 className="font-semibold text-foreground">Le placement : tes 5 premières games</h3>
-          <p className="mt-1">Il dure 5 games terminées au total, même sur plusieurs mois, dont au moins une avec les stats du Companion. Le cost bouge dès ta première game notée, de plus en plus fort : 0,4 point au plus à la première game, 2 points au plus à la cinquième, à la hausse comme à la baisse.</p>
-          <p className="mt-2">D'ici là, l'étiquette « Placement » dit que ton cost est provisoire. À la fin, le cost obtenu devient ta nouvelle base.</p>
+          <h3 className="font-semibold text-foreground">De moins en moins fort avec les games</h3>
+          <p className="mt-1">Tes premières games te placent vite, puis le cost se stabilise. Voici ce qu'une game peut te faire gagner ou perdre au plus, selon le nombre de games notées que tu as jouées :</p>
+          <dl className="mt-2 flex max-w-xs flex-col gap-1">
+            {GAIN_MAXIMAL.map(([game, points]) => (
+              <div key={game} className="flex justify-between gap-4">
+                <dt>{game}</dt>
+                <dd className="font-semibold text-foreground">{points} point</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div>
-          <h3 className="font-semibold text-foreground">Après le placement : chaque mois</h3>
-          <p className="mt-1">Le cost bouge à partir de 5 games terminées dans le mois, puis après chaque game : jusqu'à 0,7 point pour ta note et jusqu'à 0,3 point pour tes victoires. Il faut au moins une game notée : sans note, il ne bouge pas. Les games du placement ne sont pas recomptées.</p>
-          <p className="mt-2">Sur ta fiche, chaque game montre les points qu'elle a fait gagner ou perdre à ton cost.</p>
+          <h3 className="font-semibold text-foreground">Le placement : tes 5 premières games notées</h3>
+          <p className="mt-1">L'étiquette « Placement » dit que ton cost est provisoire. Tant qu'elle est là, tu peux encore changer ton peak et ton cost suit. Après la cinquième, il est figé.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Les victoires ou défaites d'affilée</h3>
+          <p className="mt-1">À la 3e victoire ou défaite d'affilée, les points sont multipliés par 1,25. À partir de la 4e, par 1,5, et ça ne monte pas plus haut.</p>
+          <p className="mt-2">Le bonus ne joue que dans le sens de la série : il augmente les points gagnés pendant une série de victoires, et les points perdus pendant une série de défaites. La série continue d'une soirée à l'autre et s'arrête au premier résultat inverse. Une game sans note ne compte pas dedans.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Où le voir</h3>
+          <p className="mt-1">Sur ta fiche, chaque game notée montre les points gagnés ou perdus. Déplie-la pour le détail : ta note, la note attendue et le bonus.</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Un exemple</h3>
-          <p className="mt-1">Tu es Gold IV (2) avec un peak Diamond IV cette saison (3,6) : 70 % de 2 + 30 % de 3,6 = 2,48, arrondi à 2,5.</p>
-          <p className="mt-2">Tu finis ton placement avec 70 de note moyenne et 4 victoires sur 5 : 2,5 + 0,56 + 0,36 = 3,42, arrondi à 3,4.</p>
-          <p className="mt-2">Le mois d'après, avec les mêmes résultats sur 5 games : 3,4 + 0,28 + 0,18 = 3,86, arrondi à 3,9.</p>
+          <p className="mt-1">Tu es Gold IV (2) avec un peak Diamond IV cette saison (3,6) : 70 % de 2 + 30 % de 3,6 = 2,48, affiché 2,5.</p>
+          <p className="mt-2">Première game, victoire avec 70 de note, pour 47,4 attendus : 0,40 × (0,7 × 22,6 / 50 + 0,3) = +0,25. Tu passes à 2,73.</p>
+          <p className="mt-2">La même game, au même cost, après 20 games notées : +0,03. Si c'est ta 4e victoire d'affilée : +0,05.</p>
         </div>
       </div>
     ),

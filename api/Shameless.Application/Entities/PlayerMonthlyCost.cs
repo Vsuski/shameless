@@ -3,7 +3,7 @@ using Shameless.Application.Cost;
 namespace Shameless.Application.Entities;
 
 /// <summary>
-/// Le cost d'un Joueur pour un mois (ADR 0012) : mis à jour après chaque Game terminée du mois, il
+/// Le cost d'un Joueur pour un mois (ADR 0035) : mis à jour après chaque Game terminée du mois, il
 /// devient le cost final du mois une fois celui-ci passé, et le cost de départ du mois suivant.
 /// </summary>
 public class PlayerMonthlyCost

@@ -108,7 +108,7 @@ public class PlayerService : IPlayerService
             FlexRankTier = flexTier,
             FlexRankDivision = flexDivision,
             FlexLp = ranks.Flex?.LP,
-            // Le Rang SoloQ donne le cost initial ; le Peak, déclaré ensuite, peut le relever (ADR 0034).
+            // Le Rang SoloQ donne le cost initial ; le Peak, déclaré ensuite, peut le relever (ADR 0035).
             CurrentCost = ReglesDuCost.CostDuRang(tier, division)
         })));
     }
@@ -264,7 +264,7 @@ public class PlayerService : IPlayerService
         if (player == null) return PeakResult.PlayerNotFound;
 
         await _players.UpdatePeakAsync(player.Id, peakTier, peakDivision, peakSeason, peakLp);
-        await _costs.ActualiserCostInitialAsync(player.Id);
+        await _costs.ActualiserLePeakAsync(player.Id);
         return PeakResult.Updated;
     }
 
@@ -274,7 +274,7 @@ public class PlayerService : IPlayerService
         if (await _players.GetByIdAsync(playerId) is null) return PeakResult.PlayerNotFound;
 
         await _players.UpdatePeakAsync(playerId, peakTier, peakDivision, peakSeason, peakLp);
-        await _costs.ActualiserCostInitialAsync(playerId);
+        await _costs.ActualiserLePeakAsync(playerId);
         return PeakResult.Updated;
     }
 
@@ -353,6 +353,7 @@ public class PlayerService : IPlayerService
             await _players.UpdateRankAsync(player.Id, soloTier, soloDivision, ranks.Solo?.LP);
             var (flexTier, flexDivision) = NormalizeRank(ranks.Flex);
             await _players.UpdateFlexRankAsync(player.Id, flexTier, flexDivision, ranks.Flex?.LP);
+            await _costs.ActualiserLeRangAsync(player.Id);
             await RefreshIconeAsync(player);
             return null;
         }

@@ -30,7 +30,7 @@ import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reduireLesAnimations } from "@/lib/anime";
-import { costTier, points } from "@/lib/cost";
+import { auDixieme, costTier, points } from "@/lib/cost";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { avancee, COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
 import { posteLabel } from "@/lib/game";
@@ -649,7 +649,7 @@ function StatsEnCustoms({ stats }: { stats: Stats }) {
 export function CourbeDuCost({ playerId }: { playerId: number }) {
   const historique = $api.useQuery("get", "/players/{playerId}/cost/historique", { params: { path: { playerId } } });
   const courbe = historique.data ? pointsDeLaCourbe(historique.data.mois) : [];
-  const description = `Cost mois par mois : ${courbe.map((p) => `${p.libelle} ${decimalLabel(p.cost, 2)}`).join(", ")}`;
+  const description = `Cost mois par mois : ${courbe.map((p) => `${p.libelle} ${decimalLabel(auDixieme(p.cost))}`).join(", ")}`;
 
   return (
     <>

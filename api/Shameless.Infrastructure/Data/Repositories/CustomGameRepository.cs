@@ -96,22 +96,6 @@ public class CustomGameRepository : ICustomGameRepository
             .ToListAsync();
     }
 
-    public async Task<List<CustomGame>> GetCompletedGamesOfPlayerForMonthAsync(int playerId, DateTime month)
-    {
-        return await _db.CustomGames
-            .Include(g => g.Participants)
-            .ThenInclude(p => p.Player).ThenInclude(p => p.User)
-            .Include(g => g.Series)
-            .ThenInclude(s => s!.Players) // rôle de l'Autorole, repli de la note de performance
-            .Where(g => g.Status == GameStatuses.Completed
-                        && g.PlayedAt.Year == month.Year
-                        && g.PlayedAt.Month == month.Month
-                        && g.Participants.Any(p => p.PlayerId == playerId))
-            .OrderBy(g => g.PlayedAt)
-            .AsSplitQuery()
-            .ToListAsync();
-    }
-
     public async Task<List<CustomGame>> GetPendingAsync()
     {
         return await _db.CustomGames
@@ -138,15 +122,25 @@ public class CustomGameRepository : ICustomGameRepository
             .Where(p => p.CustomGame.Status == GameStatuses.Completed)
             .ToListAsync();
 
-    public async Task<List<CustomGame>> GetCompletedGamesOfPlayerAsync(int playerId) =>
+    public async Task<List<CustomGame>> GetCompletedGamesOfPlayerAsync(int playerId, DateTime? depuis = null) =>
         await _db.CustomGames
             .Include(g => g.Participants)
             .ThenInclude(p => p.Player).ThenInclude(p => p.User)
             .Include(g => g.Series)
             .ThenInclude(s => s!.Players) // rôle de l'Autorole, repli de la note de performance
-            .Where(g => g.Status == GameStatuses.Completed && g.Participants.Any(p => p.PlayerId == playerId))
+            .Where(g => g.Status == GameStatuses.Completed && g.Participants.Any(p => p.PlayerId == playerId)
+                        && (depuis == null || g.PlayedAt >= depuis))
             .AsSplitQuery()
             .ToListAsync();
+
+    public async Task<List<ResultatDuJoueur>> GetResultatsDuJoueurAsync(int playerId) =>
+        (await _db.CustomGameParticipants.AsNoTracking()
+            .Where(p => p.PlayerId == playerId && p.CustomGame.Status == GameStatuses.Completed)
+            .Select(p => new { p.CustomGameId, p.CustomGame.PlayedAt, p.CustomGame.TeamASide, p.CustomGame.WinningTeam, p.Side })
+            .ToListAsync())
+        .Select(p => new ResultatDuJoueur(p.CustomGameId, p.PlayedAt,
+            p.WinningTeam != null && p.WinningTeam == new CustomGame { TeamASide = p.TeamASide }.EquipeOn(p.Side)))
+        .ToList();
 
     public async Task<List<CustomGame>> GetCompletedGamesWithPlayersAsync() =>
         await _db.CustomGames

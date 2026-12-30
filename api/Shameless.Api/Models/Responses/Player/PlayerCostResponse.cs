@@ -4,10 +4,12 @@ using Shameless.Application.Services;
 
 namespace Shameless.Api.Models.Responses.Player;
 
-/// <summary>
-/// Le cost d'un Joueur pour le mois en cours et le détail de son calcul (ADR 0012) : cost de départ
-/// et sa source, Games terminées, winrate, note moyenne, et la part de chacun dans la variation.
-/// </summary>
+/// <summary>Le cost d'un Joueur pour le mois en cours (ADR 0035), au centième.</summary>
+/// <param name="CostDeDepart">Son cost au début du mois.</param>
+/// <param name="GamesTerminees">Ses Games terminées du mois, notées ou non.</param>
+/// <param name="Winrate">Pourcentage de victoires du mois (0 à 100, au dixième), null sans Game.</param>
+/// <param name="NoteMoyenne">Moyenne de ses notes du mois (au dixième), null sans Game notée.</param>
+/// <param name="GamesNotees">Ses Games notées au total, tous mois confondus : le placement finit à <c>GamesDePlacement</c>.</param>
 public sealed record PlayerCostResponse(
     int PlayerId,
     string Name,
@@ -19,21 +21,19 @@ public sealed record PlayerCostResponse(
     int GamesTerminees,
     int Victoires,
     decimal? Winrate,
-    int GamesNotees,
     decimal? NoteMoyenne,
-    bool Evolue,
-    int GamesMinimum,
-    decimal AjustementPerformance,
-    decimal AjustementResultats)
+    int GamesNotees,
+    int GamesDePlacement)
 {
     public static PlayerCostResponse From(CostDuMois cost)
     {
-        var calcul = cost.Calcul;
+        var mois = cost.Mois;
         return new PlayerCostResponse(
-            cost.Player.Id, cost.Player.Prenom, cost.Mois, calcul.Cost, ReglesDuCost.TierDuCost(calcul.Cost),
-            calcul.Depart.Cost, calcul.Depart.Source, calcul.GamesTerminees, calcul.Victoires, calcul.Winrate,
-            calcul.GamesNotees, calcul.NoteMoyenne, calcul.Evolue, ReglesDuCost.GamesMinimum,
-            calcul.AjustementPerformance, calcul.AjustementResultats);
+            cost.Player.Id, cost.Player.Prenom, DateOnly.FromDateTime(mois.Month), mois.FinalCost,
+            ReglesDuCost.TierDuCost(mois.FinalCost), mois.CostDeDepart ?? mois.FinalCost,
+            mois.SourceDuCostDeDepart ?? SourceDuCostDeDepart.MoisPrecedent, mois.GamesPlayed, mois.Wins,
+            mois.GamesPlayed == 0 ? null : Math.Round(100m * mois.Wins / mois.GamesPlayed, 1, MidpointRounding.AwayFromZero),
+            mois.NoteMoyenne, cost.GamesNotees, ReglesDuCost.GamesDePlacement);
     }
 }
 

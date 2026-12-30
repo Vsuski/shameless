@@ -312,20 +312,19 @@ public class CorrectionDeGameTests(ApiFactory factory) : IntegrationTest(factory
         var admin = Factory.CreateAdminClient(); // avant de déplacer l'horloge : la session expirerait
         Factory.Clock.SetUtcNow(Mars);
         var serie = await CreateSerieAsync(client, format: 5);
-        // A1 noté 79 à chaque game, placement à ±2 : 3 victoires sur 5, 2 + 2 × (0,7 × 29 / 50 + 0,06) = 2,932 → 2,9.
+        // A1 noté 79 à chaque game, parti de 2.
         var games = new List<int>();
         foreach (var gagnante in new[] { "A", "A", "B", "B", "A" })
             games.Add(await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante));
-        Assert.Equal(2.9m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
+        Assert.Equal(2.75m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
 
-        // 4 victoires sur 5 (la note ne change pas : la victoire n'y entre plus, ADR 0031) :
-        // 2 + 2 × (0,406 + 0,18) = 3,172 → 3,2.
+        // La troisième passe en victoire : trois d'affilée, et les deux games suivantes sont rejouées.
         await ReadJsonAsync(await CorrigerAsync(admin, games[2], new { winner = "A" }));
 
         var cost = await CostAsync(client, serie.TeamA[0]);
-        Assert.Equal(3.2m, cost.GetProperty("cost").GetDecimal());
+        Assert.Equal(2.95m, cost.GetProperty("cost").GetDecimal());
         Assert.Equal(4, cost.GetProperty("victoires").GetInt32());
-        Assert.Equal(3.2m, (await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamA[0]}", Ct)))
+        Assert.Equal(2.95m, (await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamA[0]}", Ct)))
             .GetProperty("currentCost").GetDecimal());
     }
 
@@ -340,16 +339,16 @@ public class CorrectionDeGameTests(ApiFactory factory) : IntegrationTest(factory
         foreach (var gagnante in new[] { "A", "A", "B", "B", "A" })
             games.Add(await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante));
         Factory.Clock.SetUtcNow(Avril);
-        Assert.Equal(2.9m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(2.75m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
 
         await ReadJsonAsync(await CorrigerAsync(admin, games[2], new { winner = "A" }));
 
         var historique = await HistoriqueAsync(client, serie.TeamA[0]);
         var mars = historique.Single(m => m.GetProperty("mois").GetString() == "2026-03-01");
-        Assert.Equal((3.2m, 4), (mars.GetProperty("cost").GetDecimal(), mars.GetProperty("victoires").GetInt32()));
+        Assert.Equal((2.95m, 4), (mars.GetProperty("cost").GetDecimal(), mars.GetProperty("victoires").GetInt32()));
         var avril = await CostAsync(client, serie.TeamA[0]);
-        Assert.Equal(3.2m, avril.GetProperty("costDeDepart").GetDecimal());
-        Assert.Equal(3.2m, avril.GetProperty("cost").GetDecimal());
+        Assert.Equal(2.95m, avril.GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(2.95m, avril.GetProperty("cost").GetDecimal());
     }
 
     [Fact]
@@ -366,14 +365,12 @@ public class CorrectionDeGameTests(ApiFactory factory) : IntegrationTest(factory
 
         await admin.DeleteAsync($"/games/{games[4]}", Ct);
 
-        // Quatre games, 2 victoires : 2 + 1,6 × 0,406 = 2,65 → 2,6 (2,6496).
-
         var historique = await HistoriqueAsync(client, serie.TeamA[0]);
         var mars = historique.Single(m => m.GetProperty("mois").GetString() == "2026-03-01");
-        Assert.Equal((2.6m, 4), (mars.GetProperty("cost").GetDecimal(), mars.GetProperty("gamesTerminees").GetInt32()));
-        Assert.Equal(2.6m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
+        Assert.Equal((2.62m, 4), (mars.GetProperty("cost").GetDecimal(), mars.GetProperty("gamesTerminees").GetInt32()));
+        Assert.Equal(2.62m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
         var joueur = await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamA[0]}", Ct));
-        Assert.Equal(2.6m, joueur.GetProperty("currentCost").GetDecimal());
+        Assert.Equal(2.62m, joueur.GetProperty("currentCost").GetDecimal());
         Assert.True(joueur.GetProperty("isPlacement").GetBoolean());
     }
 

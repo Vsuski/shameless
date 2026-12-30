@@ -203,24 +203,26 @@ rang actuel est lu via l'API Riot et affiché à part ; il n'entre pas dans le c
 - **Peak** : le meilleur rang qu'un joueur déclare avoir atteint (tier, division,  
 saison), sans vérification. Il s'affiche avec sa saison dans les classements et peut relever le cost de départ. Les saisons  
 proposées vont de S24 à la saison courante.
-- **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6 au dixième,  
-affichée en tiers D, C, B, A, S, SS. Recalculé après chaque game terminée depuis la note de  
-performance moyenne (70 %) et le winrate (30 %). Une fois le placement fini, il bouge d'un point  
-au plus par mois, à partir de cinq games terminées dans le mois, dont au moins une notée : le  
-winrate seul ne le fait pas évoluer (ADR 0012).
-- **Cost de départ** : le cost fixé par un admin pour le mois, sinon le cost final du  
-mois précédent ; sans historique de cost, celui du Rang SoloQ actuel, division  
+- **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6, affichée au dixième  
+(calculée au centième) et en tiers D, C, B, A, S, SS. Chaque game notée le fait bouger dès qu'elle  
+se termine : 70 % pour la note de performance, comparée à la note attendue à ce cost, 30 % pour le  
+résultat. Une game sans note ne change rien (ADR 0035). Il n'est jamais remis à zéro.
+- **Cost de départ** : le cost avant la première game notée. Celui du Rang SoloQ actuel, division  
 comprise, relevé par le Peak : 30 % d'un Peak de la saison courante ou précédente pour un joueur  
-classé, le Peak moins 0,5 pour un non classé. Le Peak ne le fait jamais baisser. Il est figé à la  
-première game terminée (ADR 0034). Le cost n'est jamais remis à zéro.
-- **Placement** : l'état d'un joueur tant qu'il n'a pas cinq games terminées au total, tous mois  
-confondus, dont une notée. Son cost bouge dès la première game notée, de deux points au plus à la  
-cinquième ; le cost obtenu devient ensuite sa base (ADR 0034). Une étiquette le dit à côté de son cost ;  
-elle ne revient que si une correction le fait repasser sous cinq games.
-- **Variation du cost** (d'une game) : les points qu'une game a fait gagner ou perdre au cost d'un  
-joueur, affichés sur sa fiche à gauche de la game.
-- **Cost mensuel** : le cost d'un joueur pour un mois, conservé mois par mois dans  
-`PlayerMonthlyCost` ; un nouveau mois n'efface pas l'historique.
+classé, le Peak moins 0,5 pour un non classé. Le Peak ne le fait jamais baisser. Le rang est figé à  
+la première game notée, le Peak à la fin du placement. Pour un mois : le cost au début du mois, ou  
+celui fixé par un admin, que les games du mois font ensuite bouger.
+- **Placement** : l'état d'un joueur tant qu'il n'a pas cinq games notées, tous mois confondus. Son  
+cost est provisoire : ses games pèsent plus et changer son Peak le met à jour. Une étiquette le dit à  
+côté de son cost ; elle ne revient que si une correction le fait repasser sous cinq games notées.
+- **Gain** (d'une game) : les points qu'une game notée a fait gagner ou perdre au cost d'un joueur,  
+au centième, enregistrés avec la game et affichés sur sa fiche. Au plus 0,40 à la première game  
+notée, il tend vers 0,05 avec le nombre de games.
+- **Bonus d'affilée** : ce qui multiplie le gain à partir de la troisième victoire, ou défaite,  
+d'affilée d'un joueur (1,25, puis 1,5 dès la quatrième), si le gain va dans le même sens. À ne pas  
+confondre avec une Série, qui oppose deux Équipes.
+- **Cost mensuel** : le cost d'un joueur à la fin d'un mois, conservé mois par mois dans  
+`PlayerMonthlyCost` pour la courbe de sa fiche.
 - **Note de performance** : le score façon dpm.lol d'un joueur pour une game, environ de 0 à 100  
 (50 pour une game moyenne du rôle), calculé depuis ses stats envoyées par le Companion : la  
 somme des points de ses stats, rangées en cinq catégories (Global, Vs adversaire, Objectifs,  

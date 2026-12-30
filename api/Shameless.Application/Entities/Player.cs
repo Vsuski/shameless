@@ -52,13 +52,27 @@ public class Player
     public string? PeakSeason { get; set; }
     public int PeakLp { get; set; } = 0;
     
+    /// <summary>Son cost, au centième ; il s'affiche au dixième.</summary>
     public decimal CurrentCost { get; set; }
-    /// <summary>Vrai tant qu'il n'a pas cinq Games terminées au total, dont une notée (ADR 0034).</summary>
+
+    /// <summary>Son cost avant toute Game (ADR 0035), figé à la fin du placement ; null tant qu'il n'a aucune Game notée.</summary>
+    public decimal? CostDeDepart { get; set; }
+
+    /// <summary>Le Rang SoloQ d'où vient <see cref="CostDeDepart"/>, figé à la première Game notée ; null s'il n'était pas classé.</summary>
+    public string? RangDeDepartTier { get; set; }
+    public int? RangDeDepartDivision { get; set; }
+
+    /// <summary>
+    /// Vrai pour un Joueur d'avant l'ADR 0035 dont les Games restent à rejouer : posé par la migration, retiré par le
+    /// rejeu au démarrage de l'API.
+    /// </summary>
+    public bool CostARejouer { get; set; }
+
+    /// <summary>Vrai tant qu'il n'a pas cinq Games notées (ADR 0035).</summary>
     public bool IsPlacement { get; set; } = true;
 
     /// <summary>
-    /// Vrai s'il a fini son placement avant l'ADR 0034 : tous ses mois suivent la règle mensuelle, même recalculés, et
-    /// il garde son cost.
+    /// Plus lu depuis l'ADR 0035. La colonne reste pour qu'on puisse revenir à une version d'avant.
     /// </summary>
     public bool PlacementAncienneRegle { get; set; }
     
