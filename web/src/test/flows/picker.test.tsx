@@ -290,10 +290,10 @@ describe("Picker : Autorole puis Série", () => {
     renderApp("/soiree/picker");
 
     expect(await screen.findByRole("button", { name: "Au hasard" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Choisis en jeu" }));
+    await userEvent.click(screen.getByRole("button", { name: "Choisis en draft" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Relancer les rôles" })).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Choisis en jeu" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Choisis en draft" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("crée la série avec le format et Fearless choisis", async () => {
