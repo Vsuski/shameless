@@ -104,7 +104,7 @@ const participant = (
   cost: 3,
   championId: null,
   stats: stats(),
-  performance: { note: 80, role: "Mid", sourceDuRole: "Partie", composantes: [], noteOrigine: null },
+  performance: { note: 80, role: "Mid", sourceDuRole: "Partie", categories: [], adversaire: null, noteOrigine: null },
   champsCorriges: [],
   details: details(),
   place: null,
@@ -438,7 +438,7 @@ describe("Page d'une game : cas limites", () => {
 
 describe("Onglet Face à face", () => {
   it("montre un rôle à la fois, le vainqueur de chaque mesure, et passe d'un rôle à l'autre", async () => {
-    const note = (n: number) => ({ note: n, role: "Mid" as const, sourceDuRole: "Partie" as const, composantes: [], noteOrigine: null });
+    const note = (n: number) => ({ note: n, role: "Mid" as const, sourceDuRole: "Partie" as const, categories: [], adversaire: null, noteOrigine: null });
     ouvrirApp(
       recap({
         teamA: [

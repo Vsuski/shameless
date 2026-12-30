@@ -259,7 +259,7 @@ public class FicheJoueurTests(ApiFactory factory) : IntegrationTest(factory)
         var note = g1.GetProperty("performance");
         Assert.Equal("Top", note.GetProperty("role").GetString());
         Assert.InRange(note.GetProperty("note").GetInt32(), 0, 100);
-        Assert.NotEmpty(note.GetProperty("composantes").EnumerateArray());
+        Assert.NotEmpty(note.GetProperty("categories").EnumerateArray());
 
         // La note moyenne de la fiche est celle des deux games notées.
         var notes = new[] { g1, g2 }.Select(g => g.GetProperty("performance").GetProperty("note").GetInt32()).ToList();

@@ -84,6 +84,9 @@ export const STATS_VIDES: Schemas["StatsDuParticipant"] = {
   perks: null,
   sortsLances: null,
   pings: null,
+  champExperience: null,
+  firstBloodKill: null,
+  objectivesStolen: null,
 };
 
 /** Un participant sans valeur d'origine : aucune correction n'est visible. */

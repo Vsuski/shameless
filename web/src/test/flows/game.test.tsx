@@ -56,7 +56,8 @@ const note = (value: number): Schemas["NoteDePerformance"] => ({
   note: value,
   role: "Top",
   sourceDuRole: "Partie",
-  composantes: [],
+  categories: [],
+  adversaire: null,
   noteOrigine: null,
 });
 

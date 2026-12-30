@@ -8,49 +8,34 @@ import { renderApp } from "@/test/render";
 type Impact = Schemas["ImpactDuJoueur"];
 type Participant = Schemas["GameHistoryParticipantDto"];
 
-const impactDAlice: Impact = {
-  sousScores: [
+type Note = Schemas["NoteDePerformance"];
+
+const noteDAlice: Note = {
+  note: 74,
+  role: "Mid",
+  sourceDuRole: "Partie",
+  adversaire: { playerId: 2, championId: null },
+  noteOrigine: null,
+  categories: [
     {
-      groupe: "Global",
-      score: 74,
+      categorie: "Global",
       lettre: "A",
-      points: 74.4,
+      points: 34.4,
       lignes: [
-        { critere: "Kda", valeur: 5.25, score: 78, poids: 0.2, points: 15.6 },
-        { critere: "OrParMinute", valeur: 412, score: 66, poids: 0.2, points: 13.2 },
-        { critere: "PartDesDegats", valeur: 0.29, score: 61, poids: 0.1, points: 6.1 },
-        { critere: "Victoire", valeur: 1, score: 100, poids: 0.1, points: 10 },
+        { stat: "Kills", valeur: 7, points: 6.6 },
+        { stat: "Morts", valeur: 4, points: -3.3 },
+        { stat: "OrParMinute", valeur: 412, points: 13.2 },
+        { stat: "PremierSang", valeur: 1, points: 3 },
       ],
     },
-    {
-      groupe: "VsAdversaire",
-      score: 70,
-      lettre: "A",
-      points: 28.8,
-      lignes: [{ critere: "CsParMinute", valeur: 7.4, score: 72, poids: 0.2, points: 14.4 }],
-    },
-    {
-      groupe: "Objectifs",
-      score: 40,
-      lettre: "C",
-      points: 4,
-      lignes: [{ critere: "ObjectifsParMinute", valeur: 350, score: 40, poids: 0.1, points: 4 }],
-    },
-    {
-      groupe: "Equipe",
-      score: 50,
-      lettre: "C",
-      points: 5,
-      lignes: [{ critere: "ParticipationAuxKills", valeur: 0.65, score: 50, poids: 0.1, points: 5 }],
-    },
-    {
-      groupe: "Role",
-      score: 90,
-      lettre: "S+",
-      points: 9,
-      lignes: [{ critere: "VisionParMinute", valeur: 0.9, score: 90, poids: 0.1, points: 9 }],
-    },
+    { categorie: "VsAdversaire", lettre: "A", points: 14.4, lignes: [{ stat: "EcartDeCs", valeur: 24, points: 14.4 }] },
+    { categorie: "Objectifs", lettre: "C", points: 4, lignes: [{ stat: "DegatsAuxObjectifsParMinute", valeur: 350, points: 4 }] },
+    { categorie: "Equipe", lettre: "C", points: 5, lignes: [{ stat: "PartDesDegatsInfliges", valeur: 0.29, points: 5 }] },
+    { categorie: "Role", lettre: "S+", points: 9, lignes: [{ stat: "Tourelles", valeur: 3, points: 9 }] },
   ],
+};
+
+const impactDAlice: Impact = {
   faceAFace: {
     adversaireId: 2,
     role: "Mid",
@@ -73,7 +58,7 @@ const participant = (playerId: number, prenom: string, overrides: Partial<Partic
   cost: 3,
   championId: null,
   stats: { ...STATS_VIDES, kills: 7, deaths: 2, assists: 9, position: "Mid" },
-  performance: { note: 74, role: "Mid", sourceDuRole: "Partie", composantes: [], noteOrigine: null },
+  performance: { note: 74, role: "Mid", sourceDuRole: "Partie", categories: [], adversaire: null, noteOrigine: null },
   champsCorriges: [],
   details: null,
   place: null,
@@ -122,7 +107,7 @@ async function ouvrirImpactDAlice() {
 
 const jeu = () =>
   recap(
-    [participant(1, "Alice", { impact: impactDAlice })],
+    [participant(1, "Alice", { impact: impactDAlice, performance: noteDAlice })],
     [participant(2, "Bob", { stats: { ...STATS_VIDES, position: "Mid" } })],
   );
 
@@ -173,7 +158,7 @@ describe("Panneau Impact", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("montre dans l'onglet Global la lettre, les points et le tableau critère, valeur, score, points", async () => {
+  it("montre dans l'onglet Global la lettre, les points et le tableau stat, valeur, points", async () => {
     ouvrirApp(jeu());
     const panneau = await ouvrirImpactDAlice();
 
@@ -185,20 +170,18 @@ describe("Panneau Impact", () => {
       "Mid",
     ]);
     expect(within(panneau).getByRole("tab", { name: "Global" })).toHaveAttribute("aria-selected", "true");
-    expect(within(panneau).getByText("+74,4 points")).toBeInTheDocument();
+    expect(within(panneau).getByText("+34,4 points")).toBeInTheDocument();
     expect(within(panneau).getByLabelText("Lettre A")).toBeInTheDocument();
     const tableau = within(panneau).getByRole("table");
     expect(within(tableau).getAllByRole("columnheader").map((c) => c.textContent)).toEqual([
-      "Critère",
+      "Stat",
       "Valeur",
-      "Score",
       "Points",
     ]);
-    const kda = within(tableau).getByRole("row", { name: /KDA/ });
-    expect(within(kda).getAllByRole("cell").map((c) => c.textContent)).toEqual(["KDA", "5,3", "78", "+15,6"]);
-    const victoire = within(tableau).getByRole("row", { name: /Victoire/ });
-    expect(within(victoire).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Victoire", "oui", "100", "+10,0"]);
-    expect(within(tableau).getByRole("row", { name: /dégâts de l'équipe/ })).toHaveTextContent("29 %");
+    const morts = within(tableau).getByRole("row", { name: /Morts/ });
+    expect(within(morts).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Morts", "4", "-3,3"]);
+    const premierSang = within(tableau).getByRole("row", { name: /Premier sang/ });
+    expect(within(premierSang).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Premier sang", "oui", "+3,0"]);
   });
 
   it("change de groupe d'onglet en onglet, le rôle donnant le nom du dernier", async () => {
@@ -206,17 +189,17 @@ describe("Panneau Impact", () => {
     const panneau = await ouvrirImpactDAlice();
 
     await userEvent.click(within(panneau).getByRole("tab", { name: "Vs adversaire" }));
-    expect(within(panneau).getByRole("row", { name: /CS par minute/ })).toHaveTextContent("7,4");
-    expect(within(panneau).queryByRole("row", { name: /KDA/ })).not.toBeInTheDocument();
+    expect(within(panneau).getByRole("row", { name: /Écart de CS/ })).toHaveTextContent("24");
+    expect(within(panneau).queryByRole("row", { name: /Morts/ })).not.toBeInTheDocument();
 
     await userEvent.click(within(panneau).getByRole("tab", { name: "Mid" }));
-    expect(within(panneau).getByRole("row", { name: /Vision par minute/ })).toHaveTextContent("0,9");
+    expect(within(panneau).getByRole("row", { name: /Tourelles/ })).toHaveTextContent("3");
     expect(within(panneau).getByLabelText("Lettre S+")).toBeInTheDocument();
   });
 
   it("masque l'onglet d'un groupe absent", async () => {
-    const sansRole: Impact = { ...impactDAlice, sousScores: impactDAlice.sousScores.filter((s) => s.groupe !== "Role") };
-    ouvrirApp(recap([participant(1, "Alice", { impact: sansRole })], []));
+    const sansRole: Note = { ...noteDAlice, categories: noteDAlice.categories.filter((c) => c.categorie !== "Role") };
+    ouvrirApp(recap([participant(1, "Alice", { impact: impactDAlice, performance: sansRole })], []));
     const panneau = await ouvrirImpactDAlice();
 
     expect(within(panneau).queryByRole("tab", { name: "Mid" })).not.toBeInTheDocument();

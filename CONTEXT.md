@@ -202,17 +202,17 @@ cost n'est jamais remis à zéro.
 terminées, dont une notée). Une étiquette le dit à côté de son cost ; une fois fini, il ne revient pas.
 - **Cost mensuel** : le cost d'un joueur pour un mois, conservé mois par mois dans  
 `PlayerMonthlyCost` ; un nouveau mois n'efface pas l'historique.
-- **Note de performance** : la note de 0 à 100 d'un joueur pour une game, calculée depuis  
-ses stats envoyées par le Companion. Chaque critère (KDA, KP, CS, dégâts, vision,  
-objectifs, or par minute, part des kills, des dégâts et de l'or de l'équipe) est noté par  
-rapport aux références du rôle joué, puis pondéré selon ce rôle ; la victoire de la game est  
-une composante de plus (100 si gagnée, 0 sinon). Références et poids sont calés sur les  
-scores de dpm.lol (ADR 0011). Un critère non mesurable est omis et les poids renormalisés ;  
-une game saisie à la main n'a pas de note.
-- **Impact** : le détail d'un joueur pour une game : ses sous-scores par groupe (Global, Vs  
-adversaire, Objectifs, Équipe, Rôle) avec lettre (S+ à D) et lignes tirées de la note, et son  
-face-à-face à six axes (Survie, Utilité, Combat, Objectifs, Vision, Économie) contre  
-l'adversaire du même rôle (ADR 0011). Calculé à la lecture ; une stat absente masque sa ligne.
+- **Note de performance** : le score façon dpm.lol d'un joueur pour une game, environ de 0 à 100  
+(50 pour une game moyenne du rôle), calculé depuis ses stats envoyées par le Companion : la  
+somme des points de ses stats, rangées en cinq catégories (Global, Vs adversaire, Objectifs,  
+Équipe, Rôle) avec une lettre chacune (S+ à D). Les morts retirent des points. Barèmes par rôle  
+(ADR 0031) ; une stat absente est omise et les autres remises à l'échelle ; la victoire n'y entre  
+pas. Une game saisie à la main n'a pas de note.
+- **Adversaire direct** : pour un joueur d'une game, le seul joueur de l'autre Équipe au même rôle ;  
+la catégorie Vs adversaire de la note compare leurs XP, or, vision et CS.
+- **Impact** : le face-à-face d'un joueur pour une game, à six axes (Survie, Utilité, Combat,  
+Objectifs, Vision, Économie), contre son adversaire direct (ADR 0011). Calculé à la lecture ; une  
+stat absente masque son axe.
 - **Fiche Joueur** : la page d'un joueur : ses stats de customs sur ses games terminées  
 (winrate, KDA, CS/min, KP, dégâts, note de performance moyenne), par champion et par  
 rôle joué, l'historique de ses games avec leur note, son compte Discord lié, son cost  
