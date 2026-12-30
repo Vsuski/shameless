@@ -9,6 +9,12 @@ public class CustomGameParticipant
     /// <summary>Le Side joué par le participant dans cette game : "blue" | "red".</summary>
     public string Side { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Le rôle déclaré du joueur pour cette game, copié de la composition de la Série à la création de la game (ADR 0030).
+    /// Source prioritaire du rôle pour la note ; null pour les games d'avant, ou ajoutées sans Série.
+    /// </summary>
+    public Picker.Role? Role { get; set; }
+
     /// <summary>Le champion réellement joué (id Data Dragon, ex. « LeeSin »), donné par le rapport du Companion.</summary>
     public string? ChampionId { get; set; }
 

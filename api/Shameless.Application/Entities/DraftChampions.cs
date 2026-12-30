@@ -231,12 +231,6 @@ public class DraftChampions
     public string EquipeDuTour(int numero) => OrdreTournament.EquipeAttendue(numero, EquipeBlue);
 
     /// <summary>
-    /// Le rôle de l'Autorole du joueur dans la Série, révélé une fois la Draft de champions terminée ;
-    /// null avant, ou sans Autorole.
-    /// </summary>
-    public Role? RoleRevele(int playerId) => EstTerminee ? Game.Series?.RoleOf(playerId) : null;
-
-    /// <summary>
     /// Fearless : les champions réellement joués dans les games précédentes de la Série, d'après leurs
     /// rapports, sans doublon, dans l'ordre des games. Ils restent bannissables et pickables : l'app
     /// les montre, elle n'empêche rien. Null quand la Série n'est pas Fearless.

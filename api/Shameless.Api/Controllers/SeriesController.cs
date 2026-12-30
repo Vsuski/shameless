@@ -90,6 +90,40 @@ public sealed class SeriesController : ControllerBase
     }
 
     /// <summary>
+    /// Choisit le Side de l'Équipe A pour la prochaine game (ADR 0030) : "blue", "red" ou "pile-ou-face" (le serveur tire et
+    /// enregistre). Pour la première game comme à la place du perdant. Draft démarrée ou Série terminée : 409.
+    /// </summary>
+    [HttpPut("{id:int}/side")]
+    [ProducesResponseType<SeriesResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<SeriesResponse>> ChoisirSide(int id, [FromBody] ChoisirSideRequest request)
+    {
+        var result = await _seriesService.ChoisirSideAsync(id, request.Side);
+        if (!result.IsOk) return this.Refusal(result);
+
+        return result.Value!;
+    }
+
+    /// <summary>
+    /// Change le rôle déclaré d'un joueur de la composition courante (ADR 0030). Draft démarrée, Fearless après la game 1
+    /// ou Série terminée : 409.
+    /// </summary>
+    [HttpPut("{id:int}/roles/{playerId:int}")]
+    [ProducesResponseType<SeriesResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<SeriesResponse>> ChoisirRole(int id, int playerId, [FromBody] ChoisirRoleRequest request)
+    {
+        var result = await _seriesService.ChoisirRoleAsync(id, playerId, request.Role);
+        if (!result.IsOk) return this.Refusal(result);
+
+        return result.Value!;
+    }
+
+    /// <summary>
     /// Lance la Revanche d'une Série terminée : une nouvelle Série dans la même Soirée, encore
     /// ouverte, entre les mêmes Équipes dans leur dernière composition.
     /// </summary>

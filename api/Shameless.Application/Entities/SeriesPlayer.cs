@@ -10,7 +10,10 @@ public class SeriesPlayer
     public int PlayerId { get; set; }
     public string Equipe { get; set; } = Equipes.A; // "A" | "B"
 
-    /// <summary>Le rôle attribué par l'Autorole du Picker, null sans Autorole.</summary>
+    /// <summary>
+    /// Le rôle déclaré du joueur (ADR 0030) : pré-rempli par l'Autorole du Picker, sinon par son rôle principal, puis modifiable
+    /// par l'organisateur et le Capitaine de l'Équipe entre deux games. Null sans rôle.
+    /// </summary>
     public Role? Role { get; set; }
 
     /// <summary>

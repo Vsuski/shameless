@@ -8,6 +8,7 @@ import { CopyField } from "@/components/copy-field";
 import { EtatDuDm } from "@/components/etat-du-dm";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
+import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 import { LIEN_DU_COMPANION, lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
@@ -26,8 +27,8 @@ type Equipe = "A" | "B";
 const equipes = ["A", "B"] as const;
 
 /**
- * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, puis
- * leurs Liens et le Lien spectateur. Les secrets ne se trouvent qu'ici.
+ * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, le side et
+ * les rôles de la prochaine game (ADR 0030), puis leurs Liens et le Lien spectateur. Les secrets ne se trouvent qu'ici.
  */
 export function PreparationDeSerie({ series }: { series: Series }) {
   const params = { params: { path: { id: series.seriesId } } };
@@ -40,8 +41,11 @@ export function PreparationDeSerie({ series }: { series: Series }) {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-3 pt-6 pb-24 sm:px-6">
         <div>
           <h1 className="titre text-5xl">Prépare la Série</h1>
-          <p className="mt-2 text-lg text-zinc-300">La draft démarre toute seule dès que les deux capitaines sont prêts.</p>
+          <p className="mt-2 text-lg text-zinc-300">
+            Choisis le side et vérifie les rôles : la draft démarre toute seule dès que les deux capitaines sont prêts.
+          </p>
         </div>
+        {series.outcome === "EnCours" && <RolesEtSideDeLOrganisateur series={series} />}
         <LiensDeSerie seriesId={series.seriesId} />
       </div>
     </>

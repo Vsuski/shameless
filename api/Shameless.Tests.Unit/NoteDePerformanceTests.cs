@@ -333,8 +333,9 @@ public class NoteDePerformanceTests
     }
 
     [Fact]
-    public void Le_role_note_est_la_position_de_la_partie_sinon_celui_de_l_autorole_sinon_le_role_principal()
+    public void Le_role_note_est_le_role_declare_sinon_la_position_de_la_partie_sinon_celui_de_l_autorole_sinon_le_role_principal()
     {
+        Assert.Equal(new RoleJoue(Role.Support, SourceDuRole.Declare), RoleJoue.Determiner(Role.Jungle, Role.Top, Role.Mid, roleDeclare: Role.Support));
         Assert.Equal(new RoleJoue(Role.Jungle, SourceDuRole.Partie), RoleJoue.Determiner(Role.Jungle, Role.Top, Role.Mid));
         Assert.Equal(new RoleJoue(Role.Top, SourceDuRole.Autorole), RoleJoue.Determiner(null, Role.Top, Role.Mid));
         Assert.Equal(new RoleJoue(Role.Mid, SourceDuRole.RolePrincipal), RoleJoue.Determiner(null, null, Role.Mid));

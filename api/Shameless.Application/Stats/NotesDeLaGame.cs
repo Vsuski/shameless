@@ -69,9 +69,10 @@ public static class NotesDeLaGame
     private static bool? Gagnee(CustomGame game, CustomGameParticipant participant) =>
         game.WinningTeam is { } vainqueur ? vainqueur == game.EquipeOn(participant.Side) : null;
 
-    /// <summary>Le rôle joué par le participant : position de la partie, sinon Autorole, sinon rôle principal.</summary>
+    /// <summary>Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon Autorole, sinon rôle principal.</summary>
     internal static RoleJoue RoleJoueDe(CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats) =>
-        RoleJoue.Determiner(stats?.Position, AutoroleDe(game, participant.PlayerId), Autorole.RolePrincipal(participant.Player.MainRole));
+        RoleJoue.Determiner(stats?.Position, AutoroleDe(game, participant.PlayerId), Autorole.RolePrincipal(participant.Player.MainRole),
+            participant.Role);
 
     /// <summary>La durée de la game envoyée par le Companion, null sans données.</summary>
     internal static int? DureeDe(CustomGame game) => DonneesDuMatch.Lire(game.RiotMatchData)?.DurationSeconds;

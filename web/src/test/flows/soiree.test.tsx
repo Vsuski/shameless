@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -63,6 +63,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
       startedAt: null,
     },
   ],
+  preparation: preparation(),
   ...overrides,
 });
 

@@ -80,5 +80,44 @@ public sealed class LiensController : ControllerBase
         if (!result.IsOk) return this.Refusal(result);
 
         return AccesParLienResponse.From(this.AccesParLien(), result.Value!);
+    
+    }
+
+    /// <summary>
+    /// Sans connexion, par un Lien capitaine : le Capitaine de l'Équipe qui a perdu la game précédente choisit son Side
+    /// ("blue" | "red") pour la suivante (ADR 0030). Première game, Équipe gagnante, draft démarrée ou Série terminée : 409.
+    /// </summary>
+    [HttpPut("liens/{lien}/side")]
+    [AccesParLien(CapitaineRequis = true)]
+    [ProducesResponseType<AccesParLienResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<AccesParLienResponse>> ChoisirSide(string lien, [FromBody] ChoisirSideRequest request)
+    {
+        var result = await _series.ChoisirSideParLienAsync(lien, request.Side);
+        if (!result.IsOk) return this.Refusal(result);
+
+        return AccesParLienResponse.From(this.AccesParLien(), result.Value!);
+    }
+
+    /// <summary>
+    /// Sans connexion, par un Lien capitaine : le Capitaine change le rôle déclaré d'un joueur de son Équipe (ADR 0030).
+    /// Joueur d'une autre Équipe : 400 ; draft démarrée, Fearless après la game 1 ou Série terminée : 409.
+    /// </summary>
+    [HttpPut("liens/{lien}/roles/{playerId:int}")]
+    [AccesParLien(CapitaineRequis = true)]
+    [ProducesResponseType<AccesParLienResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<AccesParLienResponse>> ChoisirRole(string lien, int playerId, [FromBody] ChoisirRoleRequest request)
+    {
+        var result = await _series.ChoisirRoleParLienAsync(lien, playerId, request.Role);
+        if (!result.IsOk) return this.Refusal(result);
+
+        return AccesParLienResponse.From(this.AccesParLien(), result.Value!);
     }
 }

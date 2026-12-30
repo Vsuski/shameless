@@ -7,8 +7,7 @@ namespace Shameless.Api.Models.Responses.ChampionDraft;
 /// <summary>
 /// L'état d'une Draft de champions : les vingt tours de l'ordre Tournament avec l'Équipe attendue à
 /// chacun, les tours joués, le tour courant et l'Équipe attendue, les deux
-/// Équipes de la game et leurs capitaines. Les rôles de l'Autorole n'apparaissent qu'une fois la Draft
-/// terminée. En Fearless, les champions réellement joués dans les games précédentes de la Série
+/// Équipes de la game, avec leurs rôles déclarés (ADR 0030), et leurs capitaines. En Fearless, les champions réellement joués dans les games précédentes de la Série
 /// (d'après les rapports) : ils restent bannissables et pickables ; null sans Fearless. Aucun lien
 /// d'accès n'y figure.
 /// </summary>
@@ -80,7 +79,7 @@ public sealed record DraftChampionsResponse(
 
         List<GameParticipantDto> Joueurs(string equipe) =>
             game.ParticipantsOf(equipe)
-                .Select(p => GameParticipantDto.From(p.Player, draft.RoleRevele(p.PlayerId)))
+                .Select(p => GameParticipantDto.From(p.Player, p.Role ?? series.RoleOf(p.PlayerId)))
                 .ToList();
     }
 }

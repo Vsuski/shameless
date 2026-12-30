@@ -17,6 +17,7 @@ public class ResetDeLaDraftTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var serie = await CreateSerieAsync(client);
         await DesignerLesCapitainesAbsentsAsync(client, serie.SeriesId);
+        await PreparerLaGameAsync(client, serie.SeriesId);
         var liens = await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}/liens", Ct));
         var a = liens.GetProperty("lienCapitaineA").GetString()!;
         var b = liens.GetProperty("lienCapitaineB").GetString()!;

@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { Schemas } from "@/api/client";
 import { mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -48,6 +48,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   capitaineA: 2,
   capitaineB: 3,
   games: [game(21), game(22, { status: "pending", winner: null })],
+  preparation: preparation(),
   ...overrides,
 });
 

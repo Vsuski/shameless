@@ -1,3 +1,4 @@
+using Shameless.Application.DTOs.Match;
 using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 using Shameless.Application.Services;
@@ -49,8 +50,16 @@ public sealed record DmResponse(string Etat, string? Capitaine);
 /// faux pour un Lien spectateur. <c>PretPossible</c> : la Série est en cours et aucune Draft de champions
 /// n'est ouverte sur une game en attente, donc le Capitaine peut se déclarer prêt pour la prochaine game.
 /// </summary>
-public sealed record AccesParLienResponse(int SeriesId, PorteeLien Portee, string? Equipe, bool Pret, bool AdversairePret, bool PretPossible)
+public sealed record AccesParLienResponse(
+    int SeriesId,
+    PorteeLien Portee,
+    string? Equipe,
+    bool Pret,
+    bool AdversairePret,
+    bool PretPossible,
+    string? PretRefuse, // pourquoi le Capitaine ne peut pas encore être prêt (side, rôles), null sinon
+    PreparationDeLaGame? Preparation) // la prochaine game : rôles et side (ADR 0030)
 {
     public static AccesParLienResponse From(AccesParLien acces, EtatDuPret pret) =>
-        new(acces.SeriesId, acces.Portee, acces.Equipe, pret.Pret, pret.AdversairePret, pret.PretPossible);
+        new(acces.SeriesId, acces.Portee, acces.Equipe, pret.Pret, pret.AdversairePret, pret.PretPossible, pret.PretRefuse, pret.Preparation);
 }

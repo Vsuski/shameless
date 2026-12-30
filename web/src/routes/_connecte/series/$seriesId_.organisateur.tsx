@@ -9,6 +9,7 @@ import { GameDejaJouee } from "@/components/game-deja-jouee";
 import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
+import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
 import { SeriesOptionsForm } from "@/components/series-options-form";
 import { Badge } from "@/components/ui/badge";
@@ -116,7 +117,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
   );
 }
 
-/** Saisit le résultat de la game en cours ; la game suivante s'ouvre quand les deux Capitaines sont prêts (Side automatique : pile ou face, puis alternance). */
+/** Saisit le résultat de la game en cours ; entre deux games, le side et les rôles de la suivante (ADR 0030), qui s'ouvre quand les deux Capitaines sont prêts. */
 function GamePanel({ series }: { series: Series }) {
   const refresh = useRefreshSeries();
   const pending = pendingGame(series);
@@ -162,6 +163,7 @@ function GamePanel({ series }: { series: Series }) {
           <p className="text-zinc-300">
             La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts, chacun depuis son Lien capitaine. Rien à lancer ici.
           </p>
+          <RolesEtSideDeLOrganisateur series={series} />
           <GameDejaJouee series={series} onAjoutee={refresh} />
         </>
       )}

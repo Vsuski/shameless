@@ -98,6 +98,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("privee");
 
+                    b.Property<string>("SideEquipeAProchaineGame")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("side_equipe_a_prochaine_game");
+
                     b.Property<int?>("SoireeId")
                         .HasColumnType("integer")
                         .HasColumnName("soiree_id");
@@ -430,6 +435,10 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<string>("RiotParticipantData")
                         .HasColumnType("jsonb")
                         .HasColumnName("riot_participant_data");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
 
                     b.Property<string>("Side")
                         .IsRequired()

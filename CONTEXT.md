@@ -74,9 +74,14 @@ jouée, sauf si un Administrateur a changé cet ordre.
 - **Équipe** : les cinq joueurs d'un même camp dans une série. Une équipe garde son  
 identité d'une game à l'autre, même si elle change de side.
 - **Side** : le camp sur la carte pour une game donnée, `blue` ou `red`. À ne pas  
-confondre avec l'équipe. Alterné automatiquement d'une game à l'autre ; celui de la  
-première game est tiré à pile ou face. Il n'est jamais choisi à la main : le Rapport du  
-Companion fait foi après la partie.
+confondre avec l'équipe. Choisi avant la draft de chaque game (ADR 0030) : pour la game 1 par  
+l'organisateur (Équipe A blue, Équipe A red ou pile ou face tiré par le serveur), ensuite par le  
+perdant de la game précédente depuis son Lien capitaine, ou par l'organisateur à sa place. Le Rapport  
+du Companion fait foi après la partie.
+- **Rôle déclaré** : le rôle (Top, Jungle, Mid, Adc, Support) d'un joueur pour la prochaine game,  
+pré-rempli par l'Autorole sinon par son rôle principal, modifiable par l'organisateur et par le  
+Capitaine de son Équipe entre deux games (figé après la game 1 en Fearless). Copié sur la game à sa  
+création, il passe avant la position du Companion pour la note (ADR 0030).
 - **Série** : une suite de games entre les deux mêmes équipes. Entité `BestOfSeries`.  
 Formats : BO1, BO2, BO3, BO5. Une série finit **gagnée** (une équipe atteint le nombre  
 de victoires du format), **nulle** (BO2 terminé à 1-1) ou **interrompue**.
@@ -105,7 +110,7 @@ format et options, score, les deux Équipes, la liste des Games avec leur vainqu
 ne montre ni Capitaine, ni lien, ni code, ni commande.
 - **Écran de préparation** : l'écran réservé à l'organisateur, affiché juste après la  
 création de la Série. Il montre les Équipes, affiche les Capitaines en lecture seule (ils se  
-désignent dans le Picker), donne les deux Liens capitaine, et le Lien spectateur, et montre pour chaque  
+désignent dans le Picker), fait choisir le Side et les rôles de la prochaine game, donne les deux Liens capitaine, et le Lien spectateur, et montre pour chaque  
 Capitaine s'il a rejoint et s'il est prêt, relu régulièrement sans recharger. Il n'a aucun bouton  
 pour lancer la draft : elle démarre toute seule quand les deux Capitaines sont prêts. Il se rouvre  
 depuis l'Espace organisateur.
@@ -140,7 +145,8 @@ la Série ni sur le récap du Picker.
 - **Capitaine rejoint** : un Capitaine a rejoint dès que son Lien capitaine a été ouvert  
 une première fois ; la mémoire en est conservée côté API.
 - **Prêt** : l'état d'un Capitaine qui a rejoint et se déclare là, sur sa page de draft. Il ne  
-peut l'être qu'après avoir rejoint, et se remet « pas prêt » tant que l'autre ne l'est pas. Quand  
+peut l'être qu'après avoir rejoint, une fois le Side de la game choisi et les cinq rôles de son Équipe  
+déclarés, et se remet « pas prêt » tant que l'autre ne l'est pas. Quand  
 les deux sont prêts, la Game est créée et la Draft de champions démarre sans autre clic. Cela vaut  
 pour chaque game de la Série, la première comme les suivantes (l'API dit au lien si « prêt » est encore  
 possible : Série en cours et aucune draft ouverte). Changer de Capitaine, renouveler son lien ou  

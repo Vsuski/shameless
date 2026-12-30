@@ -18,6 +18,10 @@ public class PretDesCapitainesTests(ApiFactory factory) : IntegrationTest(factor
     {
         var serie = await CreateSerieAsync(client, format);
         await DesignerLesCapitainesAbsentsAsync(client, serie.SeriesId);
+        // Rôles complets et side de la game 1 : Équipe A en blue (pile ou face imposé).
+        Factory.Random.ImposerLeProchainTirage(0);
+        await PreparerLaGameAsync(client, serie.SeriesId);
+        Factory.Random.LibererLeTirage();
         var liens = await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}/liens", Ct));
         return new Serie(serie.SeriesId,
             liens.GetProperty("lienCapitaineA").GetString()!,
@@ -103,9 +107,7 @@ public class PretDesCapitainesTests(ApiFactory factory) : IntegrationTest(factor
         await RejoindreAsync(serie.LienB);
 
         await SeMettrePretAsync(serie.LienA);
-        Factory.Random.ImposerLeProchainTirage(0);
         (await SeMettrePretAsync(serie.LienB)).EnsureSuccessStatusCode();
-        Factory.Random.LibererLeTirage();
 
         var games = (await SerieAsync(client, serie.Id)).GetProperty("games");
         Assert.Equal(1, games.GetArrayLength());
@@ -190,18 +192,17 @@ public class PretDesCapitainesTests(ApiFactory factory) : IntegrationTest(factor
     }
 
     [Fact]
-    public async Task Apres_une_game_terminee_les_capitaines_se_remettent_prets_et_la_game_suivante_s_ouvre_avec_le_side_inverse()
+    public async Task Apres_une_game_terminee_les_capitaines_se_remettent_prets_et_la_game_suivante_s_ouvre_avec_le_side_choisi()
     {
         var client = Factory.CreateSignedInClient();
         var serie = await PreparerAsync(client);
         await RejoindreAsync(serie.LienA);
         await RejoindreAsync(serie.LienB);
         await SeMettrePretAsync(serie.LienA);
-        Factory.Random.ImposerLeProchainTirage(0);
         await SeMettrePretAsync(serie.LienB);
-        Factory.Random.LibererLeTirage();
         var premiere = (await SerieAsync(client, serie.Id)).GetProperty("games")[0].GetProperty("id").GetInt32();
         await ReadJsonAsync(await client.PutAsJsonAsync($"/games/{premiere}/result", new { winner = "A" }, Ct));
+        await PreparerLaGameAsync(client, serie.Id);
 
         await SeMettrePretAsync(serie.LienA);
         var reponse = await ReadJsonAsync(await SeMettrePretAsync(serie.LienB));
