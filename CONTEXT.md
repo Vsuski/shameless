@@ -137,6 +137,10 @@ hasard pur. Ne forme pas les équipes.
 choisissent cinq champions pour leur Équipe, dans l'ordre fixe du mode Tournament.  
 Les champions sont choisis pour l'Équipe, pas pour un joueur : qui joue quoi se  
 décide en vocal. À ne pas confondre avec la **Draft**, qui forme les équipes.
+- **Seuil anti-OTP** : dans une Série, une Équipe ne bannit pas un même champion plus de  
+N fois, N = (format + 1) / 2 : BO2 1, BO3 2, BO5 3 (sans objet en BO1). Compté par Équipe : les  
+bans de l'autre Équipe ne comptent pas. Au-delà, le champion est « plus bannissable » pour elle ;  
+il reste pickable. Calculé, non réglable (ADR 0033).
 - **Capitaine** : le joueur qui mène une Équipe dans une Draft ou une Draft de  
 champions. Ceux de la Draft le restent pour la Draft de champions ; après une  
 Roulette, l'organisateur en désigne un par Équipe dans le Picker (étape « Capitaines »). Un joueur  

@@ -786,9 +786,13 @@ function ChoixChampion({
   const [voie, setVoie] = useState<Voie | null>(null);
   const pris = championsPris(draft.actions);
   const dejaJoues = new Set(draft.championsDejaJoues ?? []);
+  // Seuil anti-OTP (ADR 0033) : au tour de ban, ceux que l'Équipe du tour ne peut plus bannir.
+  const plusBannissables = new Set(
+    tour.action === "ban" ? (tour.equipe === "A" ? draft.championsPlusBannissablesA : draft.championsPlusBannissablesB) : [],
+  );
   const verbe = tour.action === "ban" ? "Bannir" : "Choisir";
   const nomChoisi = champions.find((c) => c.id === choisi)?.name;
-  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !jeu.pending;
+  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !plusBannissables.has(choisi) && !jeu.pending;
   const valider = () => {
     if (!jouable) return;
     bruit("verrou");
@@ -832,14 +836,15 @@ function ChoixChampion({
         {filtrerChampions(champions, recherche, voie).map((c) => {
           const indisponible = pris.has(c.id);
           const dejaJoue = dejaJoues.has(c.id);
+          const plusBannissable = plusBannissables.has(c.id);
           return (
             <li key={c.id}>
               <button
                 type="button"
                 title={c.name}
-                disabled={indisponible || !jeu}
+                disabled={indisponible || plusBannissable || !jeu}
                 aria-pressed={choisi === c.id}
-                onPointerEnter={() => jeu && !indisponible && bruit("survol")}
+                onPointerEnter={() => jeu && !indisponible && !plusBannissable && bruit("survol")}
                 onClick={() => { bruit("clic"); onChoisir(c.id); }}
                 onDoubleClick={valider}
                 className={cn(
@@ -848,17 +853,20 @@ function ChoixChampion({
                   choisi === c.id && "draft-vise z-10 scale-115",
                 )}
               >
-                <img src={c.imageUrl} alt="" loading="lazy" className={cn("size-full scale-110", indisponible && "opacity-25 grayscale", dejaJoue && "opacity-50 grayscale")} />
+                <img src={c.imageUrl} alt="" loading="lazy" className={cn("size-full scale-110", indisponible && "opacity-25 grayscale", (dejaJoue || plusBannissable) && "opacity-50 grayscale")} />
                 <span className="sr-only">{c.name}</span>
                 {choisi === c.id && <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/35"><IconeAction strokeWidth={2.6} className="tampon size-7 text-white" /></span>}
                 {indisponible && <BanIcon aria-hidden className="absolute inset-0 m-auto size-6 text-white/45" />}
-                {dejaJoue && (
+                {plusBannissable ? (
+                  <span className="absolute inset-x-0 bottom-0 bg-black/80 text-center text-[10px] leading-tight text-white">Plus bannissable</span>
+                ) : dejaJoue && (
                   <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-black/80 text-[11px] text-white">
                     <HistoryIcon aria-hidden className="size-3" />
                     <span>Joué</span>
                   </span>
                 )}
                 {dejaJoue && <span className="sr-only">(déjà joué dans la Série)</span>}
+                {plusBannissable && <span className="sr-only">(plus bannissable par cette Équipe)</span>}
                 {indisponible && <span className="sr-only">(indisponible)</span>}
               </button>
             </li>

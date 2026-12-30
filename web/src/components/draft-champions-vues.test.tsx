@@ -51,6 +51,8 @@ const draft: Schemas["DraftChampionsResponse"] = {
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 };
 
 function mock() {

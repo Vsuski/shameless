@@ -246,6 +246,27 @@ public class DraftChampions
             .ToList()
         : null;
 
+    /// <summary>
+    /// Seuil anti-OTP (ADR 0033) : les champions que <paramref name="equipe"/> a déjà bannis autant de fois que la Série
+    /// le permet dans ses autres games (BO2 1, BO3 2, BO5 3) ; elle ne peut plus les bannir. Les bans de l'autre Équipe
+    /// ne comptent pas. Demande <c>Game.Series.Games.DraftChampions.Actions</c> chargés.
+    /// </summary>
+    public IReadOnlyList<string> ChampionsPlusBannissables(string equipe)
+    {
+        if (Game.Series is not { } series) return [];
+        var seuil = (series.Format + 1) / 2;
+        return series.Games
+            .Where(g => g.Id != GameId && g.DraftChampions != null)
+            .SelectMany(g => g.DraftChampions!.Actions
+                .Where(a => OrdreTournament.Tour(a.Numero).Action == ActionsDraft.Ban
+                            && OrdreTournament.EquipeAttendue(a.Numero, g.EquipeOn(Sides.Blue)) == equipe))
+            .GroupBy(a => a.ChampionId)
+            .Where(bans => bans.Count() >= seuil)
+            .Select(bans => bans.Key)
+            .Order()
+            .ToList();
+    }
+
     /// <summary>Les champions pickés par une Équipe, dans l'ordre de la draft. Demande <c>Game</c> chargée.</summary>
     public IEnumerable<string> PicksDe(string equipe) => Actions
         .Where(a => OrdreTournament.Tour(a.Numero).Action == ActionsDraft.Pick

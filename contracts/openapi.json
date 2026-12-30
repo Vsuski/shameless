@@ -13097,7 +13097,9 @@
           "pause",
           "repriseDemandee",
           "pauseDisponibleA",
-          "pauseDisponibleB"
+          "pauseDisponibleB",
+          "championsPlusBannissablesA",
+          "championsPlusBannissablesB"
         ],
         "type": "object",
         "properties": {
@@ -13223,6 +13225,18 @@
           },
           "pauseDisponibleB": {
             "type": "boolean"
+          },
+          "championsPlusBannissablesA": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "championsPlusBannissablesB": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
