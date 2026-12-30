@@ -90,8 +90,8 @@ public static class SnapshotsDuBot
             Champion: champion,
             OldTier: ReglesDuCost.TierDuCost(ancien),
             NewTier: ReglesDuCost.TierDuCost(nouveau),
-            OldCost: ancien,
-            NewCost: nouveau);
+            OldCost: ReglesDuCost.AuDixieme(ancien),
+            NewCost: ReglesDuCost.AuDixieme(nouveau));
     }
 
     private static EquipeDuSnapshot EquipeDeLaSerie(BestOfSeries series, string equipe) => new(

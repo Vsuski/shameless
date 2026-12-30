@@ -82,7 +82,7 @@ function Barres({ joueurs }: { joueurs: Joueur[] }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-doux">Glisse la barre d'un joueur pour fixer son cost de départ : les games suivantes ne l'écrasent plus. Clique sur lui pour modifier sa fiche.</p>
+        <p className="max-w-xl text-doux">Glisse la barre d'un joueur pour fixer son cost au début du mois : les games du mois s'y ajoutent, puis les suivantes. Clique sur lui pour modifier sa fiche.</p>
         <label className="relative">
           <SearchIcon aria-hidden className="absolute top-3 left-3.5 size-5 text-doux" />
           <Input

@@ -12,7 +12,7 @@ import {
 } from "@/components/icones-de-jeu/icones-catalogue";
 import { dateHeureLabel, ilYALabel } from "@/lib/dates";
 import { EtiquetteGameDePlacement } from "@/components/rank";
-import { variationDuCost } from "@/lib/cost";
+import { bonusText, costText, gainText, sensDuGain, serieText } from "@/lib/cost";
 import { decimalLabel } from "@/lib/fiche";
 import { csParMinute, dureeLabel, ratioKda, titreDeBadge } from "@/lib/game";
 import { PanneauDeGame } from "@/components/panneau-de-game";
@@ -26,7 +26,6 @@ const placeLabel = (place: number) => (place === 1 ? "1er" : `${place}e`);
 
 /** Durée et ancienneté, les points gagnés ou perdus sur le cost, le résultat, puis le placement : ce que la ligne dit de la game avant son champion. */
 function Contexte({ game: g }: { game: Game }) {
-  const cost = variationDuCost(g.variationDuCost);
   return (
     <div className="flex w-24 shrink-0 flex-col gap-0.5 leading-tight">
       <span
@@ -36,10 +35,18 @@ function Contexte({ game: g }: { game: Game }) {
         {g.dureeSecondes != null && <>{dureeLabel(g.dureeSecondes)} </>}
         {ilYALabel(g.playedAt)}
       </span>
-      {cost && (
-        <span className={cn("text-base font-bold", COULEUR_DU_SENS[cost.sens])} title="Points gagnés ou perdus sur le cost">
+      {g.cost && (
+        <span
+          className={cn("text-base font-bold whitespace-nowrap", COULEUR_DU_SENS[sensDuGain(g.cost.gain)])}
+          title="Points gagnés ou perdus sur le cost"
+        >
           <span className="sr-only">Cost : </span>
-          {cost.texte}
+          {gainText(g.cost.gain)}
+        </span>
+      )}
+      {g.cost && bonusText(g.cost) && (
+        <span className="text-xs font-semibold text-or" title={`Bonus : ${serieText(g.cost.serie, g.victoire)}`}>
+          {g.cost.serie} d'affilée {bonusText(g.cost)}
         </span>
       )}
       <span
@@ -50,8 +57,44 @@ function Contexte({ game: g }: { game: Game }) {
       >
         {g.victoire ? "Victoire" : "Défaite"}
       </span>
-      <EtiquetteGameDePlacement numero={g.numeroDePlacement} />
+      <EtiquetteGameDePlacement numero={g.cost?.numeroDePlacement} />
     </div>
+  );
+}
+
+/** D'où viennent les points d'une game, dans son panneau déplié : la note face à la note attendue, le résultat, la série. */
+function DetailDuGain({ game: g }: { game: Game }) {
+  if (!g.cost)
+    return <p className="px-4 pt-3 text-sm text-doux">Cost : pas de note de performance, la game ne l'a pas fait bouger.</p>;
+  const { gain, gainSansBonus, costAvant, costApres, note, noteAttendue, serie } = g.cost;
+  const bonus = bonusText(g.cost);
+  return (
+    <dl aria-label="Détail du gain de cost" className="flex flex-wrap gap-x-6 gap-y-1 px-4 pt-3 text-sm [&_dt]:text-doux [&>div]:flex [&>div]:gap-1.5">
+      <div>
+        <dt>Cost</dt>
+        <dd className="font-semibold">
+          {costText(costAvant)} → {costText(costApres)} <span className={COULEUR_DU_SENS[sensDuGain(gain)]}>({gainText(gain)})</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Note</dt>
+        <dd>
+          {note} pour {decimalLabel(noteAttendue)} attendus
+        </dd>
+      </div>
+      <div>
+        <dt>Résultat</dt>
+        <dd>{g.victoire ? "Victoire" : "Défaite"}</dd>
+      </div>
+      {bonus && (
+        <div>
+          <dt>Bonus</dt>
+          <dd>
+            <span className="font-semibold text-or">{bonus}</span> pour {serieText(serie, g.victoire)} ({gainText(gainSansBonus)} sans bonus)
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
@@ -272,7 +315,12 @@ export function LigneDeGame({ game: g, prenom }: { game: Game; prenom: string })
           </svg>
         </button>
       </div>
-      {depliee && <PanneauDeGame gameId={g.gameId} />}
+      {depliee && (
+        <>
+          <DetailDuGain game={g} />
+          <PanneauDeGame gameId={g.gameId} />
+        </>
+      )}
     </div>
   );
 }

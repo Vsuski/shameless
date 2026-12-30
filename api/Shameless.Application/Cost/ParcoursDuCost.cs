@@ -2,132 +2,114 @@ using Shameless.Application.Entities;
 
 namespace Shameless.Application.Cost;
 
-/// <summary>Une Game terminée d'un Joueur, à sa date de lancement.</summary>
-public sealed record GameJouee(int Id, DateTime PlayedAt, GameDuMois Resultat)
+/// <summary>Une Game terminée d'un Joueur : sa date de lancement, son résultat et sa note de performance (null sans stats).</summary>
+public sealed record GameJouee(int Id, DateTime PlayedAt, bool Gagnee, int? Note)
 {
     public DateOnly Mois => new(PlayedAt.Year, PlayedAt.Month, 1);
 }
 
-/// <summary>L'effet d'une Game sur le cost du Joueur.</summary>
-/// <param name="Variation">Les points gagnés ou perdus quand elle s'est terminée.</param>
-/// <param name="NumeroDePlacement">Son rang parmi les Games de placement (à partir de 1), null hors placement.</param>
-public sealed record EffetSurLeCost(decimal Variation, int? NumeroDePlacement);
+/// <summary>D'où vient le cost de départ d'un mois.</summary>
+public enum SourceDuCostDeDepart
+{
+    /// <summary>Le cost final du dernier mois conservé dans l'historique.</summary>
+    MoisPrecedent,
+
+    /// <summary>Pas d'historique de cost : le Rang SoloQ, relevé par le Peak, sert d'indicateur initial (ADR 0035).</summary>
+    RangSoloQ,
+
+    /// <summary>Le cost fixé par un admin pour ce mois.</summary>
+    FixeParAdmin
+}
 
 /// <summary>
-/// Le cost d'un Joueur au fil de ses Games terminées (ADR 0034) : le placement sur ses cinq premières, puis la règle
-/// mensuelle. Sans accès à la base : l'historique est lu, jamais modifié.
+/// Le cost d'un Joueur au fil de ses Games terminées (ADR 0035) : chaque Game notée le fait bouger, dans l'ordre
+/// chronologique. Pur : l'historique est lu, jamais modifié.
 /// </summary>
-public sealed class ParcoursDuCost
+/// <param name="Cost">Le cost après la dernière Game.</param>
+/// <param name="Gains">Un gain par Game notée, dans l'ordre.</param>
+/// <param name="Mois">
+/// Les mois de l'historique et ceux joués, dans l'ordre. Un mois repris de l'ancienne application en est absent : il garde
+/// sa ligne.
+/// </param>
+public sealed record ParcoursDuCost(decimal Cost, IReadOnlyList<GainDeCost> Gains, IReadOnlyList<PlayerMonthlyCost> Mois)
 {
-    private readonly IReadOnlyCollection<PlayerMonthlyCost> _historique;
-    private readonly decimal _costInitial;
-    private readonly bool _sansPlacement;
-    private readonly List<GameJouee> _games;
+    public bool EnPlacement => Gains.Count < ReglesDuCost.GamesDePlacement;
 
-    /// <param name="historique">Les mois enregistrés du Joueur.</param>
-    /// <param name="costInitial">Son cost de départ sans historique.</param>
-    /// <param name="games">Ses Games terminées ; celles du mois calculé suffisent avec <paramref name="sansPlacement"/>.</param>
-    /// <param name="sansPlacement">Vrai si le placement ne concerne aucun des mois calculés.</param>
-    public ParcoursDuCost(
-        IReadOnlyCollection<PlayerMonthlyCost> historique, decimal costInitial, IEnumerable<GameJouee> games, bool sansPlacement)
+    /// <param name="costInitial">Le cost du Joueur avant toute Game.</param>
+    /// <param name="historique">Ses mois enregistrés : seuls les costs fixés par un admin et les mois repris y sont lus.</param>
+    /// <param name="games">Toutes ses Games terminées, dans n'importe quel ordre.</param>
+    public static ParcoursDuCost Rejouer(
+        int playerId, decimal costInitial, IReadOnlyCollection<PlayerMonthlyCost> historique, IEnumerable<GameJouee> games)
     {
-        _historique = historique;
-        _costInitial = costInitial;
-        _sansPlacement = sansPlacement;
-        _games = games.OrderBy(g => g.PlayedAt).ThenBy(g => g.Id).ToList();
-    }
+        var parMois = games.OrderBy(g => g.PlayedAt).ThenBy(g => g.Id).ToLookup(g => g.Mois);
+        var lignes = historique.ToDictionary(m => DateOnly.FromDateTime(m.Month));
+        var cost = ReglesDuCost.Borner(costInitial);
+        var gains = new List<GainDeCost>();
+        var mois = new List<PlayerMonthlyCost>();
+        var (serie, serieGagnee) = (0, false);
+        var source = SourceDuCostDeDepart.RangSoloQ;
 
-    public bool EnPlacement => !_sansPlacement && !PlacementDe(_games).Fini;
-
-    /// <summary>Le cost du mois, avec toutes ses Games.</summary>
-    public CostMensuel DuMois(DateOnly mois) => Calculer(mois, _games.Where(g => g.Mois <= mois).ToList());
-
-    /// <summary>
-    /// L'effet de chaque Game sur le cost, par id. Une Game d'un mois sans cost calculé (repris de l'ancienne application)
-    /// est absente.
-    /// </summary>
-    public IReadOnlyDictionary<int, EffetSurLeCost> EffetsParGame()
-    {
-        var effets = new Dictionary<int, EffetSurLeCost>();
-        var gamesDePlacement = _sansPlacement ? 0 : PlacementDe(_games).Nombre;
-        foreach (var mois in _games.Select(g => g.Mois).Distinct())
+        foreach (var m in lignes.Keys.Concat(parMois.Select(g => g.Key)).Distinct().Order())
         {
-            if (!_historique.Any(m => MoisDe(m) == mois && m.CostDeDepart is not null)) continue;
-
-            var jouees = _games.Where(g => g.Mois < mois).ToList();
-            var avant = Calculer(mois, jouees).Cost;
-            foreach (var game in _games.Where(g => g.Mois == mois))
+            var ligne = lignes.GetValueOrDefault(m);
+            var jouees = parMois[m].ToList();
+            // Repris de l'ancienne application, sans Game à rejouer : on repart de son cost final.
+            if (ligne is { CostDeDepart: null } && jouees.All(g => g.Note is null))
             {
-                jouees.Add(game);
-                var apres = Calculer(mois, jouees).Cost;
-                // jouees contient toutes les Games jusqu'à celle-ci : son compte est le rang de la Game.
-                effets[game.Id] = new EffetSurLeCost(apres - avant, jouees.Count <= gamesDePlacement ? jouees.Count : null);
-                avant = apres;
+                cost = ReglesDuCost.Borner(ligne.FinalCost);
+                source = SourceDuCostDeDepart.MoisPrecedent;
+                continue;
             }
+            if (ligne is { SourceDuCostDeDepart: SourceDuCostDeDepart.FixeParAdmin, CostDeDepart: { } fixe })
+            {
+                cost = ReglesDuCost.Borner(fixe);
+                source = SourceDuCostDeDepart.FixeParAdmin;
+            }
+
+            var depart = cost;
+            foreach (var game in jouees)
+            {
+                if (game.Note is not { } note) continue;
+                serie = serie > 0 && serieGagnee == game.Gagnee ? serie + 1 : 1;
+                serieGagnee = game.Gagnee;
+                var gain = GainDe(playerId, game.Id, gains.Count + 1, cost, note, game.Gagnee, serie);
+                gains.Add(gain);
+                cost = gain.CostApres;
+            }
+
+            mois.Add(new PlayerMonthlyCost
+            {
+                PlayerId = playerId,
+                Month = m.ToDateTime(TimeOnly.MinValue),
+                CostDeDepart = depart,
+                SourceDuCostDeDepart = source,
+                FinalCost = cost,
+                GamesPlayed = jouees.Count,
+                Wins = jouees.Count(g => g.Gagnee),
+                NoteMoyenne = jouees.Average(g => (decimal?)g.Note) is { } moyenne
+                    ? Math.Round(moyenne, 1, MidpointRounding.AwayFromZero)
+                    : null
+            });
+            source = SourceDuCostDeDepart.MoisPrecedent;
         }
-        return effets;
+        return new ParcoursDuCost(cost, gains, mois);
     }
 
-    /// <summary>Les Games du placement : les premières, jusqu'à en avoir cinq dont une notée.</summary>
-    private static (int Nombre, bool Fini) PlacementDe(IReadOnlyList<GameJouee> games)
+    private static GainDeCost GainDe(int playerId, int gameId, int numero, decimal costAvant, int note, bool gagnee, int serie)
     {
-        var premiereNotee = games.TakeWhile(g => g.Resultat.Note is null).Count() + 1;
-        var fin = Math.Max(ReglesDuCost.GamesDePlacement, premiereNotee);
-        return games.Count >= fin ? (fin, true) : (games.Count, false);
-    }
-
-    private CostMensuel Calculer(DateOnly mois, IReadOnlyList<GameJouee> jouees)
-    {
-        var duMois = Resultats(jouees.Where(g => g.Mois == mois));
-        if (_sansPlacement) return CostMensuel.Calculer(Depart(mois, _costInitial), duMois);
-
-        var (nombre, fini) = PlacementDe(jouees);
-        var (costDeBase, depuis) = Base(mois);
-        var placement = jouees.Take(nombre).Where(g => g.Mois >= depuis).ToList();
-        var avant = Resultats(placement.Where(g => g.Mois < mois));
-        var depart = Depart(mois, ReglesDuCost.Borner(costDeBase + Variation.DuPlacement(avant).Total));
-
-        return fini && jouees[nombre - 1].Mois < mois
-            ? CostMensuel.Calculer(depart, duMois)
-            : CostMensuel.CalculerEnPlacement(depart, costDeBase, avant,
-                Resultats(placement.Where(g => g.Mois == mois)),
-                Resultats(jouees.Skip(nombre).Where(g => g.Mois == mois)));
-    }
-
-    /// <summary>
-    /// D'où part le placement vu de ce mois, et le premier mois dont les Games comptent : le dernier cost fixé par un
-    /// admin (il juge déjà les mois d'avant), le cost final repris de l'ancienne application, sinon le cost initial.
-    /// </summary>
-    private (decimal Cost, DateOnly Depuis) Base(DateOnly mois)
-    {
-        var ancre = _historique
-            .Where(m => (EstFixe(m) && MoisDe(m) <= mois) || (m.CostDeDepart is null && MoisDe(m) < mois))
-            .MaxBy(m => m.Month);
-        return ancre switch
+        var brut = ReglesDuCost.Gain(numero, costAvant, note, gagnee);
+        var multiplicateur = ReglesDuCost.Multiplicateur(serie, gagnee, brut);
+        return new GainDeCost
         {
-            null => (_costInitial, DateOnly.MinValue),
-            { CostDeDepart: { } fixe } => (fixe, MoisDe(ancre)),
-            _ => (ancre.FinalCost, MoisDe(ancre).AddMonths(1)),
+            PlayerId = playerId,
+            GameId = gameId,
+            Numero = numero,
+            Note = note,
+            CostAvant = costAvant,
+            GainSansBonus = Math.Round(brut, 2, MidpointRounding.AwayFromZero),
+            Serie = serie,
+            Multiplicateur = multiplicateur,
+            CostApres = ReglesDuCost.Borner(costAvant + brut * multiplicateur)
         };
     }
-
-    /// <summary>
-    /// Le cost au début du mois : celui fixé par un admin pour ce mois ; sinon le cost final du dernier mois enregistré
-    /// avant celui-ci ; sinon le cost sans historique.
-    /// </summary>
-    private CostDeDepart Depart(DateOnly mois, decimal sansHistorique)
-    {
-        if (_historique.FirstOrDefault(m => MoisDe(m) == mois && EstFixe(m)) is { } duMois)
-            return CostDeDepart.FixeParAdmin(duMois.CostDeDepart!.Value);
-
-        return _historique.Where(m => MoisDe(m) < mois).MaxBy(m => m.Month) is { } precedent
-            ? CostDeDepart.DuMoisPrecedent(precedent.FinalCost)
-            : CostDeDepart.SansHistorique(sansHistorique);
-    }
-
-    private static List<GameDuMois> Resultats(IEnumerable<GameJouee> games) => games.Select(g => g.Resultat).ToList();
-
-    private static bool EstFixe(PlayerMonthlyCost m) => m is { SourceDuCostDeDepart: SourceDuCostDeDepart.FixeParAdmin, CostDeDepart: not null };
-
-    private static DateOnly MoisDe(PlayerMonthlyCost m) => DateOnly.FromDateTime(m.Month);
 }

@@ -25,6 +25,19 @@ const statsVides = {
   gamesNotees: 0,
 } as Schemas["StatsDeCustoms"];
 
+const gain = (o: Partial<Schemas["GainDeLaGame"]> = {}): Schemas["GainDeLaGame"] => ({
+  gain: 0.12,
+  gainSansBonus: 0.12,
+  costAvant: 3,
+  costApres: 3.12,
+  note: 70,
+  noteAttendue: 50,
+  serie: 1,
+  multiplicateur: 1,
+  numeroDePlacement: null,
+  ...o,
+});
+
 const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   gameId,
   seriesId: 5,
@@ -41,8 +54,7 @@ const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   badge: null,
   participationAuxKills: null,
   adversaireChampionId: null,
-  variationDuCost: null,
-  numeroDePlacement: null,
+  cost: null,
   ...o,
 });
 
@@ -221,14 +233,14 @@ describe("Fiche publique", () => {
           {
             soireeId: null,
             jour: null,
-            games: [ligne(33), ligne(32, { numeroDePlacement: 6 }), ligne(31, { numeroDePlacement: 5 })],
+            games: [ligne(33), ligne(32, { cost: gain({ numeroDePlacement: null }) }), ligne(31, { cost: gain({ numeroDePlacement: 5 }) })],
           },
         ],
       }),
     );
 
     expect(within(await screen.findByRole("link", { name: "Voir la game 31" })).getByText("Placement 5/5")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: "Voir la game 32" })).getByText("Placement")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Voir la game 32" })).queryByText(/Placement/)).not.toBeInTheDocument();
     expect(within(screen.getByRole("link", { name: "Voir la game 33" })).queryByText(/Placement/)).not.toBeInTheDocument();
   });
 
@@ -245,7 +257,7 @@ describe("Fiche publique", () => {
                 role: "Mid",
                 dureeSecondes: 1500,
                 adversaireChampionId: "Ahri",
-                variationDuCost: 0.4,
+                cost: gain({ gain: 0.29, gainSansBonus: 0.23, serie: 3, multiplicateur: 1.25 }),
                 participationAuxKills: 86,
                 stats: {
                   kills: 41,
@@ -274,7 +286,8 @@ describe("Fiche publique", () => {
     expect(lien).toHaveTextContent("41 / 3 / 3");
     expect(lien).toHaveTextContent("MVP");
     expect(lien).toHaveTextContent(/il y a \d+ j/);
-    expect(lien).toHaveTextContent("Cost : +0,4 pt");
+    expect(lien).toHaveTextContent("Cost : +0,29 pt");
+    expect(lien).toHaveTextContent("3 d'affilée ×1,25");
     expect(lien).not.toHaveTextContent("Custom");
     expect(lien).toHaveTextContent("14,7 KDA");
     expect(lien).toHaveTextContent("7 CS/m");
@@ -291,6 +304,23 @@ describe("Fiche publique", () => {
     expect(within(lien).getByRole("img", { name: "Électrocution" })).toBeInTheDocument();
     expect(within(lien).getByRole("img", { name: "Domination" })).toBeInTheDocument();
     expect(within(within(lien).getByRole("list", { name: "Objets" })).getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("détaille les points de cost d'une game dépliée, avec le bonus des victoires d'affilée", async () => {
+    const bonus = gain({ gain: 0.29, gainSansBonus: 0.23, costAvant: 3.12, costApres: 3.41, noteAttendue: 50.6, serie: 3, multiplicateur: 1.25 });
+    open(fiche({ liste: [{ soireeId: null, jour: null, games: [ligne(31, { cost: bonus }), ligne(32, { cost: gain() }), ligne(33)] }] }));
+
+    const bouton = (id: number) => screen.findByRole("button", { name: `Déplier la game ${id}` });
+    await userEvent.click(await bouton(31));
+    const detail = screen.getByLabelText("Détail du gain de cost");
+    expect(detail).toHaveTextContent("3,1 → 3,4 (+0,29 pt)");
+    expect(detail).toHaveTextContent("70 pour 50,6 attendus");
+    expect(detail).toHaveTextContent("×1,25 pour 3 victoires d'affilée (+0,23 pt sans bonus)");
+
+    await userEvent.click(await bouton(32));
+    expect(screen.getAllByLabelText("Détail du gain de cost")[1]).not.toHaveTextContent("Bonus");
+    await userEvent.click(await bouton(33));
+    expect(screen.getByText(/la game ne l'a pas fait bouger/)).toBeInTheDocument();
   });
 
   it("ouvre la fenêtre du score au clic sur la note d'une game, sans quitter la fiche", async () => {

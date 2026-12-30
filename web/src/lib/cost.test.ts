@@ -1,10 +1,11 @@
-import { COST_TIERS, costTier, groupByCostTier, points, variationDuCost } from "./cost";
+import { COST_TIERS, costTier, groupByCostTier, gainText, bonusText, points } from "./cost";
 
 describe("points", () => {
-  it("shows a cost in points, with at most two decimals", () => {
+  it("shows a cost in points, to the nearest tenth like everywhere else", () => {
     expect(points(3)).toBe("3 pts");
     expect(points(2.5)).toBe("2.5 pts");
-    expect(points(1.3333)).toBe("1.33 pts");
+    expect(points(1.45)).toBe("1.5 pts");
+    expect(points(1.3333)).toBe("1.3 pts");
   });
 });
 
@@ -16,6 +17,12 @@ describe("costTier", () => {
   it("rounds a fractional cost set by an admin", () => {
     expect(costTier(3.4)).toBe("B");
     expect(costTier(4.5)).toBe("S");
+  });
+
+  it("uses the displayed cost, so 2.45 (shown 2.5) is in B", () => {
+    expect(costTier(2.44)).toBe("C");
+    expect(costTier(2.45)).toBe("B");
+    expect(costTier(1.45)).toBe("C");
   });
 
   it("puts a player without cost yet in D", () => {
@@ -50,17 +57,22 @@ describe("groupByCostTier", () => {
   });
 });
 
-describe("variationDuCost", () => {
+describe("gainText", () => {
   it.each([
-    [0.4, "hausse", "+0,4 pt"],
-    [-0.3, "baisse", "−0,3 pt"],
-    [2, "hausse", "+2,0 pts"],
-    [0, "stable", "0 pt"],
-  ])("écrit %s en points gagnés ou perdus", (variation, sens, texte) => {
-    expect(variationDuCost(variation)).toEqual({ sens, texte });
+    [0.23, "+0,23 pt"],
+    [-0.05, "−0,05 pt"],
+    [0, "0 pt"],
+  ])("écrit %s au centième", (gain, texte) => {
+    expect(gainText(gain)).toBe(texte);
   });
+});
 
-  it("se tait quand la game n'a pas de variation connue", () => {
-    expect(variationDuCost(null)).toBeNull();
+describe("bonusText", () => {
+  it.each([
+    [1, null],
+    [1.25, "×1,25"],
+    [1.5, "×1,5"],
+  ])("écrit le multiplicateur %s", (multiplicateur, texte) => {
+    expect(bonusText({ multiplicateur })).toBe(texte);
   });
 });

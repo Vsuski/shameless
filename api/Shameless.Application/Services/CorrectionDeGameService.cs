@@ -87,7 +87,7 @@ public sealed class CorrectionDeGameService
         if (!await _games.TrySaveChangesAsync())
             return CommandResult<CustomGame>.Conflict(ModifieeEntreTemps);
 
-        await RecalculerLesCostsAsync(concernes, game.PlayedAt);
+        await CorrectionsDeGame.RecalculerLesCostsAsync(_costs, concernes, game.PlayedAt);
         return CommandResult<CustomGame>.Ok(game);
     }
 
@@ -125,7 +125,7 @@ public sealed class CorrectionDeGameService
         if (!await _games.TrySaveChangesAsync())
             return CommandResult<bool>.Conflict(ModifieeEntreTemps);
 
-        await RecalculerLesCostsAsync(concernes, playedAt);
+        await CorrectionsDeGame.RecalculerLesCostsAsync(_costs, concernes, playedAt);
         return CommandResult<bool>.Ok(true);
     }
 
@@ -173,10 +173,4 @@ public sealed class CorrectionDeGameService
         return change;
     }
 
-    private async Task RecalculerLesCostsAsync(IEnumerable<int> playerIds, DateTime playedAt)
-    {
-        var mois = DateOnly.FromDateTime(playedAt);
-        foreach (var playerId in playerIds)
-            await _costs.RecalculatePlayerCost(playerId, mois);
-    }
 }

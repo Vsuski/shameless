@@ -16,7 +16,7 @@ public static class SaisonsDePeak
     public static bool EstValide(string? saison, int anneeCourante) =>
         saison is not null && Jusqua(anneeCourante).Contains(saison);
 
-    /// <summary>Vrai pour la saison courante ou la précédente : le Peak compte alors dans le cost de départ d'un Joueur classé (ADR 0034).</summary>
+    /// <summary>Vrai pour la saison courante ou la précédente : le Peak compte alors dans le cost de départ d'un Joueur classé (ADR 0035).</summary>
     public static bool EstRecente(string? saison, int anneeCourante) =>
         saison is not null && (saison == Libelle(anneeCourante) || saison == Libelle(anneeCourante - 1));
 

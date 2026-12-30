@@ -8,7 +8,7 @@ import { Pagination, puce } from "@/components/pagination";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { EtiquettePlacement, LogoDuCost, RankIcon } from "@/components/rank";
 import { Input } from "@/components/ui/input";
-import { COST_TIERS, costTier } from "@/lib/cost";
+import { auDixieme, COST_TIERS, costTier } from "@/lib/cost";
 import { matchesPlayerOrRole, type PlayerSortKey, type SortDirection, sortPlayers } from "@/lib/players";
 import { rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
 import { averageCost, soloQLevel } from "@/lib/soloq";
@@ -177,7 +177,7 @@ export function ListeDesJoueurs({
                       <LogoDuCost tier={tier} className="size-9" />
                       <span className={cn("titre w-7 max-md:w-5 text-2xl", costTierTexte[tier])}>{tier}</span>
                       <span className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
-                        <span className="chiffre">{Number(j.currentCost.toFixed(1))}</span>
+                        <span className="chiffre">{auDixieme(j.currentCost)}</span>
                         <EtiquettePlacement joueur={j} className="max-md:px-1 max-md:text-[10px]" />
                       </span>
                     </span>

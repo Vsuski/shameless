@@ -27,6 +27,7 @@ public class AppDbContext : DbContext
     public DbSet<CustomGame> CustomGames => Set<CustomGame>();
     public DbSet<CustomGameParticipant> CustomGameParticipants => Set<CustomGameParticipant>();
     public DbSet<PlayerMonthlyCost> PlayerMonthlyCosts => Set<PlayerMonthlyCost>();
+    public DbSet<GainDeCost> GainsDeCost => Set<GainDeCost>();
     public DbSet<Soiree> Soirees => Set<Soiree>();
     public DbSet<SeriesPlayer> SeriesPlayers => Set<SeriesPlayer>();
     public DbSet<PickerSession> PickerSessions => Set<PickerSession>();
@@ -86,8 +87,10 @@ public class AppDbContext : DbContext
             entity.Property(e => e.PeakLp).HasDefaultValue(0);
 
             entity.Property(e => e.CurrentCost)
-                  .HasColumnType("numeric(3,1)")
+                  .HasColumnType("numeric(4,2)")
                   .HasDefaultValue(0m);
+            entity.Property(e => e.CostDeDepart).HasColumnType("numeric(4,2)");
+            entity.Property(e => e.CostARejouer).HasDefaultValue(false);
 
             entity.Property(e => e.IsPlacement).HasDefaultValue(false);
             entity.Property(e => e.PlacementAncienneRegle).HasDefaultValue(false);
@@ -219,8 +222,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Id).UseIdentityByDefaultColumn();
 
             entity.Property(e => e.Month).HasColumnType("date");
-            entity.Property(e => e.FinalCost).HasColumnType("numeric(3,1)");
-            entity.Property(e => e.CostDeDepart).HasColumnType("numeric(3,1)");
+            entity.Property(e => e.FinalCost).HasColumnType("numeric(4,2)");
+            entity.Property(e => e.CostDeDepart).HasColumnType("numeric(4,2)");
             entity.Property(e => e.SourceDuCostDeDepart).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.NoteMoyenne).HasColumnType("numeric(4,1)");
             entity.Property(e => e.BaseMMR).HasColumnName("base_mmr");
@@ -246,6 +249,7 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new RapportCompanionConfiguration());
         modelBuilder.ApplyConfiguration(new ReplayDeGameConfiguration());
         modelBuilder.ApplyConfiguration(new EvenementBotConfiguration());
+        modelBuilder.ApplyConfiguration(new GainDeCostConfiguration());
         modelBuilder.ApplyConfiguration(new LiaisonBotConfiguration());
         modelBuilder.ApplyConfiguration(new ReglagesInstanceConfiguration());
         modelBuilder.ApplyConfiguration(new BulletinDeVoteConfiguration());

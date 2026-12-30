@@ -100,7 +100,8 @@ public sealed class CorrectionDeStatsService
         if (!await _games.TrySaveChangesAsync())
             return CommandResult<CustomGame>.Conflict("Cette game vient d'être modifiée par une autre commande : rechargez-la et réessayez.");
 
-        await _costs.RecalculatePlayerCost(playerId, DateOnly.FromDateTime(game.PlayedAt));
+        // La note des autres dépend aussi de ses stats (participation aux kills, face-à-face).
+        await CorrectionsDeGame.RecalculerLesCostsAsync(_costs, game.Participants.Select(p => p.PlayerId).ToList(), game.PlayedAt);
         return CommandResult<CustomGame>.Ok(game);
     }
 

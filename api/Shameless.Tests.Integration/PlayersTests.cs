@@ -265,7 +265,7 @@ public class PlayersTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("C", cost.GetProperty("tier").GetString());
         Assert.Equal("RangSoloQ", cost.GetProperty("sourceDuCostDeDepart").GetString());
         Assert.Equal(0, cost.GetProperty("gamesTerminees").GetInt32());
-        Assert.Equal(5, cost.GetProperty("gamesMinimum").GetInt32());
+        Assert.Equal(5, cost.GetProperty("gamesDePlacement").GetInt32());
     }
 
     [Fact]

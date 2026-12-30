@@ -54,11 +54,6 @@ public interface ICustomGameRepository
     /// <summary>Le JSON brut du replay de cette partie Riot, ou null.</summary>
     Task<string?> GetContenuDuReplayAsync(string riotMatchId);
     Task<List<CustomGame>> GetByMonthAsync(DateTime month);
-    /// <summary>
-    /// Les games terminées du mois (selon la date de lancement) auxquelles le joueur a participé, avec
-    /// tous leurs participants et la composition de leur Série, de quoi calculer les notes de performance.
-    /// </summary>
-    Task<List<CustomGame>> GetCompletedGamesOfPlayerForMonthAsync(int playerId, DateTime month);
 
     /// <summary>Toutes les participations aux games terminées, avec leur game (y compris les Séries interrompues).</summary>
     Task<List<CustomGameParticipant>> GetCompletedParticipationsAsync();
@@ -66,8 +61,12 @@ public interface ICustomGameRepository
     /// <summary>
     /// Les games terminées auxquelles le joueur a participé (y compris celles d'une Série interrompue),
     /// avec leurs participants, leurs joueurs et les joueurs de leur Série (rôle de l'Autorole).
+    /// <paramref name="depuis"/> : seulement celles lancées à partir de cette date.
     /// </summary>
-    Task<List<CustomGame>> GetCompletedGamesOfPlayerAsync(int playerId);
+    Task<List<CustomGame>> GetCompletedGamesOfPlayerAsync(int playerId, DateTime? depuis = null);
+
+    /// <summary>Le résultat de chaque game terminée du joueur, sans ses stats.</summary>
+    Task<List<ResultatDuJoueur>> GetResultatsDuJoueurAsync(int playerId);
 
     /// <summary>
     /// Toutes les games terminées (y compris celles d'une Série interrompue), avec leurs participants et
@@ -98,3 +97,6 @@ public interface ICustomGameRepository
     /// <summary>Marque la game pour suppression, avec ses participants ; effectif au prochain SaveChangesAsync.</summary>
     void Remove(CustomGame game);
 }
+
+/// <summary>Le résultat d'une game terminée pour un joueur.</summary>
+public sealed record ResultatDuJoueur(int GameId, DateTime PlayedAt, bool Gagnee);

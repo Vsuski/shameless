@@ -204,14 +204,14 @@ public sealed class PlayersController : ControllerBase
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ce compte Discord n'est pas lié à ce joueur.");
     }
 
-    /// <summary>Le cost du Joueur pour le mois en cours, avec le détail de son calcul (ADR 0012).</summary>
+    /// <summary>Le cost du Joueur pour le mois en cours : son départ, sa source et ses Games (ADR 0035).</summary>
     [HttpGet("{playerId:int}/cost")]
     [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<PlayerCostResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetPlayerCost(int playerId)
     {
-        var cost = await _costService.CalculatePlayerCostPreview(playerId);
+        var cost = await _costService.CostDuMoisEnCoursAsync(playerId);
         return cost == null ? JoueurIntrouvable() : Ok(PlayerCostResponse.From(cost));
     }
 

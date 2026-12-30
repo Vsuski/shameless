@@ -3,12 +3,15 @@ export const COST_TIERS = ["SS", "S", "A", "B", "C", "D"] as const;
 
 export type CostTier = (typeof COST_TIERS)[number];
 
-/** Un cost en points, à deux décimales au plus (« 2.5 pts »). */
-export const points = (cost: number) => `${Number(cost.toFixed(2))} pts`;
+/** Un cost au dixième, comme il s'affiche partout ; l'API le donne au centième. Passe par des entiers : 1.45 donne 1.5. */
+export const auDixieme = (cost: number) => Math.round(Math.round(cost * 100) / 10) / 10;
 
-/** Un cost fractionnaire (fixé par un admin) est arrondi ; sans cost, le Joueur est en D. */
+/** Un cost en points (« 2.5 pts »). */
+export const points = (cost: number) => `${auDixieme(cost)} pts`;
+
+/** Le tier du cost affiché, comme ReglesDuCost.TierDuCost : 2,45 s'affiche 2,5, donc B ; sans cost, le Joueur est en D. */
 export function costTier(cost: number): CostTier {
-  const rounded = Math.min(6, Math.max(1, Math.round(cost)));
+  const rounded = Math.min(6, Math.max(1, Math.round(auDixieme(cost))));
   return COST_TIERS[6 - rounded]!;
 }
 
@@ -23,7 +26,7 @@ export function groupByCostTier<P extends { prenom: string; currentCost: number 
 }
 
 /** Un cost à une décimale, à la française (« 4,5 »). */
-export const costText = (cost: number) => cost.toFixed(1).replace(".", ",");
+export const costText = (cost: number) => auDixieme(cost).toFixed(1).replace(".", ",");
 
 /**
  * L'évolution du cost depuis le mois précédent, prête à afficher ; null quand l'API ne la connaît
@@ -39,12 +42,17 @@ export function evolutionDuCost(evolution: number | null) {
   return { sens, texte: `${signe} ${valeur}`, label: `Évolution du cost : ${dit}` } as const;
 }
 
-/** Les points qu'une game a fait gagner ou perdre au cost (« +0,4 pt ») ; null quand l'API ne les connaît pas. */
-export function variationDuCost(variation: number | null) {
-  const evolution = evolutionDuCost(variation);
-  if (variation === null || !evolution) return null;
-  const signe = { hausse: "+", baisse: "−", stable: "" }[evolution.sens];
-  const valeur = Math.abs(variation);
-  const texte = evolution.sens === "stable" ? "0 pt" : `${signe}${costText(valeur)} ${valeur >= 2 ? "pts" : "pt"}`;
-  return { sens: evolution.sens, texte } as const;
+/** Un gain signé, au centième : une fois le cost stable, une game ne vaut que quelques centièmes (« +0,23 pt »). */
+export function gainText(gain: number): string {
+  const valeur = Math.abs(gain).toFixed(2).replace(".", ",");
+  return gain === 0 ? "0 pt" : `${gain > 0 ? "+" : "−"}${valeur} pt`;
 }
+
+export const sensDuGain = (gain: number) => (gain > 0 ? "hausse" : gain < 0 ? "baisse" : "stable");
+
+/** Le bonus de série appliqué à un gain (« ×1,25 ») ; null sans bonus. */
+export const bonusText = ({ multiplicateur }: { multiplicateur: number }) =>
+  multiplicateur > 1 ? `×${String(multiplicateur).replace(".", ",")}` : null;
+
+/** La série d'une game (« 3 victoires d'affilée »). */
+export const serieText = (serie: number, victoire: boolean) => `${serie} ${victoire ? "victoires" : "défaites"} d'affilée`;

@@ -13852,6 +13852,61 @@
           }
         }
       },
+      "GainDeLaGame": {
+        "required": [
+          "gain",
+          "costAvant",
+          "costApres",
+          "note",
+          "noteAttendue",
+          "gainSansBonus",
+          "serie",
+          "multiplicateur",
+          "numeroDePlacement"
+        ],
+        "type": "object",
+        "properties": {
+          "gain": {
+            "type": "number",
+            "format": "double"
+          },
+          "costAvant": {
+            "type": "number",
+            "format": "double"
+          },
+          "costApres": {
+            "type": "number",
+            "format": "double"
+          },
+          "note": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noteAttendue": {
+            "type": "number",
+            "format": "double"
+          },
+          "gainSansBonus": {
+            "type": "number",
+            "format": "double"
+          },
+          "serie": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "multiplicateur": {
+            "type": "number",
+            "format": "double"
+          },
+          "numeroDePlacement": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "GameCandidateDuClip": {
         "required": [
           "gameId",
@@ -13960,8 +14015,7 @@
           "badge",
           "participationAuxKills",
           "adversaireChampionId",
-          "variationDuCost",
-          "numeroDePlacement"
+          "cost"
         ],
         "type": "object",
         "properties": {
@@ -14063,19 +14117,15 @@
               "string"
             ]
           },
-          "variationDuCost": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
-          },
-          "numeroDePlacement": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
+          "cost": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GainDeLaGame"
+              }
+            ]
           }
         }
       },
@@ -16316,12 +16366,9 @@
           "gamesTerminees",
           "victoires",
           "winrate",
-          "gamesNotees",
           "noteMoyenne",
-          "evolue",
-          "gamesMinimum",
-          "ajustementPerformance",
-          "ajustementResultats"
+          "gamesNotees",
+          "gamesDePlacement"
         ],
         "type": "object",
         "properties": {
@@ -16365,10 +16412,6 @@
             ],
             "format": "double"
           },
-          "gamesNotees": {
-            "type": "integer",
-            "format": "int32"
-          },
           "noteMoyenne": {
             "type": [
               "null",
@@ -16376,20 +16419,13 @@
             ],
             "format": "double"
           },
-          "evolue": {
-            "type": "boolean"
-          },
-          "gamesMinimum": {
+          "gamesNotees": {
             "type": "integer",
             "format": "int32"
           },
-          "ajustementPerformance": {
-            "type": "number",
-            "format": "double"
-          },
-          "ajustementResultats": {
-            "type": "number",
-            "format": "double"
+          "gamesDePlacement": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

@@ -652,6 +652,57 @@ namespace Shameless.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shameless.Application.Entities.GainDeCost", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
+
+                    b.Property<int>("GameId")
+                        .HasColumnType("integer")
+                        .HasColumnName("game_id");
+
+                    b.Property<decimal>("CostApres")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("cost_apres");
+
+                    b.Property<decimal>("CostAvant")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("cost_avant");
+
+                    b.Property<decimal>("GainSansBonus")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("gain_sans_bonus");
+
+                    b.Property<decimal>("Multiplicateur")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("numeric(3,2)")
+                        .HasColumnName("multiplicateur");
+
+                    b.Property<int>("Note")
+                        .HasColumnType("integer")
+                        .HasColumnName("note");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero");
+
+                    b.Property<int>("Serie")
+                        .HasColumnType("integer")
+                        .HasColumnName("serie");
+
+                    b.HasKey("PlayerId", "GameId")
+                        .HasName("pk_gains_de_cost");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_gains_de_cost_game_id");
+
+                    b.ToTable("gains_de_cost", (string)null);
+                });
+
             modelBuilder.Entity("Shameless.Application.Entities.GameDeTest", b =>
                 {
                     b.Property<int>("Id")
@@ -1039,6 +1090,16 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("champion_soloq");
 
+                    b.Property<bool>("CostARejouer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("cost_a_rejouer");
+
+                    b.Property<decimal?>("CostDeDepart")
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("cost_de_depart");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
@@ -1047,7 +1108,7 @@ namespace Shameless.Infrastructure.Migrations
 
                     b.Property<decimal>("CurrentCost")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric(3,1)")
+                        .HasColumnType("numeric(4,2)")
                         .HasDefaultValue(0m)
                         .HasColumnName("current_cost");
 
@@ -1121,6 +1182,14 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("puuid_client");
 
+                    b.Property<int?>("RangDeDepartDivision")
+                        .HasColumnType("integer")
+                        .HasColumnName("rang_de_depart_division");
+
+                    b.Property<string>("RangDeDepartTier")
+                        .HasColumnType("text")
+                        .HasColumnName("rang_de_depart_tier");
+
                     b.Property<int?>("RankDivision")
                         .HasColumnType("integer")
                         .HasColumnName("rank_division");
@@ -1168,11 +1237,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnName("base_mmr");
 
                     b.Property<decimal?>("CostDeDepart")
-                        .HasColumnType("numeric(3,1)")
+                        .HasColumnType("numeric(4,2)")
                         .HasColumnName("cost_de_depart");
 
                     b.Property<decimal>("FinalCost")
-                        .HasColumnType("numeric(3,1)")
+                        .HasColumnType("numeric(4,2)")
                         .HasColumnName("final_cost");
 
                     b.Property<int>("GamesPlayed")
@@ -1717,6 +1786,27 @@ namespace Shameless.Infrastructure.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("Shameless.Application.Entities.GainDeCost", b =>
+                {
+                    b.HasOne("Shameless.Application.Entities.CustomGame", "Game")
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_gains_de_cost_custom_games_game_id");
+
+                    b.HasOne("Shameless.Application.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_gains_de_cost_players_player_id");
+
+                    b.Navigation("Game");
+
+                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("Shameless.Application.Entities.GameDeTest", b =>

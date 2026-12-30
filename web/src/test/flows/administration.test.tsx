@@ -48,10 +48,7 @@ const cost = (overrides: Partial<Schemas["PlayerCostResponse"]> = {}): Schemas["
   winrate: null,
   gamesNotees: 0,
   noteMoyenne: null,
-  evolue: false,
-  gamesMinimum: 5,
-  ajustementPerformance: 0,
-  ajustementResultats: 0,
+  gamesDePlacement: 5,
   ...overrides,
 });
 
