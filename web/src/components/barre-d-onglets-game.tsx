@@ -12,13 +12,16 @@ const ONGLETS: { valeur: string; nom: string; Icone: LucideIcon }[] = [
   { valeur: "heatmap", nom: "Heatmap", Icone: FlameIcon },
 ];
 
-/** La barre d'onglets d'une game, collée sous l'en-tête du site quand on descend. À mettre dans un composant Tabs. */
+/**
+ * La barre d'onglets d'une game, collée sous l'en-tête du site quand on descend. À mettre dans un composant Tabs. Sur une
+ * tablette, les icônes laissent la place aux noms ; sur un téléphone, la barre défile.
+ */
 export function BarreDOngletsGame() {
   return (
-    <TabsList className="sticky top-16 z-20 w-full flex-nowrap overflow-x-auto bg-fond py-2 [scrollbar-width:none]">
+    <TabsList className="barre-de-game sticky top-16 z-20 w-full flex-nowrap overflow-x-auto bg-fond py-2 [scrollbar-width:none]">
       {ONGLETS.map(({ valeur, nom, Icone }) => (
-        <TabsTrigger key={valeur} value={valeur} className="shrink-0">
-          <Icone aria-hidden="true" className="size-4.5" />
+        <TabsTrigger key={valeur} value={valeur} className="shrink-0 md:max-lg:px-2.5">
+          <Icone aria-hidden="true" className="size-4.5 md:max-lg:hidden" />
           {nom}
         </TabsTrigger>
       ))}
