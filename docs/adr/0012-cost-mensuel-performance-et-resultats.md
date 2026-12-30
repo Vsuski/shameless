@@ -1,6 +1,7 @@
 # 0012 — Cost mensuel : performance individuelle et résultats, à partir de cinq games
 
-Statut : acceptée — 2026-10-16
+Statut : acceptée — 2026-10-16. Complétée par l'ADR 0034 (2026-12-30) : le Peak entre dans le cost de départ, et les
+cinq premières games suivent la règle du placement ; la règle mensuelle ci-dessous vaut ensuite.
 
 ## Contexte
 Le cost (1 à 6, tiers D à SS) équilibre les équipes du Picker. Jusqu'ici, il était recalculé après

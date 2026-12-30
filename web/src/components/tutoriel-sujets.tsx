@@ -61,7 +61,7 @@ const roles: [string, string][] = [
   ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour LA GROSSE MERDE."],
 ];
 
-/** Le barème de l'API (ReglesDuCost.CostDuRang) : le cost de départ selon le rang SoloQ. */
+/** Le barème de l'API (ReglesDuCost.CostDuRang) : ce que vaut un rang SoloQ ou un peak. */
 const COST_DE_DEPART: [string, string][] = [
   ["Non classé, Iron", "1"],
   ["Bronze", "1,1 à 1,4"],
@@ -96,10 +96,10 @@ export const sujets: Sujet[] = [
     titre: "Comment est calculé le cost ?",
     corps: (
       <div className="flex max-w-prose flex-col gap-4 text-zinc-300">
-        <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ, puis ce sont tes customs qui le font bouger, d'un point au plus par mois.</p>
+        <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ et de ton peak. Tes 5 premières games le placent, puis tes customs le font bouger d'un point au plus par mois.</p>
         <div>
           <h3 className="font-semibold text-foreground">Ton cost de départ</h3>
-          <p className="mt-1">La première fois, il vient de ton rang SoloQ actuel, pas de ton peak. Plus ta division est haute, plus il monte :</p>
+          <p className="mt-1">Chaque rang a une valeur. Plus ta division est haute, plus elle monte :</p>
           <dl className="mt-2 flex max-w-xs flex-col gap-1">
             {COST_DE_DEPART.map(([rangs, cost]) => (
               <div key={rangs} className="flex justify-between gap-4">
@@ -108,23 +108,39 @@ export const sujets: Sujet[] = [
               </div>
             ))}
           </dl>
+          <p className="mt-2">Ton peak peut le relever, jamais le baisser :</p>
+          <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+            <li>Peak de cette saison ou de la précédente : 70 % de ton rang actuel et 30 % de ton peak.</li>
+            <li>Peak plus ancien, ou pas de peak : ton rang actuel seul.</li>
+            <li>Non classé avec un peak, même ancien : la valeur du peak moins 0,5, sans descendre sous 1.</li>
+            <li>Non classé sans peak : 1.</li>
+          </ul>
+          <p className="mt-2">Tu peux changer ton peak tant que tu n'as fini aucune game : ton cost suit. À ta première game terminée, le cost de départ est figé.</p>
           <p className="mt-2">Ensuite, chaque mois repart du cost du mois d'avant : il n'est jamais remis à zéro. Un administrateur peut aussi le fixer à la main.</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Ce qui le fait bouger</h3>
           <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
-            <li>Ta note moyenne du mois, sur 100 : jusqu'à 0,7 point en plus ou en moins. À 50, elle ne change rien.</li>
-            <li>Tes victoires du mois : jusqu'à 0,3 point en plus ou en moins. À 50 % de victoires, elles ne changent rien.</li>
+            <li>Ta note moyenne, sur 100 : 70 % du calcul. À 50, elle ne change rien.</li>
+            <li>Tes victoires : 30 % du calcul. À 50 % de victoires, elles ne changent rien.</li>
           </ul>
-          <p className="mt-2">Bien jouer compte donc plus que gagner. La note regarde entre autres le KDA, les CS, les dégâts, l'or, la vision et la victoire, selon ton rôle.</p>
+          <p className="mt-2">Bien jouer compte donc plus que gagner. La note regarde entre autres le KDA, les CS, les dégâts, l'or et la vision, selon ton rôle.</p>
         </div>
         <div>
-          <h3 className="font-semibold text-foreground">Quand il bouge</h3>
-          <p className="mt-1">À partir de 5 games terminées dans le mois, puis après chaque game. Il faut au moins une game avec les stats du Companion : sans note, il ne bouge pas. D'ici là, l'étiquette « Placement » dit que ton cost n'est pas encore définitif ; une fois partie, elle ne revient pas.</p>
+          <h3 className="font-semibold text-foreground">Le placement : tes 5 premières games</h3>
+          <p className="mt-1">Il dure 5 games terminées au total, même sur plusieurs mois, dont au moins une avec les stats du Companion. Le cost bouge dès ta première game notée, de plus en plus fort : 0,4 point au plus à la première game, 2 points au plus à la cinquième, à la hausse comme à la baisse.</p>
+          <p className="mt-2">D'ici là, l'étiquette « Placement » dit que ton cost est provisoire. À la fin, le cost obtenu devient ta nouvelle base.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Après le placement : chaque mois</h3>
+          <p className="mt-1">Le cost bouge à partir de 5 games terminées dans le mois, puis après chaque game : jusqu'à 0,7 point pour ta note et jusqu'à 0,3 point pour tes victoires. Il faut au moins une game notée : sans note, il ne bouge pas. Les games du placement ne sont pas recomptées.</p>
+          <p className="mt-2">Sur ta fiche, chaque game montre les points qu'elle a fait gagner ou perdre à ton cost.</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Un exemple</h3>
-          <p className="mt-1">Tu commences le mois à 3, avec 70 de note moyenne et 4 victoires sur 5 : 3 + 0,28 + 0,18 = 3,46, arrondi à 3,5.</p>
+          <p className="mt-1">Tu es Gold IV (2) avec un peak Diamond IV cette saison (3,6) : 70 % de 2 + 30 % de 3,6 = 2,48, arrondi à 2,5.</p>
+          <p className="mt-2">Tu finis ton placement avec 70 de note moyenne et 4 victoires sur 5 : 2,5 + 0,56 + 0,36 = 3,42, arrondi à 3,4.</p>
+          <p className="mt-2">Le mois d'après, avec les mêmes résultats sur 5 games : 3,4 + 0,28 + 0,18 = 3,86, arrondi à 3,9.</p>
         </div>
       </div>
     ),

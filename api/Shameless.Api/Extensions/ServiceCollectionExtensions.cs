@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         // Background jobs
         // En premier : les jobs partent avec les réglages de la base.
         services.AddHostedService<Shameless.Api.Startup.ChargementDesReglages>();
+        services.AddHostedService<Shameless.Api.Startup.RecalculDesPlacements>();
         services.AddHostedService<RefreshRanksJob>();
         services.AddHostedService<CompletionDesJoueursJob>();
         services.AddHostedService<FermetureAutomatiqueSoireeJob>();

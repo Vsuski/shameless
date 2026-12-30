@@ -43,10 +43,12 @@ public sealed record FicheJoueur(
     /// d'une Série interrompue). Les Games doivent être chargées avec leurs participants et leurs
     /// Joueurs (et <c>Series.Players</c> pour le rôle de l'Autorole), comme pour <see cref="NotesDeLaGame"/>.
     /// <paramref name="fuseau"/> : celui de l'Instance, pour le regroupement par jour (UTC sans lui).
+    /// <paramref name="variationsDuCost"/> : ce que chaque Game a fait gagner ou perdre au cost, par id de Game.
     /// </summary>
     public static FicheJoueur Calculer(
         Player joueur, IEnumerable<CustomGame> games, IReadOnlyDictionary<int, ResultatsDesVotes>? votes = null,
-        FiltreDeGames? filtre = null, TimeZoneInfo? fuseau = null)
+        FiltreDeGames? filtre = null, TimeZoneInfo? fuseau = null,
+        IReadOnlyDictionary<int, decimal>? variationsDuCost = null)
     {
         filtre ??= new FiltreDeGames();
         votes ??= new Dictionary<int, ResultatsDesVotes>();
@@ -59,7 +61,10 @@ public sealed record FicheJoueur(
             .ThenByDescending(p => p.Game.Id)
             .ToList();
 
-        var lignes = parties.Select(p => (Partie: p, Ligne: p.EnLigne(votes.GetValueOrDefault(p.Game.Id)))).ToList();
+        var lignes = parties.Select(p => (Partie: p, Ligne: p.EnLigne(votes.GetValueOrDefault(p.Game.Id)) with
+        {
+            VariationDuCost = variationsDuCost is not null && variationsDuCost.TryGetValue(p.Game.Id, out var variation) ? variation : null
+        })).ToList();
 
         return new FicheJoueur(
             joueur.Id,
@@ -125,6 +130,7 @@ public sealed record StatsParRole(Role Role, StatsDeCustoms Stats);
 /// <param name="Badge">Son badge de note (Meilleure perf, ACE), null sinon.</param>
 /// <param name="ParticipationAuxKills">Ses kills et assists / les kills de son Équipe, en pourcentage (une décimale), null sans ces données.</param>
 /// <param name="AdversaireChampionId">Le champion adverse du même poste (id Data Dragon), null sans poste connu ou sans adversaire unique.</param>
+/// <param name="VariationDuCost">Les points que la game a fait gagner ou perdre au cost du Joueur (au dixième, 0 si elle ne l'a pas fait bouger), null si son mois n'a pas de cost calculé.</param>
 public sealed record GameDeLaFiche(
     int GameId,
     int? SeriesId,
@@ -140,4 +146,5 @@ public sealed record GameDeLaFiche(
     int? Place = null,
     BadgeDeGame? Badge = null,
     double? ParticipationAuxKills = null,
-    string? AdversaireChampionId = null);
+    string? AdversaireChampionId = null,
+    decimal? VariationDuCost = null);

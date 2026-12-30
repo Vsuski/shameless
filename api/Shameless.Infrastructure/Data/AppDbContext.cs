@@ -90,6 +90,7 @@ public class AppDbContext : DbContext
                   .HasDefaultValue(0m);
 
             entity.Property(e => e.IsPlacement).HasDefaultValue(false);
+            entity.Property(e => e.PlacementAncienneRegle).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<ImageDeProfil>(entity =>

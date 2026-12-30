@@ -53,8 +53,14 @@ public class Player
     public int PeakLp { get; set; } = 0;
     
     public decimal CurrentCost { get; set; }
-    /// <summary>Vrai tant qu'aucun mois n'a fait évoluer son cost : il ne redevient jamais vrai au mois suivant.</summary>
+    /// <summary>Vrai tant qu'il n'a pas cinq Games terminées au total, dont une notée (ADR 0034).</summary>
     public bool IsPlacement { get; set; } = true;
+
+    /// <summary>
+    /// Vrai s'il a fini son placement avant l'ADR 0034 : tous ses mois suivent la règle mensuelle, même recalculés, et
+    /// il garde son cost.
+    /// </summary>
+    public bool PlacementAncienneRegle { get; set; }
     
     public ICollection<CustomGameParticipant> CustomGameParticipations { get; set; } = new List<CustomGameParticipant>();
     public ICollection<PlayerMonthlyCost> MonthlyCosts { get; set; } = new List<PlayerMonthlyCost>();

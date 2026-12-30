@@ -41,6 +41,7 @@ const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   badge: null,
   participationAuxKills: null,
   adversaireChampionId: null,
+  variationDuCost: null,
   ...o,
 });
 
@@ -225,6 +226,7 @@ describe("Fiche publique", () => {
                 role: "Mid",
                 dureeSecondes: 1500,
                 adversaireChampionId: "Ahri",
+                variationDuCost: 0.4,
                 participationAuxKills: 86,
                 stats: {
                   kills: 41,
@@ -253,7 +255,8 @@ describe("Fiche publique", () => {
     expect(lien).toHaveTextContent("41 / 3 / 3");
     expect(lien).toHaveTextContent("MVP");
     expect(lien).toHaveTextContent(/il y a \d+ j/);
-    expect(lien).toHaveTextContent("Custom");
+    expect(lien).toHaveTextContent("Cost : +0,4 pt");
+    expect(lien).not.toHaveTextContent("Custom");
     expect(lien).toHaveTextContent("14,7 KDA");
     expect(lien).toHaveTextContent("7 CS/m");
     expect(lien).toHaveTextContent("86 % KP");

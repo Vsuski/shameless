@@ -19,6 +19,7 @@ public class PlayerService : IPlayerService
     private readonly ICustomGameRepository _games;
     private readonly CacheDesMeilleursChampions _cache;
     private readonly TimeProvider _clock;
+    private readonly CostCalculationService _costs;
 
     public PlayerService(
         IPlayerRepository players, 
@@ -26,6 +27,7 @@ public class PlayerService : IPlayerService
         ICustomGameRepository games,
         CacheDesMeilleursChampions cache,
         TimeProvider clock,
+        CostCalculationService costs,
         IRiotService riot, 
         IUserRepository users,
         ILogger<PlayerService> logger)
@@ -35,6 +37,7 @@ public class PlayerService : IPlayerService
         _games = games;
         _cache = cache;
         _clock = clock;
+        _costs = costs;
         _users = users;
         _riot = riot;
         _logger = logger;
@@ -101,8 +104,8 @@ public class PlayerService : IPlayerService
             FlexRankTier = flexTier,
             FlexRankDivision = flexDivision,
             FlexLp = ranks.Flex?.LP,
-            // Sans historique de cost, le Rang SoloQ donne le cost initial (ADR 0012).
-            CurrentCost = CostDeDepart.DuRangSoloQ(tier, division).Cost
+            // Le Rang SoloQ donne le cost initial ; le Peak, déclaré ensuite, peut le relever (ADR 0034).
+            CurrentCost = ReglesDuCost.CostDuRang(tier, division)
         })));
     }
 
@@ -257,6 +260,7 @@ public class PlayerService : IPlayerService
         if (player == null) return PeakResult.PlayerNotFound;
 
         await _players.UpdatePeakAsync(player.Id, peakTier, peakDivision, peakSeason, peakLp);
+        await _costs.ActualiserCostInitialAsync(player.Id);
         return PeakResult.Updated;
     }
 
@@ -266,6 +270,7 @@ public class PlayerService : IPlayerService
         if (await _players.GetByIdAsync(playerId) is null) return PeakResult.PlayerNotFound;
 
         await _players.UpdatePeakAsync(playerId, peakTier, peakDivision, peakSeason, peakLp);
+        await _costs.ActualiserCostInitialAsync(playerId);
         return PeakResult.Updated;
     }
 

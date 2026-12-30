@@ -11,6 +11,7 @@ import {
   IconeSort,
 } from "@/components/icones-de-jeu/icones-catalogue";
 import { dateHeureLabel, ilYALabel } from "@/lib/dates";
+import { variationDuCost } from "@/lib/cost";
 import { decimalLabel } from "@/lib/fiche";
 import { csParMinute, dureeLabel, ratioKda, titreDeBadge } from "@/lib/game";
 import { PanneauDeGame } from "@/components/panneau-de-game";
@@ -18,10 +19,13 @@ import { cn } from "@/lib/utils";
 
 type Game = Schemas["GameDeLaFiche"];
 
+const COULEUR_DU_SENS = { hausse: "text-vert", baisse: "text-rouge", stable: "text-doux" };
+
 const placeLabel = (place: number) => (place === 1 ? "1er" : `${place}e`);
 
-/** Durée et ancienneté, le type de partie, puis le résultat : ce que la ligne dit de la game avant son champion. */
+/** Durée et ancienneté, les points gagnés ou perdus sur le cost, puis le résultat : ce que la ligne dit de la game avant son champion. */
 function Contexte({ game: g }: { game: Game }) {
+  const cost = variationDuCost(g.variationDuCost);
   return (
     <div className="flex w-24 shrink-0 flex-col gap-0.5 leading-tight">
       <span
@@ -31,7 +35,12 @@ function Contexte({ game: g }: { game: Game }) {
         {g.dureeSecondes != null && <>{dureeLabel(g.dureeSecondes)} </>}
         {ilYALabel(g.playedAt)}
       </span>
-      <span className="text-base font-bold text-foreground">Custom</span>
+      {cost && (
+        <span className={cn("text-base font-bold", COULEUR_DU_SENS[cost.sens])} title="Points gagnés ou perdus sur le cost">
+          <span className="sr-only">Cost : </span>
+          {cost.texte}
+        </span>
+      )}
       <span
         className={cn(
           "font-semibold",

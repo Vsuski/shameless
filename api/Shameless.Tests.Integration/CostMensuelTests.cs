@@ -7,8 +7,8 @@ using static Shameless.Tests.Integration.Infrastructure.RapportsDeTest;
 namespace Shameless.Tests.Integration;
 
 /// <summary>
-/// Le cost mensuel (ADR 0012) : départ depuis le mois précédent ou le Rang SoloQ, évolution à partir
-/// de cinq Games terminées dans le mois, historique conservé dans PlayerMonthlyCost.
+/// Le cost au fil des mois (ADR 0012 et 0034) : départ depuis le mois précédent ou le Rang SoloQ, placement sur cinq
+/// Games, historique conservé dans PlayerMonthlyCost.
 /// </summary>
 public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
 {
@@ -55,17 +55,17 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         var client = Factory.CreateSignedInClient();
         Factory.Clock.SetUtcNow(Mars);
         var serie = await CreateSerieAsync(client, format: 5);
-        // A1 est noté 79 à chaque game (voir StatsNotees). 3 victoires sur 5 : 2 + 0,7 × 29 / 50 + 0,06 = 2,466 → 2,5.
+        // A1 est noté 79 à chaque game (voir StatsNotees). 3 victoires sur 5 : 2 + 2 × (0,7 × 29 / 50 + 0,06) = 2,932 → 2,9.
         foreach (var gagnante in new[] { "A", "A", "B", "B", "A" })
             await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante);
 
         Factory.Clock.SetUtcNow(Avril);
         var debutAvril = await CostAsync(client, serie.TeamA[0]);
         Assert.Equal("2026-04-01", debutAvril.GetProperty("mois").GetString());
-        Assert.Equal(2.5m, debutAvril.GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(2.9m, debutAvril.GetProperty("costDeDepart").GetDecimal());
         Assert.Equal("MoisPrecedent", debutAvril.GetProperty("sourceDuCostDeDepart").GetString());
         Assert.Equal(0, debutAvril.GetProperty("gamesTerminees").GetInt32());
-        Assert.Equal(2.5m, debutAvril.GetProperty("cost").GetDecimal());
+        Assert.Equal(2.9m, debutAvril.GetProperty("cost").GetDecimal());
 
         // En avril, A gagne une game : moins de cinq games, le cost reste celui de départ.
         var revanche = await RevancheAsync(client, serie.SeriesId);
@@ -73,7 +73,7 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
 
         var historique = await HistoriqueAsync(client, serie.TeamA[0]);
         Assert.Equal(
-            [("2026-03-01", 2m, 2.5m, 5, 3), ("2026-04-01", 2.5m, 2.5m, 1, 1)],
+            [("2026-03-01", 2m, 2.9m, 5, 3), ("2026-04-01", 2.9m, 2.9m, 1, 1)],
             historique.Select(m => (
                 m.GetProperty("mois").GetString(),
                 m.GetProperty("costDeDepart").GetDecimal(),
@@ -89,7 +89,7 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         var admin = Factory.CreateAdminClient();
         Factory.Clock.SetUtcNow(Mars);
         var serie = await CreateSerieAsync(client, format: 5);
-        // A1 finit mars à 2,5 (voir le test du nouveau mois).
+        // A1 finit mars à 2,9 (voir le test du nouveau mois).
         foreach (var gagnante in new[] { "A", "A", "B", "B", "A" })
             await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante);
         var nouveau = await CreatePlayerAsync(client, "Nouveau");
@@ -103,7 +103,7 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{serie.TeamA[0]}/cost", new { cost = 3.5m }, Ct));
         var a1 = await JoueurDeLaListeAsync(client, serie.TeamA[0]);
         Assert.Equal(3.5m, a1.GetProperty("currentCost").GetDecimal());
-        Assert.Equal(1.0m, a1.GetProperty("costEvolution").GetDecimal()); // 3,5 − le cost final de mars (2,5)
+        Assert.Equal(0.6m, a1.GetProperty("costEvolution").GetDecimal()); // 3,5 − le cost final de mars (2,9)
 
         // Un joueur sans historique n'a pas d'évolution.
         Assert.Equal(JsonValueKind.Null, (await JoueurDeLaListeAsync(client, nouveau)).GetProperty("costEvolution").ValueKind);
@@ -152,7 +152,7 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         var client = Factory.CreateSignedInClient();
         Factory.Clock.SetUtcNow(Mars);
         var serie = await CreateSerieAsync(client, format: 5);
-        // A1 noté 79 (voir StatsNotees) : 2 victoires sur 5, 2 + 0,7 × 29 / 50 − 0,06 = 2,346 → 2,3.
+        // A1 noté 79 (voir StatsNotees) : 2 victoires sur 5, 2 + 2 × (0,7 × 29 / 50 − 0,06) = 2,692 → 2,7.
         foreach (var gagnante in new[] { "B", "B", "A", "A", "B" })
             await JouerUneGameNoteeAsync(client, serie.SeriesId, gagnante);
 
@@ -160,7 +160,7 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
 
         var mai = await CostAsync(client, serie.TeamA[0]);
         Assert.Equal("2026-05-01", mai.GetProperty("mois").GetString());
-        Assert.Equal(2.3m, mai.GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(2.7m, mai.GetProperty("costDeDepart").GetDecimal());
         Assert.Equal("MoisPrecedent", mai.GetProperty("sourceDuCostDeDepart").GetString());
     }
 
@@ -197,17 +197,17 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         for (var i = 0; i < 5; i++)
         {
             if (i == 3) seriesId = await RevancheAsync(client, seriesId);
-            if (i == 4) Assert.Equal(2m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
+            if (i == 4) Assert.Equal(2.2m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
             await JouerUneGameNoteeAsync(client, seriesId, "B");
         }
 
-        // Performance : 0,7 × (79 − 50) / 50 = +0,41 ; résultats : 0 % de victoires = −0,3 → 2,106 → 2,1.
+        // Placement à ±2. Performance : 1,4 × (79 − 50) / 50 = +0,81 ; résultats : 0 % de victoires = −0,6 → 2,212 → 2,2.
         var a1 = await CostAsync(client, serie.TeamA[0]);
         Assert.Equal(5, a1.GetProperty("gamesNotees").GetInt32());
         Assert.Equal(79, a1.GetProperty("noteMoyenne").GetDouble());
-        Assert.Equal(0.41m, a1.GetProperty("ajustementPerformance").GetDecimal());
-        Assert.Equal(-0.3m, a1.GetProperty("ajustementResultats").GetDecimal());
-        Assert.Equal(2.1m, a1.GetProperty("cost").GetDecimal());
+        Assert.Equal(0.81m, a1.GetProperty("ajustementPerformance").GetDecimal());
+        Assert.Equal(-0.6m, a1.GetProperty("ajustementResultats").GetDecimal());
+        Assert.Equal(2.2m, a1.GetProperty("cost").GetDecimal());
     }
 
     [Fact]
@@ -226,19 +226,19 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         var avril = await NouvelleSerieAsync(client, serie);
         await PlayAndWinAsync(client, avril, "A");
         await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{serie.TeamB[0]}/cost", new { cost = 4m }, Ct));
-        Assert.Equal(2m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(2.6m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
 
-        // La cinquième game de mars se termine : mars évolue (2,5), avril repart de ce cost final.
+        // La cinquième game de mars se termine : le placement finit en mars (2,9), avril repart de ce cost final.
         await EnvoyerUnRapportNoteAsync(client, serie.SeriesId, "A");
 
         var historique = await HistoriqueAsync(client, serie.TeamA[0]);
         Assert.Equal(
-            [("2026-03-01", 2m, 2.5m), ("2026-04-01", 2.5m, 2.5m)],
+            [("2026-03-01", 2m, 2.9m), ("2026-04-01", 2.9m, 2.9m)],
             historique.Select(m => (
                 m.GetProperty("mois").GetString(),
                 m.GetProperty("costDeDepart").GetDecimal(),
                 m.GetProperty("cost").GetDecimal())));
-        Assert.Equal(2.5m, (await PlayerAsync(client, serie.TeamA[0])).GetProperty("currentCost").GetDecimal());
+        Assert.Equal(2.9m, (await PlayerAsync(client, serie.TeamA[0])).GetProperty("currentCost").GetDecimal());
 
         // Le cost fixé par un admin en avril reste le départ d'avril.
         var b1 = await CostAsync(client, serie.TeamB[0]);
@@ -264,17 +264,17 @@ public class CostMensuelTests(ApiFactory factory) : IntegrationTest(factory)
         await JouerUneGameNoteeAsync(client, serie.SeriesId, "B");
         Assert.Equal(4m, (await PlayerAsync(client, serie.TeamA[0])).GetProperty("currentCost").GetDecimal());
 
-        // A1 noté 79 à chaque game, 0 victoire sur 5 : 4 + 0,406 − 0,3 = 4,106 → 4,1.
+        // A1 noté 79 à chaque game, 0 victoire sur 5 : 4 + 2 × (0,406 − 0,3) = 4,212 → 4,2.
         var seriesId = serie.SeriesId;
         for (var i = 1; i < 5; i++)
         {
             if (i == 3) seriesId = await RevancheAsync(client, seriesId);
             await JouerUneGameNoteeAsync(client, seriesId, "B");
         }
-        Assert.Equal(4.1m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
+        Assert.Equal(4.2m, (await CostAsync(client, serie.TeamA[0])).GetProperty("cost").GetDecimal());
 
         Factory.Clock.SetUtcNow(Avril);
-        Assert.Equal(4.1m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
+        Assert.Equal(4.2m, (await CostAsync(client, serie.TeamA[0])).GetProperty("costDeDepart").GetDecimal());
     }
 
     [Fact]
