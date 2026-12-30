@@ -45,12 +45,14 @@ describe("Pronostics des Spectateurs", () => {
           {
             pronostiqueurDiscordId: "900000000000000001",
             pronostiqueurNom: "Kiki",
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "A", correct: true },
             dofd: { playerId: 4, prenom: "Dan", correct: false, avatarUrl: null },
           },
           {
             pronostiqueurDiscordId: "900000000000000002",
             pronostiqueurNom: null,
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "B", correct: false },
             dofd: null,
           },
@@ -61,8 +63,8 @@ describe("Pronostics des Spectateurs", () => {
     renderApp("/games/42");
 
     const kiki = await screen.findByRole("group", { name: "Pronostic de Kiki" });
-    expect(within(kiki).getByText("Vainqueur : Équipe A")).toBeInTheDocument();
-    expect(within(kiki).getByText("LA GROSSE MERDE : Dan")).toBeInTheDocument();
+    expect(within(kiki).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["🏆 Vainqueur : Équipe A✓Juste", "💩 LA GROSSE MERDE : Dan✗Raté"]);
+    expect(within(kiki).getByText("1/2")).toBeInTheDocument();
     expect(within(kiki).getByText("Juste")).toBeInTheDocument();
     expect(within(kiki).getByText("Raté")).toBeInTheDocument();
     const anonyme = screen.getByRole("group", { name: "Pronostic de Spectateur 0002" });
@@ -80,6 +82,7 @@ describe("Pronostics des Spectateurs", () => {
           {
             pronostiqueurDiscordId: "900000000000000001",
             pronostiqueurNom: "Kiki",
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "A", correct: true },
             dofd: { playerId: 3, prenom: "Alice", correct: null, avatarUrl: null },
           },

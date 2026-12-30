@@ -134,6 +134,7 @@ describe("Soirée", () => {
           {
             pronostiqueurDiscordId: "900000000000000001",
             pronostiqueurNom: "Kiki",
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "A", correct: null },
             dofd: { playerId: 4, prenom: "Elio", correct: null, avatarUrl: null },
           },

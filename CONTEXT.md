@@ -258,7 +258,7 @@ série : l'équipe gagnante et le DOFD, chacun facultatif. Les joueurs de la
 série pronostiquent aussi. Chacun voit qui a parié quoi, dès le dépôt. Verrouillé au lancement de la game. Chaque choix est jugé  
 séparément dès que son résultat est connu (le vainqueur à la fin de la game, le  
 DOFD à la clôture des votes ; un joueur à égalité parmi les gagnants rend le choix  
-juste). Les pronostics justes se lisent dans le récap. Ni points, ni classement, ni  
+juste). Les pronostics justes se lisent dans le récap, avec pour chacun ses choix justes sur ses choix faits (« 1/2 »). Ni points cumulés, ni classement, ni  
 titre : il n'y a pas de Doyen, et aucune voix ne compte double aux votes.
 
 ## Modes de jeu

@@ -10043,6 +10043,7 @@ export interface components {
             /** Format: int32 */
             dofdPlayerId: number;
             dofdPrenom: string;
+            votantAvatarUrl: null | string;
         };
         CandidatsVocaux: {
             channelId: null | string;
@@ -11352,6 +11353,7 @@ export interface components {
             pronostiqueurNom: null | string;
             equipeGagnante: null | components["schemas"]["EquipePronostiquee"];
             dofd: null | components["schemas"]["JoueurPronostique"];
+            pronostiqueurAvatarUrl: null | string;
         };
         PronosticsDeLaGame: {
             /** Format: int32 */
@@ -11387,6 +11389,7 @@ export interface components {
             equipeGagnante: null | string;
             /** Format: int32 */
             dofdPlayerId: null | number;
+            pronostiqueurAvatarUrl: null | string;
         };
         RangActuel: {
             tier: string;
@@ -11986,6 +11989,7 @@ export interface components {
             /** Format: int32 */
             dofdPlayerId: null | number;
             votantNom: null | string;
+            votantAvatarUrl: null | string;
         };
     };
     responses: never;

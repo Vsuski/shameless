@@ -17,7 +17,7 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
     private const string Spectateur2 = "900000000000000002";
 
     private Task<HttpResponseMessage> PronostiquerAsync(
-        int seriesId, string pronostiqueur, int gameNumber, string? equipeGagnante, int? dofd, string? nom = null) =>
+        int seriesId, string pronostiqueur, int gameNumber, string? equipeGagnante, int? dofd, string? nom = null, string? avatar = null) =>
         Factory.CreateBotClient().PutAsJsonAsync(
             $"/bot/series/{seriesId}/pronostics",
             new
@@ -27,6 +27,7 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
                 gameNumber,
                 equipeGagnante,
                 dofdPlayerId = dofd,
+                pronostiqueurAvatarUrl = avatar,
             },
             Ct);
 
@@ -128,6 +129,20 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
         await LierADiscordAsync(serie.TeamA[0], DiscordA1);
 
         await ReadJsonAsync(await PronostiquerAsync(serie.SeriesId, DiscordA1, 1, "B", serie.TeamA[0]));
+    }
+
+    [Fact]
+    public async Task La_photo_discord_du_pronostiqueur_est_gardee_si_elle_vient_du_cdn_de_discord()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await CreateSerieAsync(client, format: 3);
+        await ReadJsonAsync(await PronostiquerAsync(serie.SeriesId, Spectateur, 1, "A", null, nom: "Kiki", avatar: "https://cdn.discordapp.com/avatars/9/kiki.png"));
+        await ReadJsonAsync(await PronostiquerAsync(serie.SeriesId, Spectateur2, 1, "B", null, nom: "Zed", avatar: "https://exemple.test/piege.png"));
+
+        var enCours = await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}/pronostics", Ct));
+
+        Assert.Equal("https://cdn.discordapp.com/avatars/9/kiki.png", PronosticDe(enCours, Spectateur).GetProperty("pronostiqueurAvatarUrl").GetString());
+        Assert.Equal(JsonValueKind.Null, PronosticDe(enCours, Spectateur2).GetProperty("pronostiqueurAvatarUrl").ValueKind);
     }
 
     [Fact]
@@ -236,7 +251,7 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
 
         Assert.Equal(["gameId", "gameNumber", "vainqueurConnu", "votesClos", "pronostics"],
             pronostics.EnumerateObject().Select(p => p.Name));
-        Assert.Equal(["pronostiqueurDiscordId", "pronostiqueurNom", "equipeGagnante", "dofd"],
+        Assert.Equal(["pronostiqueurDiscordId", "pronostiqueurNom", "equipeGagnante", "dofd", "pronostiqueurAvatarUrl"],
             pronostics.GetProperty("pronostics")[0].EnumerateObject().Select(p => p.Name));
         // Listés par nom, pas par justesse.
         Assert.Equal(["Alex", "Zoé"], pronostics.GetProperty("pronostics").EnumerateArray()

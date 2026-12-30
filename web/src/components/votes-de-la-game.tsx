@@ -1,6 +1,7 @@
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
+import { cn } from "@/lib/utils";
 
 const heureLabel = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
@@ -44,57 +45,74 @@ function Resultats({ votes }: { votes: Schemas["ResultatsDesVotes"] }) {
   return (
     <>
       <p className="text-doux">{`Votes clos · ${votants}`}</p>
-      <Titre resultat={votes.dofd} />
-      <Bulletins votes={votes} />
+      <Titre resultat={votes.dofd} votes={votes} />
     </>
   );
 }
 
-/** Le titre et le décompte des voix, le plus voté d'abord ; une égalité donne plusieurs gagnants. */
-function Titre({ resultat }: { resultat: Schemas["ResultatDuTitre"] }) {
-  const max = Math.max(1, ...resultat.decompte.map((v) => v.voix));
+/** Une couleur par joueur voté, dans l'ordre du décompte : le trait de l'anneau et la pastille de la légende. */
+const COULEURS = [
+  ["stroke-crottin", "bg-crottin"],
+  ["stroke-violet-400", "bg-violet-400"],
+  ["stroke-bleu", "bg-bleu"],
+  ["stroke-vert", "bg-vert"],
+  ["stroke-rouge", "bg-rouge"],
+  ["stroke-or", "bg-or"],
+] as const;
+const couleur = (i: number) => COULEURS[i % COULEURS.length]!;
+
+/**
+ * Le titre en anneau : une part par joueur voté, le gagnant au centre (plusieurs en cas d'égalité). Pour les
+ * Administrateurs, les votants de chaque joueur sous son nom (l'API ne les donne qu'à eux), avec leur photo Discord.
+ */
+function Titre({ resultat, votes }: { resultat: Schemas["ResultatDuTitre"]; votes: Schemas["ResultatsDesVotes"] }) {
+  const total = resultat.decompte.reduce((somme, v) => somme + v.voix, 0);
   const gagnants = resultat.decompte.filter((v) => resultat.gagnants.includes(v.playerId));
+  // Le début de chaque part de l'anneau, en % du tour.
+  const debuts = resultat.decompte.map((_, i) => resultat.decompte.slice(0, i).reduce((somme, v) => somme + (total ? (v.voix / total) * 100 : 0), 0));
   return (
-    <div role="group" aria-label={GROSSE_MERDE} className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Crottin className="size-14" />
-        <div>
-          <h3 className="text-crottin">{GROSSE_MERDE} de la game</h3>
-          <p className="titre text-4xl">{gagnants.length ? gagnants.map((v) => v.prenom).join(", ") : "Aucun vote"}</p>
+    <div role="group" aria-label={GROSSE_MERDE} className="flex flex-col gap-4">
+      <div className="relative mx-auto size-52">
+        <svg viewBox="0 0 42 42" aria-hidden className="size-full -rotate-90">
+          <circle cx="21" cy="21" r="15.915" fill="none" strokeWidth="5" className="stroke-white/5" />
+          {resultat.decompte.map((v, i) => {
+            const part = total ? (v.voix / total) * 100 : 0;
+            return (
+              <circle key={v.playerId} cx="21" cy="21" r="15.915" fill="none" strokeWidth="5" strokeDasharray={`${part} ${100 - part}`} strokeDashoffset={-debuts[i]!} className={couleur(i)[0]} />
+            );
+          })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+          <Crottin className="size-10" />
+          <p className="titre text-3xl leading-none">{gagnants.length ? gagnants.map((v) => v.prenom).join(", ") : "Aucun vote"}</p>
+          {gagnants[0] && <p className="mt-1 text-xs text-doux">{`${gagnants[0].voix} voix sur ${total}`}</p>}
         </div>
       </div>
-      <ul className="flex flex-col gap-2">
-        {resultat.decompte.map((v) => (
-          <li key={v.playerId} className="flex items-center gap-3">
-            <span className="w-20 truncate">{v.prenom}</span>
-            <progress
-              aria-hidden
-              value={v.voix}
-              max={max}
-              className="h-2 min-w-0 flex-1 appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-crottin [&::-webkit-progress-bar]:bg-plan2 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-crottin"
-            />
-            <span className="chiffre text-right text-sm">{v.voix} voix</span>
-          </li>
-        ))}
+      <ul className="flex flex-col gap-1">
+        {resultat.decompte.map((v, i) => {
+          const votants = votes.bulletins.filter((b) => b.dofdPlayerId === v.playerId);
+          return (
+            <li key={v.playerId} className="flex flex-col gap-1 rounded-lg px-2 py-1.5">
+              <span className="flex items-center gap-2">
+                <span aria-hidden className={cn("size-3 shrink-0 rounded", couleur(i)[1])} />
+                <span className="min-w-0 flex-1 truncate font-semibold">{v.prenom}</span>
+                <span className="chiffre text-sm text-doux">{v.voix} voix</span>
+              </span>
+              {votants.length > 0 && (
+                <span aria-label={`Votes pour ${v.prenom}`} className="flex flex-wrap gap-1.5 pl-5">
+                  {votants.map((b) => (
+                    <span key={b.votantNom} className="flex items-center gap-1 rounded-full bg-white/5 py-0.5 pr-2 pl-0.5 text-xs text-zinc-300">
+                      {b.votantAvatarUrl && <img src={b.votantAvatarUrl} alt="" className="size-4 rounded-full" />}
+                      {b.votantNom}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
-    </div>
-  );
-}
-
-/** Qui a voté pour qui, montré aux Administrateurs seuls (l'API ne le donne qu'à eux) : les bulletins nominatifs, puis ceux d'avant, restés anonymes. */
-function Bulletins({ votes }: { votes: Schemas["ResultatsDesVotes"] }) {
-  if (votes.bulletins.length === 0 && votes.anonymes === 0) return null;
-  return (
-    <div role="group" aria-label="Qui a voté pour qui" className="flex flex-col gap-1">
-      <h3 className="text-sm font-semibold text-doux">Qui a voté pour qui · visible des admins seulement</h3>
-      <ul className="flex flex-col gap-1 text-zinc-300">
-        {votes.bulletins.map((b) => (
-          <li key={b.votantNom} className="flex items-baseline justify-between gap-2">
-            <span className="truncate">{b.votantNom}</span>
-            <span className="shrink-0 font-semibold">{b.dofdPrenom}</span>
-          </li>
-        ))}
-      </ul>
+      {votes.bulletins.length > 0 && <p className="text-xs text-doux">Qui a voté pour qui : visible des admins seulement.</p>}
       {votes.anonymes > 0 && (
         <p className="text-sm text-doux">{`${votes.anonymes} vote${votes.anonymes > 1 ? "s" : ""} anonyme${votes.anonymes > 1 ? "s" : ""}, d'avant les votes nominatifs`}</p>
       )}

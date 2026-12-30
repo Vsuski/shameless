@@ -21,6 +21,9 @@ public class BulletinDeVote
     /// </summary>
     public string? VotantNom { get; set; }
 
+    /// <summary>Sa photo Discord au moment du vote, donnée par le bot (<see cref="Bot.AvatarDiscord"/>).</summary>
+    public string? VotantAvatarUrl { get; set; }
+
     /// <summary>Le dernier dépôt du bulletin (UTC).</summary>
     public DateTime VoteLe { get; set; }
 }

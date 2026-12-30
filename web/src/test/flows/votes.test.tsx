@@ -120,9 +120,16 @@ describe("Votes DOFD", () => {
       "GET /auth/me": user(),
       "GET /games/42": recap(),
       "GET /games/42/votes": votes({
+        dofd: {
+          gagnants: [2],
+          decompte: [
+            { playerId: 2, prenom: "Bob", voix: 1, avatarUrl: null },
+            { playerId: 3, prenom: "Chloé", voix: 1, avatarUrl: null },
+          ],
+        },
         bulletins: [
-          { votantNom: "Alice", dofdPlayerId: 3, dofdPrenom: "Chloé" },
-          { votantNom: "Kiki", dofdPlayerId: 2, dofdPrenom: "Bob" },
+          { votantNom: "Alice", dofdPlayerId: 3, dofdPrenom: "Chloé", votantAvatarUrl: null },
+          { votantNom: "Kiki", dofdPlayerId: 2, dofdPrenom: "Bob", votantAvatarUrl: "https://cdn.discordapp.com/avatars/9/kiki.png" },
         ],
         anonymes: 2,
       }),
@@ -130,9 +137,12 @@ describe("Votes DOFD", () => {
 
     renderApp("/games/42");
 
-    const qui = await screen.findByRole("group", { name: "Qui a voté pour qui" });
-    expect(within(qui).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["AliceChloé", "KikiBob"]);
-    expect(within(qui).getByText("2 votes anonymes, d'avant les votes nominatifs")).toBeInTheDocument();
+    // Les votants de chacun sous son nom, avec leur photo Discord quand le bot l'a donnée.
+    expect(await screen.findByLabelText("Votes pour Chloé")).toHaveTextContent("Alice");
+    const pourBob = screen.getByLabelText("Votes pour Bob");
+    expect(pourBob).toHaveTextContent("Kiki");
+    expect(pourBob.querySelector("img")).toHaveAttribute("src", "https://cdn.discordapp.com/avatars/9/kiki.png");
+    expect(screen.getByText("2 votes anonymes, d'avant les votes nominatifs")).toBeInTheDocument();
   });
 
   it("annonce les votes en cours sans dévoiler gagnants ni décompte", async () => {

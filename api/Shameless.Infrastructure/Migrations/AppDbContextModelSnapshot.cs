@@ -166,6 +166,11 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("dofd_player_id");
 
+                    b.Property<string>("VotantAvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("votant_avatar_url");
+
                     b.Property<string>("VotantNom")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -1212,6 +1217,11 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<DateTime>("PronostiqueLe")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("pronostique_le");
+
+                    b.Property<string>("PronostiqueurAvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("pronostiqueur_avatar_url");
 
                     b.Property<string>("PronostiqueurNom")
                         .HasMaxLength(100)

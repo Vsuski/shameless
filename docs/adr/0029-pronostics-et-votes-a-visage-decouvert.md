@@ -21,4 +21,8 @@ votes anonymes pour tous sauf les Administrateurs.
 
 ## Conséquences
 - Le bot peut envoyer `votantNom` pour nommer un Spectateur ; sans lui, le Spectateur apparaît par la fin de son ID.
+- Le bot envoie aussi la photo Discord du votant et du pronostiqueur (`votantAvatarUrl`, `pronostiqueurAvatarUrl`,
+  facultatives) ; l'API ne garde que les images du CDN de Discord (`cdn.discordapp.com`), pour qu'aucune autre adresse
+  n'arrive dans une image du site. Le récap montre les votes en anneau, avec pour un Administrateur les votants (photo et
+  nom) sous chaque joueur voté, et les pronostics en cartes, chacun avec sa photo et son « justes / faits ».
 - Le bot n'a plus à écarter les Joueurs de la Série des pronostics.

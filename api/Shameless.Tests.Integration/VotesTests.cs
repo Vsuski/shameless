@@ -191,7 +191,7 @@ public class VotesTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await SignalerSpectateursAsync(gameId, Spectateur));
         await ReadJsonAsync(await VoterAsync(gameId, DiscordA1, dofd: serie.TeamB[3]));
         await ReadJsonAsync(await Factory.CreateBotClient().PutAsJsonAsync(
-            $"/bot/games/{gameId}/votes", new { votantDiscordId = Spectateur, dofdPlayerId = serie.TeamA[1], votantNom = "Kiki" }, Ct));
+            $"/bot/games/{gameId}/votes", new { votantDiscordId = Spectateur, dofdPlayerId = serie.TeamA[1], votantNom = "Kiki", votantAvatarUrl = "https://cdn.discordapp.com/avatars/9/kiki.png" }, Ct));
 
         var ouverts = await ReadJsonAsync(await admin.GetAsync($"/games/{gameId}/votes", Ct));
         Assert.Equal(0, ouverts.GetProperty("bulletins").GetArrayLength());
@@ -208,6 +208,8 @@ public class VotesTests(ApiFactory factory) : IntegrationTest(factory)
             .Select(b => (b.GetProperty("votantNom").GetString(), b.GetProperty("dofdPrenom").GetString()))
             .ToList();
         Assert.Equal([("A1", "B4"), ("Kiki", "A2")], bulletins);
+        var photos = clos.GetProperty("bulletins").EnumerateArray().Select(b => b.GetProperty("votantAvatarUrl").GetString()).ToList();
+        Assert.Equal([null, "https://cdn.discordapp.com/avatars/9/kiki.png"], photos);
         Assert.Equal(0, clos.GetProperty("anonymes").GetInt32());
     }
 

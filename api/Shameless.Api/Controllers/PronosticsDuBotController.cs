@@ -49,7 +49,7 @@ public sealed class PronosticsDuBotController : ControllerBase
     {
         var result = await _pronostics.PronostiquerAsync(
             id, request.PronostiqueurDiscordId, request.PronostiqueurNom, request.GameNumber,
-            request.EquipeGagnante, request.DofdPlayerId);
+            request.EquipeGagnante, request.DofdPlayerId, request.PronostiqueurAvatarUrl);
         return result.IsOk ? result.Value! : this.Refusal(result);
     }
 

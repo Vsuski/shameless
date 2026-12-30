@@ -192,6 +192,7 @@ describe("Page d'une Game", () => {
           {
             pronostiqueurDiscordId: "1234",
             pronostiqueurNom: "Léa",
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "B", correct: true },
             dofd: null,
           },

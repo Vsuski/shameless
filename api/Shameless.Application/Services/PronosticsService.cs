@@ -48,7 +48,7 @@ public sealed class PronosticsService
     /// </summary>
     public async Task<CommandResult<PronosticDuSpectateur>> PronostiquerAsync(
         int seriesId, string pronostiqueurDiscordId, string? pronostiqueurNom, int gameNumber,
-        string? equipeGagnante, int? dofdPlayerId)
+        string? equipeGagnante, int? dofdPlayerId, string? pronostiqueurAvatarUrl = null)
     {
         if (await _pronostics.GetSerieAsync(seriesId) is not { } series)
             return CommandResult<PronosticDuSpectateur>.NotFound("Cette Série n'existe pas.");
@@ -82,6 +82,7 @@ public sealed class PronosticsService
             remplir: pronostic =>
             {
                 pronostic.PronostiqueurNom = nom;
+                pronostic.PronostiqueurAvatarUrl = AvatarDiscord.Valide(pronostiqueurAvatarUrl);
                 pronostic.EquipeGagnante = equipeGagnante;
                 pronostic.DofdPlayerId = dofdPlayerId;
                 pronostic.PronostiqueLe = _clock.GetUtcNow().UtcDateTime;
@@ -106,7 +107,8 @@ public sealed class PronosticsService
                 DiscordId.Texte(p.PronostiqueurDiscordId),
                 p.PronostiqueurNom,
                 p.EquipeGagnante is { } equipe ? new EquipePronostiquee(equipe, null) : null,
-                p.DofdPlayerId is { } id ? new JoueurPronostique(id, p.Dofd?.Prenom ?? "", null, p.Dofd?.AvatarUrl) : null))
+                p.DofdPlayerId is { } id ? new JoueurPronostique(id, p.Dofd?.Prenom ?? "", null, p.Dofd?.AvatarUrl) : null,
+                p.PronostiqueurAvatarUrl))
             .OrderBy(p => p.PronostiqueurNom ?? "", StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.PronostiqueurDiscordId, StringComparer.Ordinal)
             .ToList();

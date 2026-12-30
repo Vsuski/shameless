@@ -27,33 +27,52 @@ export function PronosticsDeLaGame({ gameId }: { gameId: number }) {
       ) : pronostics.data.pronostics.length === 0 ? (
         <p className="text-doux">Aucun pronostic pour cette Game.</p>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {pronostics.data.pronostics.map((p) => (
-            <li key={p.pronostiqueurDiscordId}>
-              <div role="group" aria-label={`Pronostic de ${nomDe(p)}`}>
-                <h3 className="font-semibold">{nomDe(p)}</h3>
-                <ul className="flex flex-col gap-1">
-                  {p.equipeGagnante && (
-                    <Choix label={`Vainqueur : Équipe ${p.equipeGagnante.equipe}`} correct={p.equipeGagnante.correct} />
+        <ul className="grid grid-cols-2 gap-2">
+          {pronostics.data.pronostics.map((p) => {
+            const choix = [p.equipeGagnante, p.dofd].filter((c) => c !== null);
+            const evalue = choix.every((c) => c.correct !== null);
+            const justes = choix.filter((c) => c.correct).length;
+            return (
+              <li key={p.pronostiqueurDiscordId} role="group" aria-label={`Pronostic de ${nomDe(p)}`} className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-white/10 bg-plan2 p-2.5">
+                <div className="flex items-center gap-2">
+                  {p.pronostiqueurAvatarUrl && <img src={p.pronostiqueurAvatarUrl} alt="" className="size-6 shrink-0 rounded-full" />}
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{nomDe(p)}</h3>
+                  {evalue && (
+                    <span className={cn("rounded-full px-1.5 text-[11px] font-semibold", justes ? "bg-vert/15 text-vert" : "bg-rouge/15 text-rouge")}>
+                      {justes}/{choix.length}
+                    </span>
                   )}
-                  {p.dofd && <Choix label={`${GROSSE_MERDE} : ${p.dofd.prenom}`} correct={p.dofd.correct} />}
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {p.equipeGagnante && <Choix icone="🏆" label={`Équipe ${p.equipeGagnante.equipe}`} sens="Vainqueur" correct={p.equipeGagnante.correct} />}
+                  {p.dofd && <Choix icone="💩" label={p.dofd.prenom} sens={GROSSE_MERDE} correct={p.dofd.correct} />}
                 </ul>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
   );
 }
 
-function Choix({ label, correct }: { label: string; correct: boolean | null }) {
+/** Un choix : son icône (le sens est lu par les lecteurs d'écran), puis juste ✓, raté ✗ ou en attente. */
+function Choix({ icone, label, sens, correct }: { icone: string; label: string; sens: string; correct: boolean | null }) {
   return (
-    <li className="flex items-baseline justify-between gap-2 text-zinc-300">
-      <span>{label}</span>
-      <span className={cn("shrink-0", correct === null ? "text-doux" : correct ? "text-vert" : "text-rouge")}>
-        {correct === null ? "En attente" : correct ? "Juste" : "Raté"}
+    <li className="flex items-center justify-between gap-2 text-xs text-zinc-300">
+      <span className="min-w-0 truncate">
+        <span aria-hidden>{icone} </span>
+        <span className="sr-only">{sens} : </span>
+        {label}
       </span>
+      {correct === null ? (
+        <span className="shrink-0 text-doux">En attente</span>
+      ) : (
+        <span className={cn("grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold text-black", correct ? "bg-vert" : "bg-rouge")}>
+          <span aria-hidden>{correct ? "✓" : "✗"}</span>
+          <span className="sr-only">{correct ? "Juste" : "Raté"}</span>
+        </span>
+      )}
     </li>
   );
 }

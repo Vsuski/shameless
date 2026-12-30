@@ -67,15 +67,15 @@ public sealed record ResultatsDesVotes(
             ResultatDuTitre.Calculer(game, liste.Select(b => b.DofdPlayerId), clos),
             exprimes
                 .Where(b => b.VotantNom is not null)
-                .Select(b => new BulletinNominatif(b.VotantNom!, b.DofdPlayerId!.Value, joueurs.GetValueOrDefault(b.DofdPlayerId.Value)?.Prenom ?? ""))
+                .Select(b => new BulletinNominatif(b.VotantNom!, b.DofdPlayerId!.Value, joueurs.GetValueOrDefault(b.DofdPlayerId.Value)?.Prenom ?? "", b.VotantAvatarUrl))
                 .OrderBy(b => b.VotantNom, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
             exprimes.Count(b => b.VotantNom is null));
     }
 }
 
-/// <summary>Un bulletin nominatif : le votant et le Joueur qu'il a désigné DOFD.</summary>
-public sealed record BulletinNominatif(string VotantNom, int DofdPlayerId, string DofdPrenom);
+/// <summary>Un bulletin nominatif : le votant (et sa photo Discord, si le bot l'a donnée) et le Joueur qu'il a désigné DOFD.</summary>
+public sealed record BulletinNominatif(string VotantNom, int DofdPlayerId, string DofdPrenom, string? VotantAvatarUrl = null);
 
 /// <summary>Le résultat du titre de DOFD.</summary>
 /// <param name="Gagnants">

@@ -11354,7 +11354,8 @@
         "required": [
           "votantNom",
           "dofdPlayerId",
-          "dofdPrenom"
+          "dofdPrenom",
+          "votantAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -11367,6 +11368,12 @@
           },
           "dofdPrenom": {
             "type": "string"
+          },
+          "votantAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16812,7 +16819,8 @@
           "pronostiqueurDiscordId",
           "pronostiqueurNom",
           "equipeGagnante",
-          "dofd"
+          "dofd",
+          "pronostiqueurAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -16843,6 +16851,12 @@
               {
                 "$ref": "#/components/schemas/JoueurPronostique"
               }
+            ]
+          },
+          "pronostiqueurAvatarUrl": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -16951,7 +16965,8 @@
           "pronostiqueurNom",
           "gameNumber",
           "equipeGagnante",
-          "dofdPlayerId"
+          "dofdPlayerId",
+          "pronostiqueurAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -16980,6 +16995,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "pronostiqueurAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -19373,7 +19394,8 @@
         "required": [
           "votantDiscordId",
           "dofdPlayerId",
-          "votantNom"
+          "votantNom",
+          "votantAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -19388,6 +19410,12 @@
             "format": "int32"
           },
           "votantNom": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "votantAvatarUrl": {
             "type": [
               "null",
               "string"

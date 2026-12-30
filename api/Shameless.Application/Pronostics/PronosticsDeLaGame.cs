@@ -47,7 +47,8 @@ public sealed record PronosticsDeLaGame(
                 p.EquipeGagnante is { } equipe
                     ? new EquipePronostiquee(equipe, vainqueurConnu ? equipe == game.WinningTeam : null)
                     : null,
-                Joueur(p.DofdPlayerId, p.Dofd, votes.Dofd)))
+                Joueur(p.DofdPlayerId, p.Dofd, votes.Dofd),
+                p.PronostiqueurAvatarUrl))
             .OrderBy(p => p.PronostiqueurNom ?? "", StringComparer.OrdinalIgnoreCase)
             .ThenBy(p => p.PronostiqueurDiscordId, StringComparer.Ordinal)
             .ToList();
@@ -59,11 +60,13 @@ public sealed record PronosticsDeLaGame(
 /// <summary>Le pronostic évalué d'un Spectateur ; un choix null n'a pas été fait.</summary>
 /// <param name="PronostiqueurDiscordId">L'ID Discord (texte) du Spectateur.</param>
 /// <param name="PronostiqueurNom">Son nom affiché sur Discord au moment du pronostic, s'il est connu.</param>
+/// <param name="PronostiqueurAvatarUrl">Sa photo Discord, si le bot l'a donnée.</param>
 public sealed record PronosticEvalue(
     string PronostiqueurDiscordId,
     string? PronostiqueurNom,
     EquipePronostiquee? EquipeGagnante,
-    JoueurPronostique? Dofd);
+    JoueurPronostique? Dofd,
+    string? PronostiqueurAvatarUrl = null);
 
 /// <summary>L'Équipe pronostiquée gagnante.</summary>
 /// <param name="Correct">Juste ou non, null tant que la Game n'est pas terminée.</param>

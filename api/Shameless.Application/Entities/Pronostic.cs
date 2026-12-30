@@ -20,6 +20,9 @@ public class Pronostic
     /// <summary>Le nom affiché du Spectateur sur Discord au moment du pronostic, donné par le bot.</summary>
     public string? PronostiqueurNom { get; set; }
 
+    /// <summary>Sa photo Discord au moment du pronostic, donnée par le bot (<see cref="Bot.AvatarDiscord"/>).</summary>
+    public string? PronostiqueurAvatarUrl { get; set; }
+
     /// <summary>L'Équipe pronostiquée gagnante, « A » ou « B », null sans choix.</summary>
     public string? EquipeGagnante { get; set; }
 

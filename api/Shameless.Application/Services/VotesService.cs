@@ -1,3 +1,4 @@
+using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Votes;
@@ -68,7 +69,7 @@ public sealed class VotesService
     /// <summary>
     /// Dépose (ou remplace) le bulletin d'un votant : null retire le bulletin (abstention).
     /// </summary>
-    public async Task<CommandResult<BulletinDuVotant>> VoterAsync(int gameId, string votantDiscordId, int? dofdPlayerId, string? votantNom = null)
+    public async Task<CommandResult<BulletinDuVotant>> VoterAsync(int gameId, string votantDiscordId, int? dofdPlayerId, string? votantNom = null, string? votantAvatarUrl = null)
     {
         if (await _games.GetRecitAsync(gameId) is not { } game)
             return CommandResult<BulletinDuVotant>.NotFound("Cette game n'existe pas.");
@@ -106,6 +107,7 @@ public sealed class VotesService
             {
                 bulletin.DofdPlayerId = dofdPlayerId;
                 bulletin.VotantNom = NomDuVotant(game, joueurDuVotant, votant, votantNom);
+                bulletin.VotantAvatarUrl = AvatarDiscord.Valide(votantAvatarUrl);
                 bulletin.VoteLe = maintenant;
             });
 

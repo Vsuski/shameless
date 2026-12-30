@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 
 namespace Shameless.Infrastructure.Data.Configurations;
@@ -13,6 +14,7 @@ public sealed class PronosticConfiguration : IEntityTypeConfiguration<Pronostic>
             t.HasCheckConstraint("ck_pronostics_equipe_gagnante", "equipe_gagnante IS NULL OR equipe_gagnante IN ('A', 'B')"));
         entity.HasKey(p => new { p.SeriesId, p.NumeroDansLaSerie, p.PronostiqueurDiscordId });
         entity.Property(p => p.PronostiqueurNom).HasMaxLength(100);
+        entity.Property(p => p.PronostiqueurAvatarUrl).HasMaxLength(AvatarDiscord.LongueurMax);
         entity.Property(p => p.EquipeGagnante).HasMaxLength(1);
         entity.Property(p => p.PronostiqueLe).HasColumnType("timestamp without time zone");
 
