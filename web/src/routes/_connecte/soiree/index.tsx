@@ -207,6 +207,7 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
             </span>
             <span className="block">BO{series.format}</span>
             {series.fearless && <span className="block">Fearless</span>}
+            {series.modeDeDraft === "BlindPick" && <span className="block">Blind pick</span>}
           </>
         }
       />

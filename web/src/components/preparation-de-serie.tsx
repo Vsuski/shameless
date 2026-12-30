@@ -42,7 +42,9 @@ export function PreparationDeSerie({ series }: { series: Series }) {
         <div>
           <h1 className="titre text-5xl">Prépare la Série</h1>
           <p className="mt-2 text-lg text-zinc-300">
-            Choisis le side et vérifie les rôles : la draft démarre toute seule dès que les deux capitaines sont prêts.
+            {series.modeDeDraft === "BlindPick"
+              ? "Choisis le side et vérifie les rôles : en Blind pick, pas de draft sur le site, la game démarre dès que les deux capitaines sont prêts."
+              : "Choisis le side et vérifie les rôles : la draft démarre toute seule dès que les deux capitaines sont prêts."}
           </p>
         </div>
         {series.outcome === "EnCours" && <RolesEtSideDeLOrganisateur series={series} />}

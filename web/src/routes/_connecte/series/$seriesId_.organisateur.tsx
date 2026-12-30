@@ -83,6 +83,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
         <h1 className="titre flex flex-wrap items-center gap-3 text-6xl">
           Pilotage, série BO{series.format}
           {series.fearless && <Badge variant="outline">Fearless</Badge>}
+          {series.modeDeDraft === "BlindPick" && <Badge variant="outline">Blind pick</Badge>}
         </h1>
         <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
       </div>
@@ -98,7 +99,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
               onDecided={refresh}
             />
           )}
-          {pending && <DraftChampionsOrganisateur key={pending.id} series={series} gameId={pending.id} />}
+          {pending && series.modeDeDraft !== "BlindPick" && <DraftChampionsOrganisateur key={pending.id} series={series} gameId={pending.id} />}
           <ReplacementPanel series={series} />
           <div className="flex flex-wrap items-start gap-3">
             <Button asChild variant="outline">
@@ -318,7 +319,7 @@ function RevanchePanel({ series }: { series: Series }) {
         </Button>
       </div>
           <SeriesOptionsForm
-            initial={{ format: series.format, fearless: series.fearless }}
+            initial={{ format: series.format, fearless: series.fearless, modeDeDraft: series.modeDeDraft }}
             submitLabel="Lancer la revanche"
             pending={rematch.isPending}
             error={rematch.isError ? rematch.error : null}

@@ -10,6 +10,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
   soireeId: 1,
   format: 3,
   fearless: false,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 0,

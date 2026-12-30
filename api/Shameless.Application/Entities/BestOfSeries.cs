@@ -18,8 +18,11 @@ public class BestOfSeries
     public int TeamAWins { get; set; } = 0;
     public int TeamBWins { get; set; } = 0;
 
-    /// <summary>Simple étiquette : la Série se joue en Fearless.</summary>
+    /// <summary>Simple étiquette : la Série se joue en Fearless. En Blind pick, seulement des rôles figés (ADR 0032).</summary>
     public bool Fearless { get; set; }
+
+    /// <summary>Tournament : une Draft de champions avant chaque game ; Blind pick : aucune, les champions se choisissent dans le client (ADR 0032).</summary>
+    public ModeDeDraft ModeDeDraft { get; set; }
 
     public SeriesOutcome Outcome { get; set; } = SeriesOutcome.EnCours;
 
@@ -163,6 +166,12 @@ public class BestOfSeries
             player.Capitaine = player == capitaine;
     }
 
+    /// <summary>
+    /// La game en attente est lancée : sa Draft de champions est ouverte, ou, en Blind pick, la partie a démarré. Plus
+    /// personne ne change son « prêt ».
+    /// </summary>
+    public bool GameLancee => GameEnAttente is { } game && (game.DraftChampions != null || ModeDeDraft == ModeDeDraft.BlindPick);
+
     /// <summary>La game créée qui attend son résultat (sa draft a démarré au moins une fois), null entre deux games.</summary>
     public CustomGame? GameEnAttente => Games.LastOrDefault(g => g.Status == GameStatuses.Pending);
 
@@ -211,6 +220,13 @@ public class BestOfSeries
 
     /// <summary>Le Capitaine de l'Équipe, ou null tant qu'aucun n'est désigné.</summary>
     public int? CapitaineOf(string equipe) => PlayersOf(equipe).SingleOrDefault(p => p.Capitaine)?.PlayerId;
+}
+
+/// <summary>Le mode de draft d'une Série (ADR 0032).</summary>
+public enum ModeDeDraft
+{
+    Tournament,
+    BlindPick
 }
 
 /// <summary>L'issue d'une Série.</summary>

@@ -150,6 +150,24 @@ export function DraftParLien({
   );
   const son = <BoutonSon coupe={sons.coupe} basculer={sons.basculer} />;
 
+  if (!draftOuverte && acces.data.preparation?.modeDeDraft === "BlindPick") {
+    // Blind pick (ADR 0032) : jamais de draft sur le site, la game démarre aux deux « prêts ».
+    const lancee = !acces.data.pretPossible && !acces.data.preparation.sideModifiable;
+    return (
+      <Attente titre={lancee ? "Game lancée" : equipe ? "Prêt pour la game ?" : "Ça va commencer"} badge={badge}>
+        {lancee ? (
+          <p>La game est lancée : choisis ton champion dans le client LoL. Garde ton lien, c'est le même pour la game suivante.</p>
+        ) : (
+          <>
+            <p>Blind pick : pas de draft sur le site. La game démarre quand les deux Capitaines sont prêts ; chacun choisit son champion dans le client LoL.</p>
+            <RolesEtSideDuLien lien={lien} acces={acces.data} />
+            {pretCapitaine}
+          </>
+        )}
+      </Attente>
+    );
+  }
+
   if (!draftOuverte) {
     return problemStatus(draft.error) === 404 ? (
       <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} actions={son}>

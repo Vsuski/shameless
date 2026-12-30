@@ -283,3 +283,31 @@ describe("Prêt du Capitaine", () => {
     expect(screen.queryByRole("button", { name: /prêt/ })).not.toBeInTheDocument();
   });
 });
+
+describe("Blind pick", () => {
+  const lienA = (acces: Partial<Schemas["AccesParLienResponse"]>) => ({
+    "GET /champions": champions,
+    "GET /liens/lien-a": {
+      seriesId: 5, portee: "Capitaine", equipe: "A", pret: false, adversairePret: false, pretPossible: true,
+      preparation: preparation({ modeDeDraft: "BlindPick", sideEquipeA: "blue" }), ...acces,
+    },
+    "GET /liens/lien-a/draft-champions": json({ status: 404 }, 404),
+  });
+
+  it("annonce une game sans draft sur le site, qui démarre quand les deux Capitaines sont prêts", async () => {
+    mockApi(lienA({}));
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("heading", { name: "Prêt pour la game ?" })).toBeInTheDocument();
+    expect(screen.getByText(/Blind pick : pas de draft sur le site/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Je suis prêt" })).toBeInTheDocument();
+  });
+
+  it("dit de choisir son champion dans le client une fois la game lancée", async () => {
+    mockApi(lienA({ pret: true, adversairePret: true, pretPossible: false, preparation: preparation({ modeDeDraft: "BlindPick", sideEquipeA: "blue", sideModifiable: false, rolesModifiables: false }) }));
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByText(/La game est lancée : choisis ton champion dans le client LoL/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /prêt/ })).not.toBeInTheDocument();
+  });
+});

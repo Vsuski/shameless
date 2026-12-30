@@ -98,6 +98,11 @@ L'équipe et la série restent les mêmes ; la composition est connue game par g
 - **Fearless** : option d'une série. Un champion joué dans une game ne peut plus être  
 joué dans les games suivantes de la série, par aucune des deux équipes. L'app affiche  
 les champions déjà joués, elle n'empêche rien.
+En Blind pick, Fearless veut seulement dire : rôles figés après la game 1.
+- **Mode de draft** : option d'une série, choisie à sa création (et pour la revanche).  
+**Tournament** (défaut) : une Draft de champions avant chaque game. **Blind pick** : aucune  
+Draft de champions sur le site ; la game démarre quand les deux capitaines sont prêts et  
+chacun choisit son champion dans le client LoL (ADR 0032).
 - **Soirée** : une session de jeu qui regroupe des séries. Toute série appartient à une  
 soirée. Une seule soirée ouverte à la fois par instance. Ouverte à la main, fermée à la  
 main ou automatiquement après une période sans game. Peut passer minuit : dans le  
@@ -133,7 +138,7 @@ ont un cost total proche ; relancer donne d'autres équipes.
 automatiquement un rôle (top, jungle, mid, ADC, support) à chaque joueur, en deux  
 variantes au choix. **Hors rôle** : personne ne joue son rôle principal. **Aléatoire** :  
 hasard pur. Ne forme pas les équipes.
-- **Draft de champions** : avant chaque game, les deux capitaines bannissent puis  
+- **Draft de champions** : avant chaque game (mode Tournament), les deux capitaines bannissent puis  
 choisissent cinq champions pour leur Équipe, dans l'ordre fixe du mode Tournament.  
 Les champions sont choisis pour l'Équipe, pas pour un joueur : qui joue quoi se  
 décide en vocal. À ne pas confondre avec la **Draft**, qui forme les équipes.

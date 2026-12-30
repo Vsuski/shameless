@@ -287,7 +287,18 @@ describe("Picker : Autorole puis Série", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Fearless" }));
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
 
-    await vi.waitFor(() => expect(creation()).toMatchObject({ format: 5, fearless: true }));
+    await vi.waitFor(() => expect(creation()).toMatchObject({ format: 5, fearless: true, modeDeDraft: "Tournament" }));
+  });
+
+  it("crée la série en Blind pick, sans draft de champions sur le site", async () => {
+    stubMotion(true);
+    const { creation } = mockEquipes();
+    renderApp("/soiree/picker");
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Blind pick" }));
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+
+    await vi.waitFor(() => expect(creation()).toMatchObject({ modeDeDraft: "BlindPick" }));
   });
 
   it("mène à l'Écran de préparation de la série créée", async () => {

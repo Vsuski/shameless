@@ -30,7 +30,7 @@ public sealed class SeriesController : ControllerBase
     public async Task<ActionResult<CreateSeriesResponse>> Create([FromBody] CreateSeriesRequest request)
     {
         var result = await _seriesService.CreateAsync(
-            request.TeamA, request.TeamB, request.Format, request.Fearless);
+            request.TeamA, request.TeamB, request.Format, request.Fearless, request.ModeDeDraft);
         if (!result.IsOk) return this.Refusal(result);
 
         var id = result.Value!.Id;
@@ -134,7 +134,7 @@ public sealed class SeriesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<CreateSeriesResponse>> Rematch(int id, [FromBody] RematchRequest request)
     {
-        var result = await _seriesService.CreateRevancheAsync(id, request.Format, request.Fearless);
+        var result = await _seriesService.CreateRevancheAsync(id, request.Format, request.Fearless, request.ModeDeDraft);
         if (!result.IsOk) return this.Refusal(result);
 
         var revancheId = result.Value!.Id;
