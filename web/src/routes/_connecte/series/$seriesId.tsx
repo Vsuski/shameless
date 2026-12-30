@@ -58,6 +58,7 @@ function SerieView({ series }: { series: Series }) {
           <h1 className="titre flex items-center gap-3 text-6xl">
             Série BO{series.format}
             {series.fearless && <Badge variant="outline">Fearless</Badge>}
+            {series.modeDeDraft === "BlindPick" && <Badge variant="outline">Blind pick</Badge>}
           </h1>
           <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
         </div>

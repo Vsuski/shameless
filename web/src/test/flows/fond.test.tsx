@@ -40,6 +40,14 @@ describe("Fond", () => {
     expect(screen.getByRole("link", { name: "Regarder" })).toHaveAttribute("href", "/clips?clip=11");
   });
 
+  it("plays the clips under a theme when the Instance keeps clips as background", async () => {
+    mockApi({ "GET /auth/me": user(), "GET /clips/fond": clips, "GET /instance": { sitePublic: true, fondEnClips: true, theme: "Noel" }, ...page });
+    renderApp("/soiree");
+
+    await screen.findByText("Mina");
+    expect(video()).toHaveAttribute("src", "/api/clips/11/fichier");
+  });
+
   it("moves to the next clip with « Suivant »", async () => {
     mockApi({ "GET /auth/me": user(), "GET /clips/fond": clips, ...page });
     renderApp("/soiree");

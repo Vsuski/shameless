@@ -177,7 +177,7 @@ public sealed class PickerService
 
     /// <summary>Valide la composition courante : crée la Série entre les deux Équipes et clôt la session.</summary>
     public async Task<CommandResult<BestOfSeries>> ValidateAsync(
-        int format, bool fearless, int? capitaineA = null, int? capitaineB = null)
+        int format, bool fearless, int? capitaineA = null, int? capitaineB = null, ModeDeDraft modeDeDraft = ModeDeDraft.Tournament)
     {
         var (session, refus) = await GetSessionOfOpenSoireeAsync();
         if (session == null) return refus!.As<BestOfSeries>();
@@ -203,7 +203,7 @@ public sealed class PickerService
         var created = await _series.PrepareAsync(
             session.PlayerIdsOf(Equipes.A), session.PlayerIdsOf(Equipes.B), format, fearless,
             session.Players.Where(p => p.Role != null).ToDictionary(p => p.PlayerId, p => p.Role!.Value),
-            capitaines);
+            capitaines, modeDeDraft);
         if (!created.IsOk) return created;
 
         // La Série et la fin de la session s'enregistrent ensemble, ou pas du tout.

@@ -85,6 +85,12 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("lien_public");
 
+                    b.Property<string>("ModeDeDraft")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode_de_draft");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")

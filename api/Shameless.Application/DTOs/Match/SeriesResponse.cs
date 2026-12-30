@@ -14,6 +14,7 @@ public record SeriesResponse(
     int? SoireeId,
     int Format,
     bool Fearless,
+    ModeDeDraft ModeDeDraft, // Tournament ou BlindPick (ADR 0032)
     SeriesOutcome Outcome,
     string? WinningTeam, // "A" | "B" quand la Série est gagnée
     int TeamAWins,

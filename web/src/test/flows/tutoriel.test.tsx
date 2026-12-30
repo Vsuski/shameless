@@ -74,7 +74,7 @@ describe("Tutoriel", () => {
       expect(within(sujet).getByRole("heading", { name: bloc })).toBeInTheDocument();
     }
     for (const mot of [/Picker/, /Capitaines/, /prêt/, /Reset/, /pause/, /automatiquement/, /games 2, 3/, /même Lien capitaine/, /rien à lancer/,
-      /cinq rôles/, /Pile ou face/, /perdu la game précédente choisit son side/]) {
+      /cinq rôles/, /Pile ou face/, /perdu la game précédente choisit son side/, /Blind pick/, /dans le client LoL/]) {
       expect(sujet).toHaveTextContent(mot);
     }
   });

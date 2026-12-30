@@ -28,6 +28,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   soireeId: 7,
   format: 3,
   fearless: true,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 0,

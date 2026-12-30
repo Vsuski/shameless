@@ -10381,6 +10381,7 @@ export interface components {
             format: number;
             /** @default false */
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         CreateSeriesResponse: {
             /** Format: int32 */
@@ -11044,6 +11045,8 @@ export interface components {
             /** Format: int32 */
             niveau: null | number;
         };
+        /** @enum {unknown} */
+        ModeDeDraft: "Tournament" | "BlindPick";
         ModifierJoueurRequest: {
             prenom: string;
             riotId: string;
@@ -11297,6 +11300,7 @@ export interface components {
             y: number;
         };
         PreparationDeLaGame: {
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
             sideEquipeA: null | string;
             choixDuSide: null | string;
             sideModifiable: boolean;
@@ -11469,6 +11473,7 @@ export interface components {
             format: number;
             /** @default false */
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         ReplacePlayerRequest: {
             /** Format: int32 */
@@ -11667,6 +11672,7 @@ export interface components {
             /** Format: int32 */
             format: number;
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
             outcome: components["schemas"]["SeriesOutcome"];
             winningTeam: null | string;
             /** Format: int32 */
@@ -11948,6 +11954,7 @@ export interface components {
             capitaineA: null | number;
             /** Format: int32 */
             capitaineB: null | number;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         VoixDuJoueur: {
             /** Format: int32 */

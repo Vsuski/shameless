@@ -147,10 +147,27 @@ describe("Onglet Courbes", () => {
     expect(screen.getByRole("button", { name: /CS, réel/ })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("grise les métriques indisponibles", async () => {
+  it("grise les dégâts quand aucun joueur n'a ses dégâts de fin de partie", async () => {
     await ouvrirCourbes(recap(chronologie()));
 
     expect(screen.getByRole("button", { name: /Dégâts, indisponible/ })).toBeDisabled();
+  });
+
+  it("montre les dégâts de fin de partie en barre bleu contre rouge, puis ceux d'un joueur", async () => {
+    const game = recap(chronologie());
+    const degats = { Alice: 20000, Chloé: 10000, Bob: 25000, Dan: 15000 } as Record<string, number>;
+    for (const p of [...game.teamA, ...game.teamB]) p.stats = { ...p.stats!, damageToChampions: degats[p.prenom]! };
+    await ouvrirCourbes(game);
+
+    await userEvent.click(screen.getByRole("button", { name: /Dégâts, fin de partie/ }));
+
+    expect(screen.getByRole("heading", { name: "Dégâts aux champions" })).toBeInTheDocument();
+    // Bleu (Bob + Dan) 40 000 contre rouge (Alice + Chloé) 30 000.
+    expect(graphe(/Dégâts aux champions/)).toHaveAccessibleName(/bleue 40\s?000.*rouge 30\s?000/);
+    expect(screen.getByText(/pour l'équipe bleue, à la fin/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Bob" }));
+    expect(graphe(/Dégâts de Bob/)).toHaveAccessibleName(/25\s?000.*63\s?%/);
   });
 
   it("change de métrique avec le sélecteur", async () => {
