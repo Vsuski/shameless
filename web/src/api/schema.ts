@@ -10633,6 +10633,17 @@ export interface components {
             bestOf: null | number;
             /** Format: date-time */
             lanceeLe: string;
+            /** Format: date-time */
+            finieLe: null | string;
+            /** Format: int32 */
+            scoreEquipeA: null | number;
+            /** Format: int32 */
+            scoreEquipeB: null | number;
+            auteurJouait: boolean;
+            championDeLAuteur: null | string;
+            auteurAGagne: null | boolean;
+            plusProbable: boolean;
+            joueurs: components["schemas"]["JoueurDeLaGameCandidate"][];
         };
         GameDeLaFiche: {
             /** Format: int32 */
@@ -10839,6 +10850,10 @@ export interface components {
             /** Format: int32 */
             tour: number;
             championId: string;
+        };
+        JoueurDeLaGameCandidate: {
+            prenom: string;
+            championId: null | string;
         };
         JoueurDuBot: {
             /** Format: int32 */

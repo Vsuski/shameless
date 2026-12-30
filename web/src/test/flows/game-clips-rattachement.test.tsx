@@ -39,10 +39,23 @@ const clip = (id: number, overrides: Partial<Schemas["ClipResponse"]> = {}): Sch
   ...overrides,
 });
 
-const candidates: Schemas["GameCandidateDuClip"][] = [
-  { gameId: 43, seriesId: 5, gameNumber: 2, bestOf: 3, lanceeLe: "2026-10-16T20:40:00Z" },
-  { gameId: 42, seriesId: 5, gameNumber: 1, bestOf: 3, lanceeLe: "2026-10-16T20:00:00Z" },
-];
+const candidate = (gameId: number, gameNumber: number, lanceeLe: string): Schemas["GameCandidateDuClip"] => ({
+  gameId,
+  seriesId: 5,
+  gameNumber,
+  bestOf: 3,
+  lanceeLe,
+  finieLe: null,
+  scoreEquipeA: 1,
+  scoreEquipeB: 0,
+  auteurJouait: false,
+  championDeLAuteur: null,
+  auteurAGagne: null,
+  plusProbable: false,
+  joueurs: [],
+});
+
+const candidates = [candidate(43, 2, "2026-10-16T20:40:00Z"), candidate(42, 1, "2026-10-16T20:00:00Z")];
 
 const requetes = (api: ReturnType<typeof mockApi>, method: string) =>
   api.mock.calls.map(([r]) => r).filter((r) => r.method === method);
@@ -88,9 +101,9 @@ describe("Rattachement des clips depuis la page d'une Game", () => {
     const region = await screen.findByRole("region", { name: "Clips" });
     const figure = await within(region).findByRole("figure", { name: "pentakill.mp4" });
     await userEvent.click(within(figure).getByRole("button", { name: "Corriger la Game" }));
-    const proposees = await within(figure).findByRole("group", { name: "Games proposées" });
-    expect(within(proposees).queryByRole("button", { name: /Game 1 · BO3/ })).not.toBeInTheDocument();
-    await userEvent.click(within(proposees).getByRole("button", { name: /Game 2 · BO3/ }));
+    await userEvent.click(await within(figure).findByRole("button", { name: /^Game 2/ }));
+    expect(within(figure).queryByRole("button", { name: /^Game 1/ })).not.toBeInTheDocument();
+    await userEvent.click(within(figure).getByRole("button", { name: "Rattacher à la game n° 43" }));
 
     expect(await within(region).findByText(/Aucun clip/)).toBeInTheDocument();
     expect(await requetes(api, "PUT")[0]?.clone().json()).toEqual({ gameId: 43 });
