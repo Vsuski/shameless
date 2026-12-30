@@ -193,6 +193,7 @@ public class AppDbContext : DbContext
             entity.Ignore(e => e.HasWon);
             entity.Property(e => e.RiotParticipantData).HasColumnType("jsonb");
             entity.Property(e => e.ChampionId).HasMaxLength(RapportDeGame.LongueurMaxChampionId);
+            entity.Property(e => e.Role).HasColumnType("text").HasConversion(RoleText.Converter);
 
             entity.HasOne(e => e.CustomGame)
                   .WithMany(g => g.Participants)

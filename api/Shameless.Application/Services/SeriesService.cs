@@ -88,7 +88,8 @@ public sealed class SeriesService
         var ids = teamA.Concat(teamB).ToList();
         if (ids.Distinct().Count() != ids.Count)
             return CommandResult<BestOfSeries>.Invalid("Les dix joueurs d'une Série sont tous distincts.");
-        if ((await _players.GetByIdsAsync(ids)).Count(p => p.RetireLe is null) != ids.Count)
+        var joueurs = (await _players.GetByIdsAsync(ids)).Where(p => p.RetireLe is null).ToDictionary(p => p.Id);
+        if (joueurs.Count != ids.Count)
             return CommandResult<BestOfSeries>.Invalid("Un des joueurs n'existe pas ou a été retiré.");
 
         var soiree = await _soirees.GetOpenAsync();
@@ -116,19 +117,21 @@ public sealed class SeriesService
         {
             PlayerId = playerId,
             Equipe = equipe,
-            Role = roles != null && roles.TryGetValue(playerId, out var role) ? role : null,
+            // Le rôle déclaré (ADR 0030) part de l'Autorole, sinon du rôle principal du Joueur.
+            Role = roles != null && roles.TryGetValue(playerId, out var role) ? role : Autorole.RolePrincipal(joueurs[playerId].MainRole),
             Capitaine = playerId == capitaine
         };
     }
 
     /// <summary>
-    /// La prochaine game de la Série, avec sa composition courante et son Side automatique : celui de
-    /// l'Équipe A est tiré à pile ou face pour la première game, puis l'inverse de celui de la précédente.
-    /// Ajoutée au contexte, non enregistrée.
+    /// La prochaine game de la Série, avec sa composition courante, ses rôles déclarés et le Side choisi (ADR 0030). Une
+    /// game créée sans choix (game ajoutée déjà jouée, rapport sans game) garde le side automatique : pile ou face pour la
+    /// première, l'inverse de la précédente ensuite ; le Rapport le corrige. Ajoutée au contexte, non enregistrée.
     /// </summary>
     internal CustomGame NouvelleGame(BestOfSeries series)
     {
-        var side = Sides.ProchainDeLEquipeA(series.Games.LastOrDefault()?.TeamASide, _random);
+        var side = series.SideEquipeAProchaineGame ?? Sides.ProchainDeLEquipeA(series.Games.LastOrDefault()?.TeamASide, _random);
+        series.SideEquipeAProchaineGame = null;
 
         var now = _clock.GetUtcNow().UtcDateTime;
         var game = new CustomGame
@@ -145,7 +148,8 @@ public sealed class SeriesService
                 .Select(p => new CustomGameParticipant
                 {
                     PlayerId = p.PlayerId,
-                    Side = p.Equipe == Equipes.A ? side : Sides.Other(side)
+                    Side = p.Equipe == Equipes.A ? side : Sides.Other(side),
+                    Role = p.Role
                 })
                 .ToList()
         };
@@ -180,6 +184,8 @@ public sealed class SeriesService
                 return CommandResult<EtatDuPret>.Conflict("Ouvre ton Lien capitaine pour rejoindre la Série avant d'être prêt.");
             if (series.CapitaineOf(equipe) == null)
                 return CommandResult<EtatDuPret>.Conflict("Ton Équipe n'a pas de Capitaine : l'organisateur le désigne dans le Picker.");
+            if (series.RefusDuPret(equipe) is { } refus)
+                return CommandResult<EtatDuPret>.Conflict(refus);
         }
 
         var maintenant = _clock.MaintenantUtc();
@@ -204,6 +210,120 @@ public sealed class SeriesService
             return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
 
         return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+    }
+
+    /// <summary>
+    /// L'organisateur choisit le Side de l'Équipe A pour la prochaine game : "blue", "red", ou "pile-ou-face" (le serveur
+    /// tire et enregistre). Il choisit la première game, et peut choisir à la place du perdant pour les suivantes.
+    /// </summary>
+    public async Task<CommandResult<SeriesResponse>> ChoisirSideAsync(int seriesId, string choix)
+    {
+        if (choix is not (Sides.Blue or Sides.Red or PileOuFace))
+            return CommandResult<SeriesResponse>.Invalid("Le side se choisit : « blue », « red » ou « pile-ou-face ».");
+        var series = await _series.GetWithGamesAsync(seriesId);
+        if (series == null)
+            return CommandResult<SeriesResponse>.NotFound("Cette Série n'existe pas.");
+        if (RefusDuSide(series) is { } refus)
+            return CommandResult<SeriesResponse>.Conflict(refus);
+
+        series.SideEquipeAProchaineGame = choix == PileOuFace ? Sides.ProchainDeLEquipeA(null, _random) : choix;
+        return await EnregistrerAsync(series);
+    }
+
+    /// <summary>
+    /// Par son Lien capitaine, le Capitaine de l'Équipe qui a perdu la game précédente choisit son Side ("blue" | "red")
+    /// pour la suivante. Le Side de la première game est choisi par l'organisateur.
+    /// </summary>
+    public async Task<CommandResult<EtatDuPret>> ChoisirSideParLienAsync(string secret, string side)
+    {
+        if (side is not (Sides.Blue or Sides.Red))
+            return CommandResult<EtatDuPret>.Invalid("Le side se choisit : « blue » ou « red ».");
+        if (await SerieDuCapitaineAsync(secret) is not var (series, equipe))
+            return CommandResult<EtatDuPret>.NotFound("Ce lien n'est pas un Lien capitaine.");
+        if (RefusDuSide(series) is { } refus)
+            return CommandResult<EtatDuPret>.Conflict(refus);
+        if (series.EquipeQuiChoisitLeSide is not { } choix)
+            return CommandResult<EtatDuPret>.Conflict("Le side de la première game est choisi par l'organisateur.");
+        if (choix != equipe)
+            return CommandResult<EtatDuPret>.Conflict($"C'est l'Équipe {choix}, qui a perdu la game précédente, qui choisit son side.");
+
+        series.SideEquipeAProchaineGame = equipe == Equipes.A ? side : Sides.Other(side);
+        series.Touch();
+        if (!await _series.TrySaveChangesAsync())
+            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
+        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+    }
+
+    /// <summary>L'organisateur change le rôle déclaré d'un joueur de la composition courante, dans l'une ou l'autre Équipe.</summary>
+    public async Task<CommandResult<SeriesResponse>> ChoisirRoleAsync(int seriesId, int playerId, Role role)
+    {
+        var series = await _series.GetWithGamesAsync(seriesId);
+        if (series == null)
+            return CommandResult<SeriesResponse>.NotFound("Cette Série n'existe pas.");
+        var refus = RefusDuRole(series, playerId, role, equipe: null);
+        return refus ?? await EnregistrerAsync(series);
+    }
+
+    /// <summary>Par son Lien capitaine, le Capitaine change le rôle déclaré d'un joueur de son Équipe.</summary>
+    public async Task<CommandResult<EtatDuPret>> ChoisirRoleParLienAsync(string secret, int playerId, Role role)
+    {
+        if (await SerieDuCapitaineAsync(secret) is not var (series, equipe))
+            return CommandResult<EtatDuPret>.NotFound("Ce lien n'est pas un Lien capitaine.");
+        if (RefusDuRole(series, playerId, role, equipe) is { } refus)
+            return refus.As<EtatDuPret>();
+
+        series.Touch();
+        if (!await _series.TrySaveChangesAsync())
+            return CommandResult<EtatDuPret>.Conflict(ModifieeEntreTemps);
+        return CommandResult<EtatDuPret>.Ok(EtatDuPret.De(series, equipe));
+    }
+
+    private const string PileOuFace = "pile-ou-face";
+
+    private static string? RefusDuSide(BestOfSeries series) =>
+        !series.IsEnCours ? "Cette Série est terminée : plus de side à choisir."
+        : !series.SideModifiable ? "La draft de la game a démarré : son side ne change plus."
+        : null;
+
+    /// <summary>
+    /// Change le rôle du joueur, ou dit pourquoi c'est refusé ; <paramref name="equipe"/> limite à l'Équipe d'un Capitaine.
+    /// Le Capitaine de l'Équipe se remet « pas prêt » : il confirme les nouveaux rôles.
+    /// </summary>
+    private static CommandResult<SeriesResponse>? RefusDuRole(BestOfSeries series, int playerId, Role role, string? equipe)
+    {
+        if (!Enum.IsDefined(role))
+            return CommandResult<SeriesResponse>.Invalid("Le rôle est Top, Jungle, Mid, Adc ou Support.");
+        var joueur = series.Players.SingleOrDefault(p => p.PlayerId == playerId && (equipe == null || p.Equipe == equipe));
+        if (joueur == null)
+            return CommandResult<SeriesResponse>.Invalid(equipe == null
+                ? "Ce joueur n'est pas dans cette Série."
+                : "Ce joueur n'est pas dans ton Équipe : tu ne changes que les rôles de ton Équipe.");
+        if (!series.IsEnCours)
+            return CommandResult<SeriesResponse>.Conflict("Cette Série est terminée : ses rôles ne changent plus.");
+        if (!series.RolesModifiables)
+            return CommandResult<SeriesResponse>.Conflict(series.SideModifiable
+                ? "Série Fearless : les rôles sont figés après la game 1."
+                : "La draft de la game a démarré : les rôles ne changent plus avant la game suivante.");
+
+        if (joueur.Role != role) series.LienCapitaine(joueur.Equipe).PretLe = null;
+        joueur.Role = role;
+        return null;
+    }
+
+    /// <summary>La Série et l'Équipe d'un Lien capitaine, null pour un autre lien.</summary>
+    private async Task<(BestOfSeries Series, string Equipe)?> SerieDuCapitaineAsync(string secret)
+    {
+        var lien = await _series.GetLienAsync(secret);
+        if (lien is not { Portee: PorteeLien.Capitaine, Equipe: { } equipe }) return null;
+        return await _series.GetWithGamesAsync(lien.SeriesId) is { } series ? (series, equipe) : null;
+    }
+
+    private async Task<CommandResult<SeriesResponse>> EnregistrerAsync(BestOfSeries series)
+    {
+        series.Touch();
+        if (!await _series.TrySaveChangesAsync())
+            return CommandResult<SeriesResponse>.Conflict(ModifieeEntreTemps);
+        return CommandResult<SeriesResponse>.Ok(await ToResponseAsync(series));
     }
 
     /// <summary>
@@ -484,7 +604,7 @@ public sealed class SeriesService
         return series.Select(s => ToResponse(s, joueursConnus, visiteur)).ToList();
     }
 
-    /// <summary>La Série lue ; les rôles de l'Autorole n'y figurent pas pendant une Draft de champions.</summary>
+    /// <summary>La Série lue, avec les rôles déclarés de sa composition et la préparation de la prochaine game.</summary>
     private static SeriesResponse ToResponse(BestOfSeries series, IReadOnlyDictionary<string, Player> joueursConnus, bool visiteur) => new(
         SeriesId: series.Id,
         SoireeId: series.SoireeId,
@@ -494,9 +614,10 @@ public sealed class SeriesService
         WinningTeam: series.WinningTeam,
         TeamAWins: series.TeamAWins,
         TeamBWins: series.TeamBWins,
-        TeamA: series.PlayersOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, series.RolesCaches ? null : p.Role)).ToList(),
-        TeamB: series.PlayersOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, series.RolesCaches ? null : p.Role)).ToList(),
+        TeamA: series.PlayersOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, p.Role)).ToList(),
+        TeamB: series.PlayersOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, p.Role)).ToList(),
         CapitaineA: series.CapitaineOf(Equipes.A),
         CapitaineB: series.CapitaineOf(Equipes.B),
-        Games: series.Games.DansLOrdre().Where(g => !visiteur || !g.Privee).Select(g => SeriesGameResponse.From(g, joueursConnus)).ToList());
+        Games: series.Games.DansLOrdre().Where(g => !visiteur || !g.Privee).Select(g => SeriesGameResponse.From(g, joueursConnus)).ToList(),
+        Preparation: PreparationDeLaGame.De(series));
 }

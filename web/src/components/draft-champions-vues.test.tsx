@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { DraftParLien } from "@/components/draft-champions-view";
 import { json, mockApi } from "@/test/api";
+import { preparation } from "@/test/fixtures";
 import { renderComponent } from "@/test/render";
 
 const champion = (id: string, name = id): Schemas["ChampionResponse"] => ({
@@ -138,6 +139,75 @@ describe("Prêt du Capitaine", () => {
     "GET /liens/lien-a/draft-champions": json({ status: 404 }, 404),
     "GET /liens/lien-spec": { seriesId: 5, portee: "Spectateur", equipe: null, pret: false, adversairePret: false, pretPossible: false },
     "GET /liens/lien-spec/draft-champions": json({ status: 404 }, 404),
+  });
+
+  const joueur = (playerId: number, prenom: string, role: Schemas["Role"] | null): Schemas["GameParticipantDto"] => ({
+    playerId, prenom, riotId: `${prenom}#EUW`, avatarUrl: null, isPlacement: false, rankTier: null, rankDivision: null, cost: 3, role,
+  });
+  const prepa = (overrides: Partial<Schemas["PreparationDeLaGame"]> = {}) =>
+    preparation({ teamA: [joueur(1, "Aldric", "Mid"), joueur(2, "Kuro", "Mid")], teamB: [joueur(3, "Mina", "Top")], ...overrides });
+
+  it("laisse le Capitaine changer les rôles de son Équipe seulement", async () => {
+    let envoye: unknown;
+    mockApi({
+      ...attente({ preparation: prepa() }),
+      "PUT /liens/lien-a/roles/2": async (request: Request) => {
+        envoye = await request.json();
+        return json({ seriesId: 5, portee: "Capitaine", equipe: "A", pret: false, adversairePret: false, pretPossible: true, pretRefuse: null, preparation: prepa() });
+      },
+    });
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Rôle de Kuro" }), "Jungle");
+
+    expect(envoye).toEqual({ role: "Jungle" });
+    expect(screen.queryByRole("combobox", { name: "Rôle de Mina" })).not.toBeInTheDocument();
+    expect(screen.getByText("Mina")).toBeInTheDocument();
+  });
+
+  it("dit pourquoi le Capitaine ne peut pas encore être prêt", async () => {
+    mockApi(attente({ preparation: prepa(), pretRefuse: "L'Équipe A n'a pas encore ses cinq rôles." }));
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: "Je suis prêt" })).toBeDisabled();
+    expect(screen.getByText("L'Équipe A n'a pas encore ses cinq rôles.")).toBeInTheDocument();
+  });
+
+  it("fait choisir son side au Capitaine de l'Équipe qui a perdu", async () => {
+    let envoye: unknown;
+    mockApi({
+      ...attente({ preparation: prepa({ choixDuSide: "A" }) }),
+      "PUT /liens/lien-a/side": async (request: Request) => {
+        envoye = await request.json();
+        return json({ seriesId: 5, portee: "Capitaine", equipe: "A", pret: false, adversairePret: false, pretPossible: true, pretRefuse: null,
+          preparation: prepa({ choixDuSide: "A", sideEquipeA: "blue" }) });
+      },
+    });
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    const side = await screen.findByRole("region", { name: "Side" });
+    expect(within(side).getByRole("status")).toHaveTextContent("Ton équipe a perdu la game précédente : choisis ton side.");
+    await userEvent.click(within(side).getByRole("button", { name: "Blue side" }));
+
+    expect(envoye).toEqual({ side: "blue" });
+    expect(await within(side).findByText("Équipe A : Blue side · Équipe B : Red side")).toBeInTheDocument();
+  });
+
+  it("ne propose pas le side au gagnant, et le spectateur voit le side choisi", async () => {
+    mockApi({
+      ...attente({ preparation: prepa({ choixDuSide: "B" }) }),
+      "GET /liens/lien-spec": { seriesId: 5, portee: "Spectateur", equipe: null, pret: false, adversairePret: false, pretPossible: false,
+        pretRefuse: null, preparation: prepa({ sideEquipeA: "red" }) },
+    });
+    const { unmount } = renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+    const side = await screen.findByRole("region", { name: "Side" });
+    expect(within(side).getByRole("status")).toHaveTextContent("L'Équipe B a perdu la game précédente : elle choisit son side.");
+    expect(within(side).queryByRole("button")).not.toBeInTheDocument();
+    unmount();
+
+    renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
+    expect(await screen.findByText("Équipe A : Red side · Équipe B : Blue side")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("propose « Je suis prêt » avant le début de la draft, et envoie le prêt", async () => {

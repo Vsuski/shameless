@@ -36,6 +36,7 @@ public class ConcurrenceTests(ApiFactory factory) : IntegrationTest(factory)
         var client = Factory.CreateSignedInClient();
         var serie = await CreateSerieAsync(client);
         await RejoindreLesCapitainesAsync(client, serie.SeriesId);
+        await PreparerLaGameAsync(client, serie.SeriesId);
         var liens = await ReadJsonAsync(await client.GetAsync($"/series/{serie.SeriesId}/liens", Ct));
         var lienA = Uri.EscapeDataString(liens.GetProperty("lienCapitaineA").GetString()!);
         var lienB = Uri.EscapeDataString(liens.GetProperty("lienCapitaineB").GetString()!);

@@ -1,3 +1,4 @@
+using Shameless.Application.DTOs.Match;
 using Microsoft.Extensions.Options;
 using Shameless.Application.Bot;
 using Shameless.Application.Entities;
@@ -86,10 +87,10 @@ public sealed class LiensAccesService
     public async Task<EtatDuPret> EtatDuPretAsync(string secret)
     {
         var lien = await _series.GetLienAsync(secret);
-        if (lien is not { Portee: PorteeLien.Capitaine, Equipe: { } equipe }) return EtatDuPret.Aucun;
+        if (lien == null) return EtatDuPret.Aucun;
 
         var series = await _series.GetWithGamesAsync(lien.SeriesId);
-        return series == null ? EtatDuPret.Aucun : EtatDuPret.De(series, equipe);
+        return series == null ? EtatDuPret.Aucun : EtatDuPret.De(series, lien.Portee == PorteeLien.Capitaine ? lien.Equipe : null);
     }
 
     /// <summary>

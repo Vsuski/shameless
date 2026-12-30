@@ -79,9 +79,10 @@ public static class NotesDeLaGame
         return adversaires.Count == 1 ? adversaires[0] : null;
     }
 
-    /// <summary>Le rôle joué par le participant : position de la partie, sinon Autorole, sinon rôle principal.</summary>
+    /// <summary>Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon Autorole, sinon rôle principal.</summary>
     internal static RoleJoue RoleJoueDe(CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats) =>
-        RoleJoue.Determiner(stats?.Position, AutoroleDe(game, participant.PlayerId), Autorole.RolePrincipal(participant.Player.MainRole));
+        RoleJoue.Determiner(stats?.Position, AutoroleDe(game, participant.PlayerId), Autorole.RolePrincipal(participant.Player.MainRole),
+            participant.Role);
 
     /// <summary>La durée de la game envoyée par le Companion, null sans données.</summary>
     internal static int? DureeDe(CustomGame game) => DonneesDuMatch.Lire(game.RiotMatchData)?.DurationSeconds;

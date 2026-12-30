@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -37,6 +37,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   capitaineA: null,
   capitaineB: null,
   games: [],
+  preparation: preparation({ teamA: equipeA, teamB: equipeB }),
   ...overrides,
 });
 
@@ -78,6 +79,59 @@ beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
+describe("Rôles et side sur l'Écran de préparation", () => {
+  it("fait choisir le side de la game 1 : Équipe A blue, Équipe A red ou pile ou face", async () => {
+    let envoye: unknown;
+    let courante = serie();
+    mockApi({
+      ...routes(),
+      "GET /series/5": () => json(courante),
+      "PUT /series/5/side": async (request: Request) => {
+        envoye = await request.json();
+        courante = serie({ preparation: preparation({ teamA: equipeA, teamB: equipeB, sideEquipeA: "red" }) });
+        return json(courante);
+      },
+    });
+    renderApp("/series/5/preparation");
+
+    const side = await screen.findByRole("region", { name: "Side" });
+    expect(within(side).getByRole("status")).toHaveTextContent("Pas encore choisi");
+    expect(within(side).getByRole("button", { name: "Pile ou face" })).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole("button", { name: "Équipe A red" }));
+
+    expect(envoye).toEqual({ side: "red" });
+    expect(await within(side).findByText("Équipe A : Red side · Équipe B : Blue side")).toBeInTheDocument();
+  });
+
+  it("change le rôle d'un joueur de l'une ou l'autre Équipe", async () => {
+    let envoye: unknown;
+    mockApi({
+      ...routes(),
+      "PUT /series/5/roles/3": async (request: Request) => {
+        envoye = await request.json();
+        return json(serie());
+      },
+    });
+    renderApp("/series/5/preparation");
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Rôle de Mina" }), "Jungle");
+
+    expect(envoye).toEqual({ role: "Jungle" });
+  });
+
+  it("montre les rôles sans les modifier une fois la draft démarrée", async () => {
+    const figes = preparation({ teamA: [{ ...equipeA[0], role: "Top" }], teamB: [], rolesModifiables: false, sideModifiable: false, sideEquipeA: "blue" });
+    mockApi(routes(serie({ preparation: figes })));
+    renderApp("/series/5/preparation");
+
+    const roles = await screen.findByRole("region", { name: "Rôles" });
+    expect(within(roles).getByText("Aldric")).toBeInTheDocument();
+    expect(within(roles).getByRole("img", { name: "Top" })).toBeInTheDocument();
+    expect(within(roles).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pile ou face" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Écran de préparation", () => {
   it("s'ouvre après « Créer la série » du Picker", async () => {
     mockApi({
@@ -107,7 +161,7 @@ describe("Écran de préparation", () => {
 
     await screen.findByLabelText("Capitaine de l'Équipe A");
 
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Capitaine/ })).not.toBeInTheDocument();
   });
 
   it("montre les deux Liens capitaine, les copie et les renouvelle", async () => {

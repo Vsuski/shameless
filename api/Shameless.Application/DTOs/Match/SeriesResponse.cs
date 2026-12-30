@@ -6,8 +6,8 @@ namespace Shameless.Application.DTOs.Match;
 /// <summary>
 /// Une Série, son issue et ses deux Équipes. La composition d'une Équipe est sa composition
 /// courante (celle de la prochaine game) ; chaque game donne le Side de chaque Équipe et sa
-/// composition pour cette game, où le rôle de chaque joueur est celui réellement joué (détecté par le
-/// rapport, éventuellement corrigé), null sans rôle détecté.
+/// composition pour cette game, où le rôle de chaque joueur est son rôle déclaré (ADR 0030), sinon celui
+/// détecté par le rapport (éventuellement corrigé), null sans rôle.
 /// </summary>
 public record SeriesResponse(
     int SeriesId,
@@ -22,7 +22,8 @@ public record SeriesResponse(
     List<GameParticipantDto> TeamB,
     int? CapitaineA, // le Capitaine de l'Équipe A, null tant qu'aucun n'est désigné
     int? CapitaineB,
-    List<SeriesGameResponse> Games
+    List<SeriesGameResponse> Games,
+    PreparationDeLaGame Preparation // la prochaine game : rôles déclarés et side (ADR 0030)
 );
 
 public record SeriesGameResponse(
@@ -46,8 +47,8 @@ public record SeriesGameResponse(
         TeamASide: game.TeamASide,
         TeamBSide: game.TeamBSide,
         Winner: game.WinningTeam,
-        TeamA: game.ParticipantsOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position)).ToList(),
-        TeamB: game.ParticipantsOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position)).ToList(),
+        TeamA: game.ParticipantsOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, p.Role ?? ValeursEffectives.Stats(p)?.Position)).ToList(),
+        TeamB: game.ParticipantsOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, p.Role ?? ValeursEffectives.Stats(p)?.Position)).ToList(),
         RiotMatchId: game.RiotMatchId,
         ChampionsJoues: game.Participants
             .Where(p => ValeursEffectives.Champion(p) != null)

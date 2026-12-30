@@ -7,6 +7,7 @@ import { Fond, Particules, Phase, Revelation } from "@/components/draft-champion
 import { BoutonDuChat, ChatDeLaDraft, useChatDeLaDraft } from "@/components/draft-champions-chat";
 import { VotesDeLaDraft, voteEnCours } from "@/components/draft-champions-votes";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
+import { RolesEtSideDuLien } from "@/components/roles-et-side";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { TeamCard } from "@/components/team-card";
 import { Button } from "@/components/ui/button";
@@ -140,6 +141,7 @@ export function DraftParLien({
   const pretCapitaine = equipe && acces.data.pretPossible && (
     <PretDuCapitaine
       pret={acces.data.pret}
+      refus={acces.data.pretRefuse ?? null}
       adversairePret={acces.data.adversairePret}
       enCours={pret.isPending}
       erreur={pret.isError ? pret.error : null}
@@ -158,6 +160,7 @@ export function DraftParLien({
           </p>
         )}
         <p>La Draft de champions n'est pas encore ouverte : elle démarre toute seule quand les deux Capitaines sont prêts.</p>
+        <RolesEtSideDuLien lien={lien} acces={acces.data} />
         {pretCapitaine}
       </Attente>
     ) : (
@@ -198,7 +201,17 @@ export function DraftParLien({
             }
           : null
       }
-      fin={pretCapitaine}
+      fin={
+        // Entre deux games, la draft précédente reste affichée : la préparation de la suivante se fait dessous.
+        draftOuverte.terminee && acces.data.preparation?.sideModifiable ? (
+          <>
+            <RolesEtSideDuLien lien={lien} acces={acces.data} />
+            {pretCapitaine}
+          </>
+        ) : (
+          pretCapitaine
+        )
+      }
       entete={
         <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-2">
           <div className="flex items-center gap-4">
@@ -264,12 +277,15 @@ function Attente({ titre, badge, actions, children }: { titre: string; badge?: s
 /** « Je suis prêt » : le Capitaine se met prêt, et peut se raviser tant que l'autre ne l'est pas. */
 function PretDuCapitaine({
   pret,
+  refus,
   adversairePret,
   enCours,
   erreur,
   onChange,
 }: {
   pret: boolean;
+  /** Pourquoi il ne peut pas encore être prêt (side, rôles), null s'il le peut. */
+  refus: string | null;
   adversairePret: boolean;
   enCours: boolean;
   erreur: unknown;
@@ -277,9 +293,10 @@ function PretDuCapitaine({
 }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <Button size="lg" variant={pret ? "outline" : "default"} disabled={enCours} onClick={() => { bruit("verrou"); onChange(!pret); }}>
+      <Button size="lg" variant={pret ? "outline" : "default"} disabled={enCours || (!pret && refus != null)} onClick={() => { bruit("verrou"); onChange(!pret); }}>
         {pret ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
+      {refus && !pret && <p className="text-or">{refus}</p>}
       <p role="status" className={adversairePret ? "text-vert" : "text-zinc-300"}>
         {adversairePret ? "L'autre Capitaine est prêt." : "L'autre Capitaine n'est pas encore prêt."}
       </p>

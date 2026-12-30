@@ -175,6 +175,7 @@ public class CustomGameRepository : ICustomGameRepository
                 {
                     PlayerId = p.PlayerId,
                     Side = p.Side,
+                    Role = p.Role,
                     ChampionId = p.ChampionId,
                     RiotParticipantData = p.RiotParticipantData,
                     Corrections = p.Corrections.ToList(),
