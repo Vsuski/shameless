@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 /** Le temps de voir le rang et le cost trouvés avant de passer à la suite. */
 const LECTURE_MS = 2200;
-/** Quand relire le Joueur : son rôle, son champion et sa photo arrivent après l'ajout, lus chez Riot en arrière-plan. */
+/** Quand relire le Joueur : son peak, son rôle, son champion et sa photo arrivent après l'ajout, lus en arrière-plan. */
 const RELECTURES_MS = [35_000, 70_000];
 
 /** Ajout d'un Joueur : prénom et RiotId, puis ce que l'API fait pendant qu'elle le fait. */
@@ -110,7 +110,7 @@ function AjoutEnCours({ prenom, riotId, ajoute }: { prenom: string; riotId: stri
       <DialogHeader>
         <DialogTitle>{ajoute ? `${prenom} est dans la liste` : `Ajout de ${prenom}`}</DialogTitle>
         <DialogDescription role="status">
-          {ajoute ? "Son rôle, son champion et sa photo arrivent dans la minute." : `On cherche ${riotId} chez Riot, quelques secondes…`}
+          {ajoute ? "Son peak, son rôle, son champion et sa photo arrivent dans la minute." : `On cherche ${riotId} chez Riot, quelques secondes…`}
         </DialogDescription>
       </DialogHeader>
       <div aria-hidden className={cn("flex h-24 items-end justify-center gap-1.5 sm:gap-3", !tier && "poros-cherchent")}>

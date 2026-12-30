@@ -24,7 +24,7 @@ public interface IPlayerService
     /// champion et son icône sont lus plus tard par <see cref="CompleterAsync"/>.
     /// </summary>
     Task<(AjouterJoueurResult Resultat, PlayerResponse? Joueur)> CreatePlayerAsync(string prenom, string riotId);
-    /// <summary>Lit le rôle, le champion et l'icône d'un nouveau Joueur ; un échec de Riot laisse ce qui manque vide.</summary>
+    /// <summary>Lit le Peak, le rôle, le champion et l'icône d'un nouveau Joueur ; un échec de Riot ou d'OP.GG laisse ce qui manque vide.</summary>
     Task CompleterAsync(int playerId);
     Task RefreshAllRanksAsync();
     Task<PlayerDto?> GetPlayerByDiscordIdAsync(string discordUserId);
@@ -55,7 +55,7 @@ public interface IPlayerService
     Task<PeakResult> UpdatePeakAsync(string discordUserId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task<PeakResult> UpdatePeakForPlayerAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task RefreshAllMainRolesAsync();
-    /// <summary>Relit les rangs et recalcule le rôle principal d'un joueur ; null si le joueur n'existe pas.</summary>
+    /// <summary>Relit les rangs et le Peak et recalcule le rôle principal d'un joueur ; null si le joueur n'existe pas.</summary>
     Task<Shameless.Application.Riot.ResultatActualisationJoueur?> RefreshRiotAsync(int playerId);
     Task RefreshRiotIdsAsync();
 }

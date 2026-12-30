@@ -32,6 +32,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string ConnectionString => _postgres.GetConnectionString();
 
+    /// <summary>OP.GG, simulé : ne connaît que les comptes déclarés par le test.</summary>
+    public FakeOpgg Opgg { get; } = new();
+
     public FakeDiscord Discord { get; } = new();
 
     public FakeChampionCatalog Champions { get; } = new();
@@ -78,6 +81,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         CleRiotConfiguree = false;
         if (Directory.Exists(DossierDesClips)) Directory.Delete(DossierDesClips, recursive: true);
         Riot.Reset();
+        Opgg.Reset();
         Discord.Reset();
         Champions.Reset();
         CatalogueDeJeu.Reset();
@@ -132,6 +136,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<IRiotService>();
             services.AddSingleton(Riot.Service);
+            services.RemoveAll<IPeaksOpgg>();
+            services.AddSingleton<IPeaksOpgg>(Opgg);
             services.RemoveAll<IDiscordOAuthClient>();
             services.AddSingleton<IDiscordOAuthClient>(Discord);
             services.RemoveAll<TimeProvider>();

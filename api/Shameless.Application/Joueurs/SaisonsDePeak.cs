@@ -20,5 +20,12 @@ public static class SaisonsDePeak
     public static bool EstRecente(string? saison, int anneeCourante) =>
         saison is not null && (saison == Libelle(anneeCourante) || saison == Libelle(anneeCourante - 1));
 
+    /// <summary>
+    /// La saison d'un rang lu maintenant ; null jusqu'au 14 janvier : la saison de LoL change dans ces jours-là, pas le
+    /// 1er, et un rang de S26 passerait pour S27.
+    /// </summary>
+    public static string? DuRangActuel(DateTimeOffset maintenant) =>
+        maintenant is { Month: 1, Day: < 15 } ? null : Courante(maintenant.Year);
+
     private static string Libelle(int annee) => $"S{annee % 100:00}";
 }

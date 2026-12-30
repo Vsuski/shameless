@@ -200,8 +200,8 @@ de SoloQ, lue via l'API Riot. Un Administrateur peut relancer son calcul et celu
 Rangs, pour un joueur ou pour tous.
 - **Flex** : la file classée en groupe (`RANKED_FLEX_SR`), distincte de la SoloQ. Son  
 rang actuel est lu via l'API Riot et affiché à part ; il n'entre pas dans le cost.
-- **Peak** : le meilleur rang qu'un joueur déclare avoir atteint (tier, division,  
-saison), sans vérification. Il s'affiche avec sa saison dans les classements et peut relever le cost de départ. Les saisons  
+- **Peak** : le meilleur rang SoloQ d'un joueur (tier, division, saison). Relevé tout seul avec OP.GG et le  
+rang actuel (ADR 0036) ; un joueur ou un Administrateur peut aussi le déclarer, sans vérification. Il s'affiche avec sa saison dans les classements et peut relever le cost de départ. Les saisons  
 proposées vont de S24 à la saison courante.
 - **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6, calculée et affichée au  
 centième, et en tiers D, C, B, A, S, SS. Chaque game notée le fait bouger dès qu'elle  

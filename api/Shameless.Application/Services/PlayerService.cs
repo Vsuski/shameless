@@ -13,6 +13,7 @@ public class PlayerService : IPlayerService
 {
     private readonly IPlayerRepository _players;
     private readonly IRiotService _riot;
+    private readonly IPeaksOpgg _opgg;
     private readonly IUserRepository _users;
     private readonly ILogger<PlayerService> _logger;
     private readonly IPlayerMonthlyCostRepository _monthlyCosts;
@@ -29,6 +30,7 @@ public class PlayerService : IPlayerService
         TimeProvider clock,
         CostCalculationService costs,
         IRiotService riot, 
+        IPeaksOpgg opgg,
         IUserRepository users,
         ILogger<PlayerService> logger)
     {
@@ -40,6 +42,7 @@ public class PlayerService : IPlayerService
         _costs = costs;
         _users = users;
         _riot = riot;
+        _opgg = opgg;
         _logger = logger;
     }
 
@@ -116,6 +119,8 @@ public class PlayerService : IPlayerService
     public async Task CompleterAsync(int playerId)
     {
         if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
+        // En premier : le Peak change le cost, il ne doit pas attendre la quinzaine d'appels du rôle.
+        await TryRefreshPeakAsync(playerId, relireOpgg: true);
         await TryRefreshMainRoleAsync(player);
         // En dernier : l'icône marque un Joueur complet, un arrêt entre les deux recommence tout.
         await RefreshIconeAsync(player);
@@ -242,7 +247,12 @@ public class PlayerService : IPlayerService
         await _players.UpdateAsync(player);
 
         // Un échec de Riot ici garde les anciens rangs : « Actualiser » les relit.
-        if (autreCompte) await RefreshRiotAsync(playerId);
+        if (autreCompte)
+        {
+            // Le Peak était celui de l'autre compte.
+            await UpdatePeakForPlayerAsync(playerId, null, null, null, 0);
+            await RefreshRiotAsync(playerId);
+        }
         return ModifierJoueurResult.Modifie;
     }
 
@@ -299,6 +309,7 @@ public class PlayerService : IPlayerService
         {
             if (string.IsNullOrWhiteSpace(player.Puuid)) continue;
             await TryRefreshRanksAsync(player);
+            await TryRefreshPeakAsync(player.Id, relireOpgg: false);
         }
     }
 
@@ -323,6 +334,7 @@ public class PlayerService : IPlayerService
 
         var echecs = new List<string>();
         var rangs = await TryRefreshRanksAsync(player);
+        await TryRefreshPeakAsync(playerId, relireOpgg: true);
 
         // Une clé refusée l'est pour tous les appels : inutile de demander le rôle (jusqu'à 16 requêtes).
         // Un PUUID périmé non résolu le reste pour le rôle : même économie de requêtes.
@@ -361,6 +373,50 @@ public class PlayerService : IPlayerService
         {
             _logger.LogError(ex, "Failed to refresh rank for player {PlayerId} ({PUUID})", player.Id, player.Puuid);
             return CauseLisible(ex);
+        }
+    }
+
+    /// <summary>
+    /// Relève le Peak avec ceux d'OP.GG et le rang actuel (ADR 0036). Un Peak récent n'est remplacé que par un meilleur ;
+    /// un plus ancien, qui ne compte plus dans le cost d'un Joueur classé, l'est toujours. OP.GG est relu sur demande, ou
+    /// tant que le Joueur n'a pas de Peak récent. Son échec ne compte pas comme un échec de Riot : la prochaine
+    /// actualisation réessaie.
+    /// </summary>
+    private async Task TryRefreshPeakAsync(int playerId, bool relireOpgg)
+    {
+        try
+        {
+            if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
+
+            var maintenant = _clock.GetUtcNow();
+            var actuel = SaisonsDePeak.EstRecente(player.PeakSeason, maintenant.Year)
+                ? PeakDeSaison.Lire(player.PeakSeason, player.PeakTier, player.PeakDivision, player.PeakLp)
+                : null;
+
+            var candidats = new List<PeakDeSaison>();
+            if (relireOpgg || actuel is null)
+            {
+                IReadOnlyList<PeakDeSaison>? peaks = null;
+                try { peaks = await _opgg.GetPeaksSoloQAsync(player.RiotId); }
+                catch (Exception ex) { _logger.LogWarning(ex, "OP.GG peaks unavailable for player {PlayerId}", playerId); }
+
+                // Sans réponse, le rang actuel seul passerait pour le Peak et OP.GG ne serait plus relu.
+                if (peaks is null && actuel is null) return;
+                candidats.AddRange((peaks ?? []).Where(p => SaisonsDePeak.EstRecente(p.Saison, maintenant.Year)));
+            }
+            if (PeakDeSaison.Lire(SaisonsDePeak.DuRangActuel(maintenant), player.RankTier, player.RankDivision, player.Lp) is { } rang)
+                candidats.Add(rang);
+
+            var meilleur = actuel;
+            foreach (var candidat in candidats)
+                if (meilleur is null || candidat.DepasseLe(meilleur)) meilleur = candidat;
+
+            if (meilleur is not null && meilleur != actuel)
+                await UpdatePeakForPlayerAsync(playerId, meilleur.Tier, meilleur.Division, meilleur.Saison, meilleur.Lp);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to refresh peak for player {PlayerId}", playerId);
         }
     }
 

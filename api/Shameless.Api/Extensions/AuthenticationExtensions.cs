@@ -11,6 +11,7 @@ using Shameless.Infrastructure.Integrations.Riot;
 using Shameless.Infrastructure.Integrations.Discord;
 using Shameless.Infrastructure.Integrations.DataDragon;
 using Shameless.Infrastructure.Integrations.Bot;
+using Shameless.Infrastructure.Integrations.Opgg;
 using Shameless.Application.Bot;
 using Polly;
 using Polly.Extensions.Http;
@@ -85,6 +86,12 @@ public static class AuthenticationExtensions
             })
             .AddPolicyHandler(RiotHttpPolicies.Retry())
             .AddPolicyHandler(RiotHttpPolicies.CircuitBreaker());
+
+        // OP.GG : les peaks. Pas de reprise, l'actualisation suivante relit ; en panne, on cesse vite de l'attendre.
+        services.AddHttpClient<IPeaksOpgg, PeaksOpggService>(client => client.Timeout = TimeSpan.FromSeconds(10))
+            .AddPolicyHandler(HttpPolicyExtensions.HandleTransientHttpError()
+                .Or<OperationCanceledException>()
+                .CircuitBreakerAsync(3, TimeSpan.FromMinutes(5)));
 
         services.AddHttpClient<IDiscordOAuthClient, DiscordOAuthClient>((sp, client) =>
             {
