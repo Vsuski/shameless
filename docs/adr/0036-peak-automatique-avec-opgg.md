@@ -11,13 +11,16 @@ actuel. Le serveur MCP public d'OP.GG donne le meilleur rang SoloQ des saisons r
 - **Ensuite**, chaque actualisation des rangs relève le Peak si le rang actuel le dépasse. OP.GG n'est relu que pour un
   Joueur sans Peak récent, ou quand un Administrateur actualise.
 - Un Peak récent n'est remplacé que par un meilleur, même s'il a été déclaré à la main. Un Peak plus ancien est remplacé.
-- Un autre Compte Riot efface le Peak, puis le relit.
+- **De la première game notée à la fin du placement**, le Peak ne se relève pas tout seul : le rang de départ est figé
+  (ADR 0035), et monter en SoloQ relèverait le cost sans jouer. Le déclarer à la main reste possible.
+- Un autre Compte Riot efface le Peak, puis le relit, même en plein placement.
+- Un rang que Riot n'a pas redonné ne relève pas le Peak : il peut être celui de l'ancien Compte Riot.
 - Du 1er au 14 janvier, le rang actuel ne relève pas le Peak : la saison de LoL ne change pas le 1er.
 - OP.GG en panne, joueur inconnu ou format inattendu : rien ne change, et l'actualisation suivante réessaie.
 
 ## Conséquences
 - Les règles du cost ne changent pas : après cinq games notées, le Peak n'est plus que de l'affichage.
-- Un Peak effacé à la main revient à l'actualisation suivante si OP.GG en connaît un.
+- Un Peak effacé à la main revient à l'actualisation suivante, hors placement commencé, si OP.GG en connaît un.
 - **Chaque année**, ajouter le numéro de la nouvelle saison d'OP.GG dans `PeaksOpggService`. Un numéro inconnu est ignoré et
   signalé dans les logs.
 - OP.GG peut avoir plusieurs jours de retard, et manquer un pic court.

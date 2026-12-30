@@ -120,7 +120,8 @@ public class PlayerService : IPlayerService
     {
         if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
         // En premier : le Peak change le cost, il ne doit pas attendre la quinzaine d'appels du rôle.
-        await TryRefreshPeakAsync(playerId, relireOpgg: true);
+        // Sans le rang, lu à l'ajout : il a pu l'être pour un autre Compte Riot depuis.
+        await TryRefreshPeakAsync(playerId, relireOpgg: true, rangLu: false);
         await TryRefreshMainRoleAsync(player);
         // En dernier : l'icône marque un Joueur complet, un arrêt entre les deux recommence tout.
         await RefreshIconeAsync(player);
@@ -251,7 +252,7 @@ public class PlayerService : IPlayerService
         {
             // Le Peak était celui de l'autre compte.
             await UpdatePeakForPlayerAsync(playerId, null, null, null, 0);
-            await RefreshRiotAsync(playerId);
+            await RefreshRiotAsync(playerId, autreCompte: true);
         }
         return ModifierJoueurResult.Modifie;
     }
@@ -308,8 +309,8 @@ public class PlayerService : IPlayerService
         foreach (var player in players)
         {
             if (string.IsNullOrWhiteSpace(player.Puuid)) continue;
-            await TryRefreshRanksAsync(player);
-            await TryRefreshPeakAsync(player.Id, relireOpgg: false);
+            var echec = await TryRefreshRanksAsync(player);
+            await TryRefreshPeakAsync(player.Id, relireOpgg: false, rangLu: echec is null);
         }
     }
 
@@ -324,7 +325,9 @@ public class PlayerService : IPlayerService
         }
     }
 
-    public async Task<ResultatActualisationJoueur?> RefreshRiotAsync(int playerId)
+    public Task<ResultatActualisationJoueur?> RefreshRiotAsync(int playerId) => RefreshRiotAsync(playerId, autreCompte: false);
+
+    private async Task<ResultatActualisationJoueur?> RefreshRiotAsync(int playerId, bool autreCompte)
     {
         var player = await _players.GetDtoByIdAsync(playerId);
         if (player is null) return null;
@@ -334,7 +337,7 @@ public class PlayerService : IPlayerService
 
         var echecs = new List<string>();
         var rangs = await TryRefreshRanksAsync(player);
-        await TryRefreshPeakAsync(playerId, relireOpgg: true);
+        await TryRefreshPeakAsync(playerId, relireOpgg: true, rangLu: rangs is null, autreCompte);
 
         // Une clé refusée l'est pour tous les appels : inutile de demander le rôle (jusqu'à 16 requêtes).
         // Un PUUID périmé non résolu le reste pour le rôle : même économie de requêtes.
@@ -381,12 +384,16 @@ public class PlayerService : IPlayerService
     /// un plus ancien, qui ne compte plus dans le cost d'un Joueur classé, l'est toujours. OP.GG est relu sur demande, ou
     /// tant que le Joueur n'a pas de Peak récent. Son échec ne compte pas comme un échec de Riot : la prochaine
     /// actualisation réessaie.
+    /// De la première Game notée à la fin du placement, rien ne bouge : monter en SoloQ relèverait le cost sans jouer.
     /// </summary>
-    private async Task TryRefreshPeakAsync(int playerId, bool relireOpgg)
+    /// <param name="rangLu">Faux si le rang enregistré ne vient pas d'être relu : il peut être celui d'un ancien Compte Riot.</param>
+    /// <param name="autreCompte">Le Joueur vient de changer de Compte Riot : son Peak effacé est relu même en plein placement.</param>
+    private async Task TryRefreshPeakAsync(int playerId, bool relireOpgg, bool rangLu, bool autreCompte = false)
     {
         try
         {
             if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
+            if (!autreCompte && await _players.GetByIdAsync(playerId) is { IsPlacement: true, CostDeDepart: not null }) return;
 
             var maintenant = _clock.GetUtcNow();
             var actuel = SaisonsDePeak.EstRecente(player.PeakSeason, maintenant.Year)
@@ -404,7 +411,7 @@ public class PlayerService : IPlayerService
                 if (peaks is null && actuel is null) return;
                 candidats.AddRange((peaks ?? []).Where(p => SaisonsDePeak.EstRecente(p.Saison, maintenant.Year)));
             }
-            if (PeakDeSaison.Lire(SaisonsDePeak.DuRangActuel(maintenant), player.RankTier, player.RankDivision, player.Lp) is { } rang)
+            if (rangLu && PeakDeSaison.Lire(SaisonsDePeak.DuRangActuel(maintenant), player.RankTier, player.RankDivision, player.Lp) is { } rang)
                 candidats.Add(rang);
 
             var meilleur = actuel;

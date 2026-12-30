@@ -110,6 +110,79 @@ public class PeakAutomatiqueTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(("GOLD", 3, "S26", 20), Peak(await JoueurAsync(client, id)));
     }
 
+    [Fact]
+    public async Task Changer_de_compte_pendant_une_panne_de_riot_ne_donne_pas_le_rang_de_l_ancien_comme_peak()
+    {
+        var (client, _) = Clients(Mars);
+        var id = await CreatePlayerAsync(client, "Chloe", "DIAMOND", "I");
+        await CompleterLesJoueursAsync();
+        Factory.Riot.AddAccount("Autre#EUW", "SILVER", "I");
+        Factory.Opgg.Peaks["Autre#EUW"] = [new("S26", "GOLD", 3, 20)];
+
+        Factory.Riot.RangsIndisponibles = true;
+        await ServiceAsync(s => s.ModifierAsync(id, "Chloe", "Autre#EUW"));
+        Factory.Riot.RangsIndisponibles = false;
+        await ActualiserAsync();
+
+        var joueur = await JoueurAsync(client, id);
+        Assert.Equal("SILVER", joueur.GetProperty("rankTier").GetString());
+        Assert.Equal(("GOLD", 3, "S26", 20), Peak(joueur));
+    }
+
+    [Fact]
+    public async Task Monter_en_soloq_pendant_le_placement_ne_releve_ni_le_peak_ni_le_cost()
+    {
+        var (client, _) = Clients(Mars);
+        var serie = await CreateSerieAsync(client, format: 5);
+        var a1 = serie.TeamA[0];
+        await JouerAsync(client, serie.SeriesId);
+        var avant = await JoueurAsync(client, a1);
+        var riotId = avant.GetProperty("riotId").GetString()!;
+
+        Factory.Riot.AddAccount(riotId, "DIAMOND", "I", 50);
+        Factory.Opgg.Peaks[riotId] = [new("S26", "DIAMOND", 1, 50)];
+        await ActualiserAsync();
+        await ServiceAsync(s => s.RefreshRiotAsync(a1));
+
+        var pendant = await JoueurAsync(client, a1);
+        Assert.Equal("DIAMOND", pendant.GetProperty("rankTier").GetString());
+        Assert.Null(Peak(pendant).Tier);
+        Assert.Equal(avant.GetProperty("currentCost").GetDecimal(), pendant.GetProperty("currentCost").GetDecimal());
+
+        // Placement fini : le Peak se relève pour l'affichage, le cost ne bouge plus.
+        for (var i = 0; i < 4; i++) await JouerAsync(client, serie.SeriesId, i is 1 or 2 ? "B" : "A");
+        var fini = (await JoueurAsync(client, a1)).GetProperty("currentCost").GetDecimal();
+        await ActualiserAsync();
+        var apres = await JoueurAsync(client, a1);
+        Assert.Equal(("DIAMOND", 1, "S26", 50), Peak(apres));
+        Assert.Equal(fini, apres.GetProperty("currentCost").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Changer_de_compte_en_plein_placement_relit_quand_meme_le_peak()
+    {
+        var (client, _) = Clients(Mars);
+        var serie = await CreateSerieAsync(client, format: 5);
+        var a1 = serie.TeamA[0];
+        await JouerAsync(client, serie.SeriesId);
+        Factory.Riot.AddAccount("Autre#EUW", "SILVER", "I");
+        Factory.Opgg.Peaks["Autre#EUW"] = [new("S26", "GOLD", 3, 20)];
+
+        await ServiceAsync(s => s.ModifierAsync(a1, "Alice", "Autre#EUW"));
+
+        Assert.Equal(("GOLD", 3, "S26", 20), Peak(await JoueurAsync(client, a1)));
+    }
+
+    /// <summary>Joue une game et la termine par un rapport noté.</summary>
+    private async Task JouerAsync(HttpClient client, int seriesId, string gagnante = "A")
+    {
+        await PlayGameAsync(client, seriesId, teamASide: "blue");
+        await ReadJsonAsync(await EnvoyerRapportAsync(await CodeCompanionAsync(client, seriesId), RapportsDeTest.Rapport(
+            $"EUW1_9673{_rapports++:D5}", "blue", gagnante, statsDe: CostMensuelTests.StatsNotees, donnees: new { gameMode = "CLASSIC" })));
+    }
+
+    private int _rapports;
+
     private (HttpClient Client, HttpClient Admin) Clients(DateTimeOffset maintenant)
     {
         var clients = (Factory.CreateSignedInClient(), Factory.CreateAdminClient());
