@@ -53,7 +53,7 @@ describe("Tutoriel", () => {
     expect(within(sujet).getByText("Diamond").nextElementSibling).toHaveTextContent("3,6 à 4,2A");
     expect(within(sujet).getByText("Gold").nextElementSibling).toHaveTextContent("2 à 2,3C");
     expect(within(sujet).getByText("Challenger").nextElementSibling).toHaveTextContent("6SS");
-    for (const mot of [/70 % du gain/, /30 % du gain/, /60 à 5, 40 à 1/, /70 % de ton rang actuel et 30 % de ton peak/, /moins 0,5/, /tes 5 premières games notées/, /multipliés par 1,25/, /par 1,5/, /premier résultat inverse/, /affiché 2,5/, /Tu passes à 2,73/]) {
+    for (const mot of [/70 % du gain/, /30 % du gain/, /60 à 5, 40 à 1/, /70 % de ton rang actuel et 30 % de ton peak/, /moins 0,5/, /tes 5 premières games notées/, /multipliés par 1,25/, /par 1,5/, /premier résultat inverse/, /= 2,48/, /Tu passes à 2,73/]) {
       expect(sujet).toHaveTextContent(mot);
     }
   });

@@ -289,7 +289,7 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("A1", data.GetProperty("player_name").GetString());
         Assert.Equal("Garen", data.GetProperty("champion").GetString());
         Assert.Equal(("C", "B"), (data.GetProperty("old_tier").GetString(), data.GetProperty("new_tier").GetString()));
-        Assert.Equal((2.3m, 2.6m), (data.GetProperty("old_cost").GetDecimal(), data.GetProperty("new_cost").GetDecimal()));
+        Assert.Equal((2.31m, 2.55m), (data.GetProperty("old_cost").GetDecimal(), data.GetProperty("new_cost").GetDecimal()));
 
         bool DeA1(JsonElement e) => e.GetProperty("data").GetProperty("player_id").GetString() == serie.TeamA[0].ToString();
     }

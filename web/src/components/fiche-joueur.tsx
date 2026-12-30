@@ -30,7 +30,7 @@ import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reduireLesAnimations } from "@/lib/anime";
-import { auDixieme, costTier, points } from "@/lib/cost";
+import { costText, costTier, points, tierSuivant } from "@/lib/cost";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { avancee, COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
 import { posteLabel } from "@/lib/game";
@@ -153,6 +153,7 @@ function OuvertureDuJoueur({
 }) {
   const role = roleDeJeu(player.mainRole);
   const tier = costTier(player.currentCost);
+  const suivant = tierSuivant(player.currentCost);
   const ouverture = useRef<HTMLElement>(null);
   const distance = useRef(0);
 
@@ -225,11 +226,16 @@ function OuvertureDuJoueur({
             </div>
             <div className="flex items-end gap-3">
               <LogoDuCost tier={tier} className="grade" />
-              <span className="flex flex-col items-start gap-1.5 pb-2">
+              <span className="relative flex flex-col items-start gap-1.5 pb-2">
                 <EtiquettePlacement joueur={player} />
                 <span className="titre text-3xl whitespace-nowrap sm:text-4xl">
                   <span className={costTierTexte[tier]}>{tier}</span> • <span>{points(player.currentCost)}</span>
                 </span>
+                {suivant && (
+                  <span className="suivant absolute top-full right-0 -mt-1.5 text-sm leading-none whitespace-nowrap text-zinc-300">
+                    <strong className={costTierTexte[suivant.tier]}>{suivant.tier}</strong> dans <strong className="text-white">{suivant.manque}</strong>
+                  </span>
+                )}
               </span>
             </div>
           </div>
@@ -649,7 +655,7 @@ function StatsEnCustoms({ stats }: { stats: Stats }) {
 export function CourbeDuCost({ playerId }: { playerId: number }) {
   const historique = $api.useQuery("get", "/players/{playerId}/cost/historique", { params: { path: { playerId } } });
   const courbe = historique.data ? pointsDeLaCourbe(historique.data.mois) : [];
-  const description = `Cost mois par mois : ${courbe.map((p) => `${p.libelle} ${decimalLabel(auDixieme(p.cost))}`).join(", ")}`;
+  const description = `Cost mois par mois : ${courbe.map((p) => `${p.libelle} ${costText(p.cost)}`).join(", ")}`;
 
   return (
     <>

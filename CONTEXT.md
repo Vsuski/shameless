@@ -203,8 +203,8 @@ rang actuel est lu via l'API Riot et affiché à part ; il n'entre pas dans le c
 - **Peak** : le meilleur rang qu'un joueur déclare avoir atteint (tier, division,  
 saison), sans vérification. Il s'affiche avec sa saison dans les classements et peut relever le cost de départ. Les saisons  
 proposées vont de S24 à la saison courante.
-- **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6, affichée au dixième  
-(calculée au centième) et en tiers D, C, B, A, S, SS. Chaque game notée le fait bouger dès qu'elle  
+- **Cost** : la valeur d'un joueur pour équilibrer les équipes, de 1 à 6, calculée et affichée au  
+centième, et en tiers D, C, B, A, S, SS. Chaque game notée le fait bouger dès qu'elle  
 se termine : 70 % pour la note de performance, comparée à la note attendue à ce cost, 30 % pour le  
 résultat. Une game sans note ne change rien (ADR 0035). Il n'est jamais remis à zéro.
 - **Cost de départ** : le cost avant la première game notée. Celui du Rang SoloQ actuel, division  

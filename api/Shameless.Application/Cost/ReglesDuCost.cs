@@ -52,13 +52,13 @@ public static class ReglesDuCost
     private static readonly string[] Tiers = ["D", "C", "B", "A", "S", "SS"];
 
     /// <summary>
-    /// Le tier (D à SS) du cost affiché, donc arrondi au dixième, puis à l'unité, comme le front : 2,45 s'affiche 2,5 et
+    /// Le tier (D à SS) d'un cost, arrondi au dixième, puis à l'unité, comme le front : un tier commence à x,45, donc 2,45
     /// vaut B.
     /// </summary>
     public static string TierDuCost(decimal cost) =>
         Tiers[(int)Math.Clamp(Math.Round(AuDixieme(cost), MidpointRounding.AwayFromZero), CostMinimum, CostMaximum) - 1];
 
-    /// <summary>Un cost tel qu'il s'affiche ; il est stocké au centième.</summary>
+    /// <summary>Un cost au dixième, pour trouver son tier ; il est stocké et affiché au centième.</summary>
     public static decimal AuDixieme(decimal cost) => Math.Round(cost, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>K : le gain maximal de la n-ième Game notée du Joueur, 0,40 à la première, puis de plus en plus près de 0,05.</summary>

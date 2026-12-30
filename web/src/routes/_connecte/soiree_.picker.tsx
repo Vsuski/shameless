@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { anime, reduireLesAnimations } from "@/lib/anime";
-import { auDixieme, costTier } from "@/lib/cost";
+import { costText, costTier } from "@/lib/cost";
 import { splashUrl } from "@/lib/images-de-champion";
 import { ajouterCandidats, plusGrosCost, pickerStep } from "@/lib/picker";
 import { matchesPlayer } from "@/lib/players";
@@ -308,7 +308,7 @@ function CarteACocher({ joueur, coche, bloque, onClick }: { joueur: Joueur; coch
       type="button"
       role="checkbox"
       aria-checked={coche}
-      aria-label={`${joueur.prenom}, cost ${auDixieme(joueur.currentCost).toFixed(1)}${joueur.isPlacement ? ", en placement" : ""}`}
+      aria-label={`${joueur.prenom}, cost ${costText(joueur.currentCost)}${joueur.isPlacement ? ", en placement" : ""}`}
       disabled={bloque}
       onClick={onClick}
       className={cn(
@@ -329,7 +329,7 @@ function CarteACocher({ joueur, coche, bloque, onClick }: { joueur: Joueur; coch
           {role && <IconeRole role={role} className="size-4" />}
           <LogoDuCost tier={tier} className="size-6" />
           <span className={cn("titre text-lg", costTierTexte[tier])}>{tier}</span>
-          <span className="chiffre text-xs text-zinc-300">{auDixieme(joueur.currentCost).toFixed(1)}</span>
+          <span className="chiffre text-xs text-zinc-300">{costText(joueur.currentCost)}</span>
           <EtiquettePlacement joueur={joueur} />
         </span>
       </span>
@@ -663,7 +663,7 @@ function Balance({ a, b, ecart }: { a: number; b: number; ecart: number }) {
       </div>
       <span aria-hidden className="size-0 border-x-[10px] border-b-[16px] border-x-transparent border-b-white" />
       <p role="status" className={equilibre ? "text-vert" : "text-or"}>
-        {equilibre ? `Équilibré, ${ecart.toFixed(1)} d'écart` : `${ecart.toFixed(1)} d'écart, équipe ${a > b ? "A" : "B"} favorite`}
+        {equilibre ? `Équilibré, ${costText(ecart)} d'écart` : `${costText(ecart)} d'écart, équipe ${a > b ? "A" : "B"} favorite`}
       </p>
     </div>
   );

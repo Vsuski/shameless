@@ -13,7 +13,7 @@ l'effet des quatre premières. Un joueur ne pouvait pas relier une game à ce qu
     K = 0,05 + 0,35 × e^(−(n − 1) / 4)      n : Games notées du Joueur, celle-ci comprise
     seuil = 50 + 5 × (cost avant la Game − 3)
 
-- Le cost est borné de 1 à 6 et stocké au centième. Il s'affiche au dixième ; le tier est celui du cost affiché. Un gain
+- Le cost est borné de 1 à 6 et stocké et affiché au centième ; le tier est celui du cost arrondi au dixième, puis à l'unité : il commence à x,45. Un gain
   s'affiche au centième : au dixième, la plupart des games d'un joueur stable afficheraient 0.
 - Une Game sans note ne change rien et ne compte pas dans n.
 - **Bonus d'affilée** : à la troisième victoire (ou défaite) d'affilée, parmi les Games notées, le gain est multiplié par

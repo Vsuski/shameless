@@ -61,13 +61,13 @@ describe("Joueurs en escalier", () => {
     renderApp("/joueurs");
 
     expect(await vise()).toHaveTextContent("Chloé");
-    expect(await vise()).toHaveTextContent("6.0");
-    expect(within(await vise()).getByLabelText("Évolution du cost : +0,4")).toBeInTheDocument();
+    expect(await vise()).toHaveTextContent("6,00");
+    expect(within(await vise()).getByLabelText("Évolution du cost : +0,40")).toBeInTheDocument();
     expect(await vise()).toHaveTextContent("SoloQ, peak S24");
 
     await userEvent.hover(screen.getByRole("link", { name: "Alice" }));
     expect(await vise()).toHaveTextContent("Alice");
-    expect(within(await vise()).getByLabelText("Évolution du cost : -0,3")).toBeInTheDocument();
+    expect(within(await vise()).getByLabelText("Évolution du cost : -0,30")).toBeInTheDocument();
     await userEvent.hover(screen.getByRole("link", { name: "Dan" }));
     expect(within(await vise()).queryByLabelText(/^Évolution du cost/)).not.toBeInTheDocument();
     expect(within(await vise()).getByRole("link", { name: "Ouvrir sa fiche" })).toHaveAttribute("href", "/joueurs/4");

@@ -1,11 +1,11 @@
-import { COST_TIERS, costTier, groupByCostTier, gainText, bonusText, points } from "./cost";
+import { COST_TIERS, costTier, groupByCostTier, gainText, bonusText, points, tierSuivant } from "./cost";
 
 describe("points", () => {
-  it("shows a cost in points, to the nearest tenth like everywhere else", () => {
-    expect(points(3)).toBe("3 pts");
-    expect(points(2.5)).toBe("2.5 pts");
-    expect(points(1.45)).toBe("1.5 pts");
-    expect(points(1.3333)).toBe("1.3 pts");
+  it("shows a cost in points, to the hundredth like everywhere else", () => {
+    expect(points(3)).toBe("3,00 pts");
+    expect(points(2.5)).toBe("2,50 pts");
+    expect(points(1.45)).toBe("1,45 pts");
+    expect(points(1.3333)).toBe("1,33 pts");
   });
 });
 
@@ -19,7 +19,7 @@ describe("costTier", () => {
     expect(costTier(4.5)).toBe("S");
   });
 
-  it("uses the displayed cost, so 2.45 (shown 2.5) is in B", () => {
+  it("starts each tier at x.45, so 2.45 is in B", () => {
     expect(costTier(2.44)).toBe("C");
     expect(costTier(2.45)).toBe("B");
     expect(costTier(1.45)).toBe("C");
@@ -31,6 +31,28 @@ describe("costTier", () => {
 
   it("lists the tiers from the highest", () => {
     expect(COST_TIERS).toEqual(["SS", "S", "A", "B", "C", "D"]);
+  });
+});
+
+describe("tierSuivant", () => {
+  it("says what is missing to reach the tier above, to the hundredth", () => {
+    expect(tierSuivant(4.75)).toEqual({ tier: "SS", manque: "0,70 pt" });
+    expect(tierSuivant(4.44)).toEqual({ tier: "S", manque: "0,01 pt" });
+    expect(tierSuivant(4.45)).toEqual({ tier: "SS", manque: "1,00 pt" });
+    expect(tierSuivant(1)).toEqual({ tier: "C", manque: "0,45 pt" });
+  });
+
+  it("has nothing above SS", () => {
+    expect(tierSuivant(5.45)).toBeNull();
+  });
+
+  it("lands exactly on the next tier once the missing points are won, for every cost", () => {
+    for (let c = 100; c < 545; c++) {
+      const { tier, manque } = tierSuivant(c / 100)!;
+      const atteint = c + Math.round(parseFloat(manque.replace(",", ".")) * 100);
+      expect(costTier(atteint / 100)).toBe(tier);
+      expect(costTier((atteint - 1) / 100)).toBe(costTier(c / 100));
+    }
   });
 });
 

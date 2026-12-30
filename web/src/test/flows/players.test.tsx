@@ -159,7 +159,7 @@ describe("Joueurs", () => {
     expect(screen.getByText("Diamond II · 10 LP")).toBeInTheDocument();
     expect(screen.getByText("S24")).toBeInTheDocument();
     expect(screen.getByText("A")).toBeInTheDocument();
-    expect(screen.getByText("4 pts")).toBeInTheDocument();
+    expect(screen.getByText("4,00 pts")).toBeInTheDocument();
     expect(screen.getByText("Jungle")).toBeInTheDocument();
   });
 
@@ -201,7 +201,7 @@ describe("Joueurs", () => {
     repondre();
 
     expect(await within(dialog).findByText("Challenger · 1200 LP")).toBeInTheDocument();
-    expect(within(dialog).getByText("SS · 6,0")).toBeInTheDocument();
+    expect(within(dialog).getByText("SS · 6,00")).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.pathname).toBe("/joueurs/12"), { timeout: 4000 });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

@@ -419,7 +419,7 @@ html:has(.fiche-joueur) { scroll-padding-top: 184px; }
 .ouverture h1 { font-size: clamp(36px, 100cqw / (var(--n) * 0.46), min(13vw, 32svh, 210px)); line-height: 0.8; overflow-wrap: anywhere; text-wrap: balance; }
 .ouverture .infos { position: absolute; left: calc(var(--photo) + 28px); top: calc(100% + 10px); display: flex; width: max-content; max-width: calc(92vw - var(--photo) - 28px); align-items: center; gap: 8px 12px; font-size: 18px; white-space: nowrap; opacity: calc(1 - var(--p) * 3); }
 .ouverture .cote { display: flex; align-items: flex-end; gap: 34px; transform-origin: 100% 100%; transform: scale(calc(1 - var(--p) * 0.42)); }
-.ouverture .merde { opacity: calc(1 - var(--p) * 2.5); } .ouverture .grade { width: clamp(90px, 9vw, 150px); height: auto; }
+.ouverture .merde, .ouverture .suivant { opacity: calc(1 - var(--p) * 2.5); } .ouverture .grade { width: clamp(90px, 9vw, 150px); height: auto; }
 .ouverture .voir { position: absolute; z-index: 3; left: 50%; bottom: 16px; translate: -50%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 9px; font-weight: 600; white-space: nowrap; opacity: calc(1 - var(--p) * 4); }
 .ouverture .voir:hover { background: #fff; color: #000; } .ouverture .voir svg { animation: descend 1.8s ease-in-out infinite; }
 @keyframes descend { 50% { translate: 0 5px; } }

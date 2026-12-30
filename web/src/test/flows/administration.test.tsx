@@ -200,16 +200,16 @@ describe("Administration", () => {
       renderApp("/administration?onglet=joueurs");
 
       expect(await screen.findByText("Calculé")).toBeInTheDocument();
-      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("S5,4");
+      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("S5,40");
       expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
 
       const barre = screen.getByRole("slider", { name: "Cost de Alice" });
       expect(barre).toHaveAttribute("min", "1");
       expect(barre).toHaveAttribute("max", "6");
       fireEvent.change(barre, { target: { value: "5.7" } });
-      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("SS5,7");
+      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("SS5,70");
       const modifies = screen.getByRole("region", { name: "Costs modifiés" });
-      expect(modifies).toHaveTextContent("Alice 5,4 devient 5,7");
+      expect(modifies).toHaveTextContent("Alice 5,40 devient 5,70");
       await userEvent.click(within(modifies).getByRole("button", { name: "Enregistrer" }));
 
       expect(await screen.findByText("Fixé à la main")).toBeInTheDocument();
@@ -231,7 +231,7 @@ describe("Administration", () => {
       fireEvent.change(barre("Alice"), { target: { value: "4" } });
       fireEvent.change(barre("Bastien"), { target: { value: "4" } });
 
-      await userEvent.click(screen.getByRole("button", { name: "Remettre Alice à 3,0" }));
+      await userEvent.click(screen.getByRole("button", { name: "Remettre Alice à 3,00" }));
       expect(barre("Alice")).toHaveValue("3");
       expect(barre("Bastien")).toHaveValue("4");
 
@@ -249,7 +249,7 @@ describe("Administration", () => {
       await userEvent.click(screen.getByRole("button", { name: "Page 2" }));
 
       expect(screen.getByRole("slider", { name: "Cost de Joueur16" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Costs modifiés" })).toHaveTextContent("Joueur1 3,0 devient 5,0");
+      expect(screen.getByRole("region", { name: "Costs modifiés" })).toHaveTextContent("Joueur1 3,00 devient 5,00");
     });
 
     const ouvrirLaFiche = async (routes: Parameters<typeof mockApi>[0] = {}) => {

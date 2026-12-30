@@ -6,7 +6,7 @@ import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { EtiquettePlacement, LogoDuCost, RankIcon } from "@/components/rank";
 import { Button } from "@/components/ui/button";
-import { auDixieme, COST_TIERS, type CostTier, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
+import { COST_TIERS, costText, type CostTier, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
 import { matchesPlayerOrRole } from "@/lib/players";
 import { rankLabel, roleDeJeu } from "@/lib/ranks";
 import { compareRanks, displayRank } from "@/lib/soloq";
@@ -210,7 +210,7 @@ function Vedette({ joueur, victoires, hontes }: { joueur: Joueur; victoires: num
               Cost <EtiquettePlacement joueur={joueur} />
             </dt>
             <dd className="titre text-4xl">
-              <span className={costTierTexte[tier]}>{tier}</span> • {auDixieme(joueur.currentCost).toFixed(1)}
+              <span className={costTierTexte[tier]}>{tier}</span> • {costText(joueur.currentCost)}
               {evolution && (
                 <span
                   aria-label={evolution.label}

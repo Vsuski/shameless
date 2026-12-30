@@ -165,11 +165,11 @@ export const sujets: Sujet[] = [
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Où le voir</h3>
-          <p className="mt-1">Sur ta fiche, chaque game notée montre les points gagnés ou perdus. Déplie-la pour le détail : ta note, la note attendue et le bonus. Une game qui te fait changer de tier l'affiche aussi, par exemple « ▲ A → S ».</p>
+          <p className="mt-1">Ta fiche montre ton cost et ce qu'il te manque pour le tier suivant. Chaque game notée montre les points gagnés ou perdus. Déplie-la pour le détail : ta note, la note attendue et le bonus. Une game qui te fait changer de tier l'affiche aussi, par exemple « ▲ A → S ».</p>
         </div>
         <div>
           <h3 className="font-semibold text-foreground">Un exemple</h3>
-          <p className="mt-1">Tu es Gold IV (2) avec un peak Diamond IV cette saison (3,6) : 70 % de 2 + 30 % de 3,6 = 2,48, affiché 2,5.</p>
+          <p className="mt-1">Tu es Gold IV (2) avec un peak Diamond IV cette saison (3,6) : 70 % de 2 + 30 % de 3,6 = 2,48.</p>
           <p className="mt-2">Première game, victoire avec 70 de note, pour 47,4 attendus : 0,40 × (0,7 × 22,6 / 50 + 0,3) = +0,25. Tu passes à 2,73.</p>
           <p className="mt-2">La même game, au même cost, après 20 games notées : +0,03. Si c'est ta 4e victoire d'affilée : +0,05.</p>
         </div>

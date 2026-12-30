@@ -150,7 +150,7 @@ describe("Fiche d'un joueur", () => {
     expect(screen.getByText("S25")).toBeInTheDocument();
     expect((await screen.findAllByText("LA GROSSE MERDE"))[0]!.parentElement).toHaveTextContent("1");
     expect(screen.getByText("SS")).toBeInTheDocument();
-    expect(screen.getByText("6 pts")).toBeInTheDocument();
+    expect(screen.getByText("6,00 pts")).toBeInTheDocument();
   });
 
   it("sans bannière, l'en-tête garde un fond neutre et aucune image de bannière", async () => {

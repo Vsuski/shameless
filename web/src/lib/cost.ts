@@ -3,13 +3,16 @@ export const COST_TIERS = ["SS", "S", "A", "B", "C", "D"] as const;
 
 export type CostTier = (typeof COST_TIERS)[number];
 
-/** Un cost au dixième, comme il s'affiche partout ; l'API le donne au centième. Passe par des entiers : 1.45 donne 1.5. */
-export const auDixieme = (cost: number) => Math.round(Math.round(cost * 100) / 10) / 10;
+/** Le cost au dixième, seulement pour trouver le tier. Passe par des entiers : 1.45 donne 1.5. */
+const auDixieme = (cost: number) => Math.round(Math.round(cost * 100) / 10) / 10;
 
-/** Un cost en points (« 2.5 pts »). */
-export const points = (cost: number) => `${auDixieme(cost)} pts`;
+/** Un cost, comme il s'affiche partout : au centième, à la française (« 4,75 »). */
+export const costText = (cost: number) => (Math.round(cost * 100) / 100).toFixed(2).replace(".", ",");
 
-/** Le tier du cost affiché, comme ReglesDuCost.TierDuCost : 2,45 s'affiche 2,5, donc B ; sans cost, le Joueur est en D. */
+/** Un cost en points (« 2,50 pts »). */
+export const points = (cost: number) => `${costText(cost)} pts`;
+
+/** Le tier d'un cost, comme ReglesDuCost.TierDuCost : il commence à x,45, donc 2,45 est en B ; sans cost, le Joueur est en D. */
 export function costTier(cost: number): CostTier {
   const rounded = Math.min(6, Math.max(1, Math.round(auDixieme(cost))));
   return COST_TIERS[6 - rounded]!;
@@ -25,16 +28,21 @@ export function groupByCostTier<P extends { prenom: string; currentCost: number 
   );
 }
 
-/** Un cost à une décimale, à la française (« 4,5 »). */
-export const costText = (cost: number) => auDixieme(cost).toFixed(1).replace(".", ",");
+/** Ce qui manque pour le tier au-dessus, au centième (« 0,70 pt pour SS ») ; null en SS. Un tier commence à x,45. */
+export function tierSuivant(cost: number) {
+  const rang = COST_TIERS.indexOf(costTier(cost));
+  if (rang === 0) return null;
+  const seuil = COST_TIERS.length - rang + 0.45;
+  return { tier: COST_TIERS[rang - 1]!, manque: `${costText(seuil - cost)} pt` };
+}
 
 /**
  * L'évolution du cost depuis le mois précédent, prête à afficher ; null quand l'API ne la connaît
- * pas (aucun mois précédent). Le sens ne dépend que de la valeur arrondie au dixième.
+ * pas (aucun mois précédent). Le sens ne dépend que de la valeur arrondie au centième.
  */
 export function evolutionDuCost(evolution: number | null) {
   if (evolution === null) return null;
-  const arrondie = Math.round(evolution * 10) / 10;
+  const arrondie = Math.round(evolution * 100) / 100;
   const sens = arrondie > 0 ? "hausse" : arrondie < 0 ? "baisse" : "stable";
   const valeur = costText(Math.abs(arrondie));
   const signe = sens === "hausse" ? "▲" : sens === "baisse" ? "▼" : "=";

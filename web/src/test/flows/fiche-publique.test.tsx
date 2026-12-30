@@ -313,7 +313,7 @@ describe("Fiche publique", () => {
     const bouton = (id: number) => screen.findByRole("button", { name: `Déplier la game ${id}` });
     await userEvent.click(await bouton(31));
     const detail = screen.getByLabelText("Détail du gain de cost");
-    expect(detail).toHaveTextContent("3,1 → 3,4 (+0,29 pt)");
+    expect(detail).toHaveTextContent("3,12 → 3,41 (+0,29 pt)");
     expect(detail).toHaveTextContent("70 pour 50,6 attendus");
     expect(detail).toHaveTextContent("×1,25 pour 3 victoires d'affilée (+0,23 pt sans bonus)");
 
@@ -321,6 +321,13 @@ describe("Fiche publique", () => {
     expect(screen.getAllByLabelText("Détail du gain de cost")[1]).not.toHaveTextContent("Bonus");
     await userEvent.click(await bouton(33));
     expect(screen.getByText(/la game ne l'a pas fait bouger/)).toBeInTheDocument();
+  });
+
+  it("montre le cost au centième et ce qu'il manque pour le tier suivant", async () => {
+    open();
+
+    expect(await screen.findByText("4,40 pts")).toBeInTheDocument();
+    expect(screen.getByText("0,05 pt").parentElement).toHaveTextContent("S dans 0,05 pt");
   });
 
   it("signale les games qui font changer de tier de cost, et seulement elles", async () => {

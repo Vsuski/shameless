@@ -141,8 +141,8 @@ describe("Picker : Draft", () => {
     const libres = await jusquAuxChoix();
 
     expect(screen.getByRole("heading", { level: 1, name: "Joueur1 choisit" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("5 pts")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("4 pts")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("5,00 pts")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("4,00 pts")).toBeInTheDocument();
     expect(within(libres).getAllByRole("button")).toHaveLength(8);
     expect(within(libres).queryByRole("button", { name: "Choisir Joueur1" })).not.toBeInTheDocument();
   });

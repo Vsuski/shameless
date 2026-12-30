@@ -153,9 +153,9 @@ describe("Picker : Roulette", () => {
 
     expect(screen.queryByRole("region", { name: "Tirage en cours" })).not.toBeInTheDocument();
     expect(await screen.findByText("Voilà les équipes")).toBeInTheDocument();
-    expect(screen.getByText("Équilibré, 0.4 d'écart")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("17.3 pts")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("17.7 pts")).toBeInTheDocument();
+    expect(screen.getByText("Équilibré, 0,40 d'écart")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("17,30 pts")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("17,70 pts")).toBeInTheDocument();
     expect(etapes().getByText("Équipes").closest("li")).toHaveAttribute("aria-current", "step");
   });
 

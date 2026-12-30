@@ -52,7 +52,7 @@ public class Player
     public string? PeakSeason { get; set; }
     public int PeakLp { get; set; } = 0;
     
-    /// <summary>Son cost, au centième ; il s'affiche au dixième.</summary>
+    /// <summary>Son cost, au centième.</summary>
     public decimal CurrentCost { get; set; }
 
     /// <summary>Son cost avant toute Game (ADR 0035), figé à la fin du placement ; null tant qu'il n'a aucune Game notée.</summary>
