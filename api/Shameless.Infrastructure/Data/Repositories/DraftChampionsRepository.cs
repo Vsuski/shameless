@@ -68,5 +68,6 @@ public class DraftChampionsRepository : IDraftChampionsRepository
             .Include(d => d.Game).ThenInclude(g => g.Participants).ThenInclude(p => p.Player).ThenInclude(p => p.User)
             .Include(d => d.Game).ThenInclude(g => g.Series).ThenInclude(s => s!.Players)
             .Include(d => d.Game).ThenInclude(g => g.Series).ThenInclude(s => s!.Games).ThenInclude(g => g.Participants)
+            .Include(d => d.Game).ThenInclude(g => g.Series).ThenInclude(s => s!.Games).ThenInclude(g => g.DraftChampions!.Actions)
             .AsSplitQuery();
 }

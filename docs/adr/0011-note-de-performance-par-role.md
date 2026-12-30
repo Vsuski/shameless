@@ -1,6 +1,6 @@
 # 0011 — Note de performance sur 100, par rôle et par références
 
-Statut : acceptée — 2026-10-16 ; révisée — 2026-10-20 (calage sur dpm.lol, ticket #182)
+Statut : remplacée par l'ADR 0031 (score façon DPM) — 2026-12-30, sauf l'addendum Impact (face-à-face) qui reste en vigueur ; acceptée — 2026-10-16 ; révisée — 2026-10-20 (calage sur dpm.lol, ticket #182)
 
 ## Contexte
 La Phase 1c donne à chaque Joueur une note de performance sur 100 pour chaque Game terminée,

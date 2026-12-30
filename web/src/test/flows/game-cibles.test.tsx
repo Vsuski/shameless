@@ -22,7 +22,7 @@ const participant = (
   cost: 3,
   championId: null,
   stats: { ...STATS_VIDES, kills: 1, deaths: 1, assists: 1, minionsKilled: 100, neutralMinionsKilled: 0, champLevel: 15, position: "Mid" },
-  performance: place == null ? null : { note: 100 - place * 7, role: "Mid", sourceDuRole: "Partie", composantes: [], noteOrigine: null },
+  performance: place == null ? null : { note: 100 - place * 7, role: "Mid", sourceDuRole: "Partie", categories: [], adversaire: null, noteOrigine: null },
   champsCorriges: [],
   details: null,
   place,
@@ -119,7 +119,7 @@ describe("Vue en cibles", () => {
     await ouvrirCibles(
       recap({
         teamA: base.teamA.map((p) =>
-          p.prenom === "Chloé" ? { ...p, impact: { sousScores: [], faceAFace: { adversaireId: 2, role: "Mid", axes, axesGagnes: 1, axesPerdus: 1 } } } : p,
+          p.prenom === "Chloé" ? { ...p, impact: { faceAFace: { adversaireId: 2, role: "Mid", axes, axesGagnes: 1, axesPerdus: 1 } } } : p,
         ),
       }),
     );

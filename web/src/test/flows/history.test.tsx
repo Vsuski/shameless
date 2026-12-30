@@ -66,7 +66,7 @@ describe("Historique", () => {
     const mvp = (g: Schemas["GameHistoryResponse"], id: number, championId: string, note: number) => {
       const marque = (p: Schemas["GameHistoryParticipantDto"]) =>
         p.playerId === id
-          ? { ...p, championId, badge: "MeilleurePerf" as const, performance: { note, role: null, sourceDuRole: "Inconnu" as const, composantes: [], noteOrigine: null } }
+          ? { ...p, championId, badge: "MeilleurePerf" as const, performance: { note, role: null, sourceDuRole: "Inconnu" as const, categories: [], adversaire: null, noteOrigine: null } }
           : p;
       return { ...g, teamA: g.teamA.map(marque), teamB: g.teamB.map(marque) };
     };

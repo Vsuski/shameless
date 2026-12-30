@@ -40,6 +40,9 @@ namespace Shameless.Application.Stats;
 /// <param name="Perks">Les six runes (<c>PERK0</c> à <c>PERK5</c>) ; null sans runes. Les fragments ne sont dans aucune donnée du client.</param>
 /// <param name="SortsLances">Les sorts lancés (<c>spell1Casts</c> à <c>spell4Casts</c>, <c>summoner1Casts</c>, <c>summoner2Casts</c>) ; null sans aucun compteur.</param>
 /// <param name="Pings">Les pings par type (<c>*Pings</c>) ; null sans aucun compteur.</param>
+/// <param name="ChampExperience">L'XP gagnée (<c>champExperience</c>).</param>
+/// <param name="FirstBloodKill">Vrai si le Joueur a fait le premier sang (<c>firstBloodKill</c>).</param>
+/// <param name="ObjectivesStolen">Monstres épiques volés (<c>objectivesStolen</c>).</param>
 public sealed record StatsDuParticipant(
     int? Kills,
     int? Deaths,
@@ -81,7 +84,10 @@ public sealed record StatsDuParticipant(
     IReadOnlyList<int?>? Items = null,
     IReadOnlyList<int?>? Perks = null,
     SortsLances? SortsLances = null,
-    PingsDuJoueur? Pings = null)
+    PingsDuJoueur? Pings = null,
+    int? ChampExperience = null,
+    bool? FirstBloodKill = null,
+    int? ObjectivesStolen = null)
 {
     public const int NombreDObjets = 7;
     public const int NombreDeRunes = 6;
@@ -132,7 +138,10 @@ public sealed record StatsDuParticipant(
             Perks: Enumerable.Range(0, NombreDeRunes).Select(i => champs.Entier($"PERK{i}", $"perk{i}")).ToArray() is { } perks
                    && perks.Any(p => p is not null) ? perks : null,
             SortsLances: SortsLances.Lire(champs),
-            Pings: PingsDuJoueur.Lire(champs));
+            Pings: PingsDuJoueur.Lire(champs),
+            ChampExperience: champs.Entier("champExperience", "EXPERIENCE"),
+            FirstBloodKill: champs.Booleen("firstBloodKill", "FIRST_BLOOD_KILL"),
+            ObjectivesStolen: champs.Entier("objectivesStolen", "OBJECTIVES_STOLEN"));
     }
 
     /// <summary>Les <paramref name="nombre"/> premières cases, complétées par des emplacements vides.</summary>

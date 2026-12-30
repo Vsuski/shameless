@@ -13,7 +13,7 @@ namespace Shameless.Application.Stats;
 /// </remarks>
 public static class NotesDeLaGame
 {
-    /// <summary>La note de chaque participant, par PlayerId ; null pour un participant sans stats ou sans critère mesurable.</summary>
+    /// <summary>La note de chaque participant, par PlayerId ; null pour un participant sans stats ou sans stat mesurable.</summary>
     public static IReadOnlyDictionary<int, NoteDePerformance?> Calculer(CustomGame game)
     {
         var stats = game.Participants.ToDictionary(p => p.PlayerId, ValeursEffectives.Stats);
@@ -25,49 +25,59 @@ public static class NotesDeLaGame
         CustomGame game, IReadOnlyDictionary<int, StatsDuParticipant?> stats,
         IReadOnlyDictionary<string, TotauxDEquipe> totaux, int? dureeSecondes)
     {
-        var origines = game.Participants.Select(p => p.Side).Distinct().ToDictionary(side => side, side => TotauxOrigine(game, side));
+        var calculees = Noter(game, stats, totaux, dureeSecondes);
+        // La note sur les stats d'origine, pour l'afficher à côté d'une valeur corrigée : une correction change aussi
+        // les totaux de l'Équipe et les écarts de l'adversaire, d'où toute la game recalculée.
+        var origines = game.Participants.Any(ValeursEffectives.StatsCorrigees)
+            ? Origines(game, dureeSecondes)
+            : calculees;
+
         return game.Participants.ToDictionary(p => p.PlayerId, p =>
-            Noter(game, p, stats[p.PlayerId], totaux[p.Side], dureeSecondes, origines[p.Side]));
+        {
+            var calculee = calculees[p.PlayerId];
+            var origine = origines[p.PlayerId]?.Note;
+            // Une note corrigée par un admin remplace la note calculée (sans catégories si rien n'était mesurable).
+            if (ValeursEffectives.NoteCorrigee(p) is { } corrigee)
+            {
+                var role = RoleJoueDe(game, p, stats[p.PlayerId]);
+                return (calculee ?? new NoteDePerformance(corrigee, role.Role, role.Source, [])) with { Note = corrigee, NoteOrigine = origine };
+            }
+            return calculee is null ? null : calculee with { NoteOrigine = origine };
+        });
     }
 
     /// <summary>La note d'un Joueur pour la Game, null s'il n'y a pas joué ou n'a pas de note.</summary>
-    public static NoteDePerformance? DuJoueur(CustomGame game, int playerId)
+    public static NoteDePerformance? DuJoueur(CustomGame game, int playerId) => Calculer(game).GetValueOrDefault(playerId);
+
+    private static Dictionary<int, NoteDePerformance?> Origines(CustomGame game, int? dureeSecondes)
     {
-        if (game.Participants.FirstOrDefault(p => p.PlayerId == playerId) is not { } participant) return null;
-        var equipe = EquipeDe(game.Participants.Where(p => p.Side == participant.Side).Select(ValeursEffectives.Stats).ToList());
-        return Noter(game, participant, ValeursEffectives.Stats(participant), equipe, DureeDe(game), TotauxOrigine(game, participant.Side));
+        var brutes = game.Participants.ToDictionary(p => p.PlayerId, ValeursEffectives.StatsOrigine);
+        return Noter(game, brutes, TotauxParSide(game, brutes), dureeSecondes);
     }
 
-    /// <summary>
-    /// La note du participant à partir de ses stats déjà lues ; null sans stats ou sans critère mesurable.
-    /// <paramref name="equipeOrigine"/> : les totaux de l'Équipe sur les stats d'origine du Companion, null
-    /// quand aucune stat de l'Équipe n'est corrigée (la note d'origine égale alors la note calculée).
-    /// </summary>
-    internal static NoteDePerformance? Noter(
-        CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats, TotauxDEquipe equipe, int? dureeSecondes,
-        TotauxDEquipe? equipeOrigine = null)
+    /// <summary>Les notes calculées sur ces stats, avec l'adversaire direct de chacun ; sans correction de note.</summary>
+    private static Dictionary<int, NoteDePerformance?> Noter(
+        CustomGame game, IReadOnlyDictionary<int, StatsDuParticipant?> stats, IReadOnlyDictionary<string, TotauxDEquipe> totaux, int? dureeSecondes)
     {
-        var role = RoleJoueDe(game, participant, stats);
-        var calculee = stats is null ? null : NoteDePerformance.Calculer(
-            stats, role, equipe.Kills, dureeSecondes, equipe.Degats, equipe.Or, Gagnee(game, participant));
-
-        // La note sur les stats d'origine, pour l'afficher à côté d'une valeur corrigée : celles du joueur
-        // comme les totaux de son Équipe.
-        int? origine = equipeOrigine is null ? calculee?.Note
-            : ValeursEffectives.StatsOrigine(participant) is { } brutes
-                ? NoteDePerformance.Calculer(brutes, RoleJoueDe(game, participant, brutes), equipeOrigine.Kills, dureeSecondes,
-                    equipeOrigine.Degats, equipeOrigine.Or, Gagnee(game, participant))?.Note
-                : null;
-
-        // Une note corrigée par un admin remplace la note calculée (sans composantes si rien n'était mesurable).
-        return ValeursEffectives.NoteCorrigee(participant) is { } corrigee
-            ? (calculee ?? new NoteDePerformance(corrigee, role.Role, role.Source, [])) with { Note = corrigee, NoteOrigine = origine }
-            : calculee is null ? null : calculee with { NoteOrigine = origine };
+        var roles = game.Participants.ToDictionary(p => p.PlayerId, p => RoleJoueDe(game, p, stats[p.PlayerId]));
+        var objectifs = totaux.Keys.ToDictionary(side => side, side => ObjectifsDEquipe.Lire(game.RiotMatchData, side));
+        return game.Participants.ToDictionary(p => p.PlayerId, p =>
+        {
+            if (stats[p.PlayerId] is not { } s) return null;
+            var adversaire = AdversaireDe(game, p, roles);
+            var note = NoteDePerformance.Calculer(s, roles[p.PlayerId], totaux[p.Side], dureeSecondes, objectifs[p.Side],
+                adversaire is null ? null : stats[adversaire.PlayerId]);
+            return adversaire is null || note is null ? note : note with { Adversaire = new AdversaireDirect(adversaire.PlayerId, ValeursEffectives.Champion(adversaire)) };
+        });
     }
 
-    /// <summary>Vrai si l'Équipe du participant a gagné, null si la game n'a pas de vainqueur.</summary>
-    private static bool? Gagnee(CustomGame game, CustomGameParticipant participant) =>
-        game.WinningTeam is { } vainqueur ? vainqueur == game.EquipeOn(participant.Side) : null;
+    /// <summary>L'adversaire direct : le seul participant de l'autre Équipe qui joue le même rôle ; null sinon ou sans rôle.</summary>
+    private static CustomGameParticipant? AdversaireDe(CustomGame game, CustomGameParticipant participant, IReadOnlyDictionary<int, RoleJoue> roles)
+    {
+        if (roles[participant.PlayerId].Role is not { } role) return null;
+        var adversaires = game.Participants.Where(o => o.Side != participant.Side && roles[o.PlayerId].Role == role).ToList();
+        return adversaires.Count == 1 ? adversaires[0] : null;
+    }
 
     /// <summary>Le rôle joué par le participant : rôle déclaré, sinon position de la partie, sinon Autorole, sinon rôle principal.</summary>
     internal static RoleJoue RoleJoueDe(CustomGame game, CustomGameParticipant participant, StatsDuParticipant? stats) =>
@@ -84,7 +94,8 @@ public static class NotesDeLaGame
     /// <param name="Kills">La somme des kills connus de ses participants, null si aucun n'est connu.</param>
     /// <param name="Degats">Les dégâts aux champions de toute l'Équipe, null si un participant n'a pas cette stat.</param>
     /// <param name="Or">L'or gagné par toute l'Équipe, null si un participant n'a pas cette stat.</param>
-    internal sealed record TotauxDEquipe(int? Kills, int? Degats, int? Or);
+    /// <param name="DegatsSubis">Les dégâts subis par toute l'Équipe, null si un participant n'a pas cette stat.</param>
+    public sealed record TotauxDEquipe(int? Kills, int? Degats, int? Or, int? DegatsSubis = null);
 
     /// <summary>Les totaux d'une Équipe à partir des stats de ses participants ; dégâts et or demandent celles de tous (une part sur un total partiel serait gonflée).</summary>
     internal static TotauxDEquipe EquipeDe(IReadOnlyCollection<StatsDuParticipant?> stats)
@@ -94,7 +105,7 @@ public static class NotesDeLaGame
         var kills = stats.Select(s => s?.Kills).ToList();
         return new TotauxDEquipe(
             kills.Any(k => k is not null) ? kills.Sum(k => k ?? 0) : null,
-            Total(s => s.DamageToChampions), Total(s => s.GoldEarned));
+            Total(s => s.DamageToChampions), Total(s => s.GoldEarned), Total(s => s.DamageTaken));
     }
 
     /// <summary>Les totaux de chaque Side, sur les stats effectives déjà lues.</summary>
@@ -102,15 +113,6 @@ public static class NotesDeLaGame
         game.Participants.Select(p => p.Side).Distinct().ToDictionary(
             side => side,
             side => EquipeDe(game.Participants.Where(p => p.Side == side).Select(p => stats[p.PlayerId]).ToList()));
-
-    /// <summary>Les totaux de l'Équipe sur les stats d'origine du Companion ; null si aucune stat de ses participants n'est corrigée.</summary>
-    private static TotauxDEquipe? TotauxOrigine(CustomGame game, string side)
-    {
-        var equipe = game.Participants.Where(p => p.Side == side).ToList();
-        return equipe.Any(ValeursEffectives.StatsCorrigees)
-            ? EquipeDe(equipe.Select(ValeursEffectives.StatsOrigine).ToList())
-            : null;
-    }
 
     /// <summary>Le rôle attribué au Joueur par l'Autorole de la Série, null sans Autorole (ou sans <c>Series.Players</c> chargé).</summary>
     internal static Role? AutoroleDe(CustomGame game, int playerId) =>

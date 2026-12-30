@@ -9986,6 +9986,11 @@ export interface components {
             superadministrateurs: string[];
             administrateurs: string[];
         };
+        AdversaireDirect: {
+            /** Format: int32 */
+            playerId: number;
+            championId: null | string;
+        };
         ArbreDuCatalogue: {
             /** Format: int32 */
             id: number;
@@ -10063,6 +10068,8 @@ export interface components {
             arbres: components["schemas"]["ArbreDuCatalogue"][];
             champions: components["schemas"]["ChampionDuCatalogue"][];
         };
+        /** @enum {unknown} */
+        CategorieDuScore: "Global" | "VsAdversaire" | "Objectifs" | "Equipe" | "Role";
         /** @enum {unknown} */
         CauseEchecRiot: "CleRefusee" | "LimiteAtteinte" | "Panne" | "Introuvable" | "Injoignable" | "PuuidPerime" | "Inattendue" | null;
         ChampionDuCatalogue: {
@@ -10215,15 +10222,6 @@ export interface components {
             joueur: null | components["schemas"]["JoueurDuCompanionResponse"];
             /** Format: int32 */
             vuIlYASecondes: number;
-        };
-        ComposanteDeNote: {
-            critere: components["schemas"]["CritereDeNote"];
-            /** Format: double */
-            valeur: number;
-            /** Format: int32 */
-            score: number;
-            /** Format: double */
-            poids: number;
         };
         CompteCompanionRequest: {
             puuid: null | string;
@@ -10389,8 +10387,6 @@ export interface components {
             /** Format: int32 */
             seriesId: number;
         };
-        /** @enum {unknown} */
-        CritereDeNote: "Kda" | "ParticipationAuxKills" | "CsParMinute" | "DegatsParMinute" | "VisionParMinute" | "ObjectifsParMinute" | "OrParMinute" | "PartDesKills" | "PartDesDegats" | "PartDeLOr" | "Victoire";
         DefinirPretRequest: {
             pret: boolean;
         };
@@ -10482,6 +10478,8 @@ export interface components {
             repriseDemandee: null | components["schemas"]["RepriseDemandeeResponse"];
             pauseDisponibleA: boolean;
             pauseDisponibleB: boolean;
+            championsPlusBannissablesA: string[];
+            championsPlusBannissablesB: string[];
         };
         DraftPickResponse: {
             /** Format: int32 */
@@ -10806,15 +10804,12 @@ export interface components {
             jour: null | string;
             games: components["schemas"]["GameDeLaFiche"][];
         };
-        /** @enum {unknown} */
-        GroupeDImpact: "Global" | "VsAdversaire" | "Objectifs" | "Equipe" | "Role";
         HallDeLaHonte: {
             joueurs: components["schemas"]["LigneHallDeLaHonte"][];
         };
         /** Format: binary */
         IFormFile: string;
         ImpactDuJoueur: {
-            sousScores: components["schemas"]["SousScoreDImpact"][];
             faceAFace: null | components["schemas"]["FaceAFace"];
         };
         ImportDeRapportRefuseResponse: {
@@ -10998,14 +10993,10 @@ export interface components {
             lp: null | number;
             avatarUrl: null | string;
         };
-        LigneDImpact: {
-            critere: components["schemas"]["CritereDeNote"];
+        LigneDuScore: {
+            stat: components["schemas"]["StatDuScore"];
             /** Format: double */
             valeur: number;
-            /** Format: int32 */
-            score: number;
-            /** Format: double */
-            poids: number;
             /** Format: double */
             points: number;
         };
@@ -11065,7 +11056,8 @@ export interface components {
             note: number;
             role: null | components["schemas"]["Role"];
             sourceDuRole: components["schemas"]["SourceDuRole"];
-            composantes: components["schemas"]["ComposanteDeNote"][];
+            categories: components["schemas"]["ScoreDeCategorie"][];
+            adversaire: null | components["schemas"]["AdversaireDirect"];
             /** Format: int32 */
             noteOrigine: null | number;
         };
@@ -11606,6 +11598,13 @@ export interface components {
             /** Format: int64 */
             tailleMaxClipOctets: number;
         };
+        ScoreDeCategorie: {
+            categorie: components["schemas"]["CategorieDuScore"];
+            /** Format: double */
+            points: number;
+            lettre: components["schemas"]["LettreDImpact"];
+            lignes: components["schemas"]["LigneDuScore"][];
+        };
         SelectPlayersRequest: {
             playerIds: number[];
         };
@@ -11752,20 +11751,13 @@ export interface components {
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */
         SourceDuRole: "Declare" | "Partie" | "Autorole" | "RolePrincipal" | "Inconnue";
-        SousScoreDImpact: {
-            groupe: components["schemas"]["GroupeDImpact"];
-            /** Format: int32 */
-            score: number;
-            lettre: components["schemas"]["LettreDImpact"];
-            /** Format: double */
-            points: number;
-            lignes: components["schemas"]["LigneDImpact"][];
-        };
         SpectateursDeLaGame: {
             /** Format: int32 */
             gameId: number;
             discordIds: string[];
         };
+        /** @enum {unknown} */
+        StatDuScore: "Kills" | "Morts" | "Assists" | "CsParMinute" | "OrParMinute" | "DegatsParMinute" | "VisionParMinute" | "PremierSang" | "EcartDXp" | "EcartDOr" | "EcartDeVision" | "EcartDeCs" | "Dragons" | "Barons" | "Herauts" | "Larves" | "DegatsAuxObjectifsParMinute" | "ObjectifsVoles" | "ParticipationAuxKills" | "PartDesDegatsSubis" | "PartDesDegatsInfliges" | "Tourelles" | "DegatsSubisParMinute" | "Niveau" | "PlusGrandeSerie" | "DragonsTues" | "BaronsTues" | "MonstresParMinute" | "BalisesPoseesParMinute" | "BalisesDetruitesParMinute" | "BalisesDeControle" | "SoinsEtBoucliersParMinute" | "ControleParMinute";
         StatsDeCustoms: {
             /** Format: int32 */
             gamesJouees: number;
@@ -11874,6 +11866,11 @@ export interface components {
             perks: null | (null | number)[];
             sortsLances: null | components["schemas"]["SortsLances"];
             pings: null | components["schemas"]["PingsDuJoueur"];
+            /** Format: int32 */
+            champExperience: null | number;
+            firstBloodKill: null | boolean;
+            /** Format: int32 */
+            objectivesStolen: null | number;
         };
         StatsParChampion: {
             championId: string;

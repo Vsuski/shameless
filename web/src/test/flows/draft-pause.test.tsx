@@ -39,6 +39,8 @@ const enCours: Schemas["DraftChampionsResponse"] = {
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
   resetDemande: null,
 };
 

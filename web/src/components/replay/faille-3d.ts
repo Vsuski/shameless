@@ -123,6 +123,8 @@ function creerMurets(hauteur: Hauteur) {
   return murets;
 }
 
+/** Le fond du lit de la rivière, le plus bas où l'on pose un champion ou un effet. */
+export const PLANCHER = -1.8;
 const enScene = ([x, y]: readonly [number, number], hauteur: Hauteur) => new THREE.Vector3(x - MILIEU, hauteur(x, y), y - MILIEU);
 
 /** Plus rose que le portail de Ryze. */
@@ -145,6 +147,8 @@ interface OptionsDeFaille {
 /** La Faille : murs bas, buissons, camps et fosses à leur place, et une animation par objectif. */
 export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lecteur, regie, sauts, etroit, salir }: OptionsDeFaille): Monde {
   const hauteur = hauteurDe(relief);
+  // Le relief plonge dans le vide hors de la carte : un champion ou un effet au bord reste au niveau du lit de la rivière.
+  const auSol: Hauteur = (x, y) => Math.max(hauteur(x, y), PLANCHER);
   rendu.toneMapping = THREE.NeutralToneMapping;
   const ciel = new THREE.HemisphereLight();
   const soleil = new THREE.DirectionalLight();
@@ -328,7 +332,7 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
     const duree = cadence * (e.type === "objectif" && e.detail !== "grubs" ? 2900 : 1300);
     const p = depuis / duree;
     if (p < 0 || p >= 1 || e.x === null || e.y === null || e.type === "batiment") return;
-    const place = enScene(surLaCarte(e.x, e.y), hauteur);
+    const place = enScene(surLaCarte(e.x, e.y), auSol);
     const couleur = couleurDe(e.side);
     if (e.type === "kill") {
       onde(place, p, 34, couleur);
@@ -340,14 +344,14 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
       coup.position.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), largeur * 0.28);
       coup.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.62));
       coup.scale.set(largeur * (1 - (1 - p / 0.4) ** 4), largeur * (1 - p / 0.4), 1);
-    } else if (e.detail === "dragon") montrerDragon(e, enScene(FOSSES.dragon, hauteur), p);
+    } else if (e.detail === "dragon") montrerDragon(e, enScene(FOSSES.dragon, auSol), p);
     else if (e.detail === "grubs") {
       eclater(cristaux, place, p, 20, 1.5, VIOLET, 1.6);
       etinceler(place, p, 24, VIOLET, VOL.nuee);
       onde(place, p, 30, VIOLET);
       onde(place, p - 0.12, 40, couleur);
       eclairerAction(place, p, VIOLET, 900);
-    } else montrerMonstre(e, enScene(FOSSES.baron, hauteur), p);
+    } else montrerMonstre(e, enScene(FOSSES.baron, auSol), p);
   };
 
   const nommes = sauts.map((liste) => liste.filter((s) => s.type === "ultime"));
@@ -372,8 +376,8 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
     const { saut, phase, p } = voyage;
     const part = phase === "depart";
     const couleur = saut.type === "teleportation" ? MAUVE : couleurDe(replay.joueurs[i]!.side);
-    const vers = enScene(surLaCarte(saut.vers.x, saut.vers.y), hauteur);
-    const ici = part ? enScene(surLaCarte(saut.de!.x, saut.de!.y), hauteur) : vers;
+    const vers = enScene(surLaCarte(saut.vers.x, saut.vers.y), auSol);
+    const ici = part ? enScene(surLaCarte(saut.de!.x, saut.de!.y), auSol) : vers;
     if (reduireLesAnimations()) {
       onde(ici, p, 18, couleur, 0.6);
       return pose;
@@ -382,7 +386,7 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
     // En accéléré, on n'aurait pas le temps de lire le geste : seuls les cercles et l'absence du pion restent.
     if (saut.type === "ultime" && cadence < 20) {
       const ennemis = poses.filter((autre, k): autre is Pose => !!autre && autre.chute === 0 && replay.joueurs[k]!.side !== joueur.side);
-      const de = enScene(surLaCarte(saut.de!.x, saut.de!.y), hauteur);
+      const de = enScene(surLaCarte(saut.de!.x, saut.de!.y), auSol);
       return voyages.jouer(joueur.championId!, { de, vers, p, part, pose, ennemis }) ?? pose;
     }
     /** Le pion disparaît à la fin du départ et reparaît au début de l'arrivée. */
@@ -464,7 +468,7 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
   const attaches = batiments.groupes.map((g) => ({ base: g.position.clone(), place: g.position.clone() }));
 
   return {
-    hauteur,
+    hauteur: auSol,
     ecart: 0.98,
     regler(nouveaux) {
       if (nouveaux.jour !== reglages.jour) eclairer(nouveaux.jour);
@@ -491,7 +495,7 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
       soleil.intensity = base.soleil * voile;
       pions.poser(poses.map((pose, i) => voyager(pose, i, cadence, poses)), camera, azimut);
       const avecTrainees = reglages.trainees && !reduireLesAnimations();
-      trainees.forEach((trace, i) => trace.poser(avecTrainees && poses[i]?.chute === 0 ? trainee(pistes[i]!, t, 9000 + cadence * 250) : [], hauteur));
+      trainees.forEach((trace, i) => trace.poser(avecTrainees && poses[i]?.chute === 0 ? trainee(pistes[i]!, t, 9000 + cadence * 250) : [], auSol));
       const taille = poses.find((pose) => pose)?.taille ?? 20;
       for (const e of replay.evenements) montrer(e, cadence, taille);
       const etats = batiments.groupes.map((groupe, i) => poserBatiment(groupe, i, cadence)).join();
@@ -500,7 +504,7 @@ export function creerFaille({ rendu, scene, camera, relief, replay, pistes, lect
       if (action?.centre) {
         // Le projecteur du combat : blanc tant qu'il se joue, puis à la couleur du camp qui l'emporte.
         const projecteur = lampes[0]!;
-        projecteur.position.copy(enScene(surLaCarte(action.centre.x, action.centre.y), hauteur)).y += 58;
+        projecteur.position.copy(enScene(surLaCarte(action.centre.x, action.centre.y), auSol)).y += 58;
         projecteur.intensity = (reglages.jour ? 350 : 1300) * Math.min(1, Math.max(0, (t - action.de + 9000) / 6000));
         projecteur.color.setHex(t > action.a ? couleurDe(action.side) : 0xffe6c4);
       }

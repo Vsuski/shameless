@@ -35,7 +35,7 @@ const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   championId: "Camille",
   role: "Top",
   stats: { kills: 9, deaths: 2, assists: 7 } as Schemas["StatsDuParticipant"],
-  performance: { note: 86, role: "Top", sourceDuRole: "Position", composantes: [] } as unknown as Schemas["NoteDePerformance"],
+  performance: { note: 86, role: "Top", sourceDuRole: "Position", categories: [], adversaire: null } as unknown as Schemas["NoteDePerformance"],
   dofd: false,
   place: 1,
   badge: null,
