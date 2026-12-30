@@ -176,6 +176,7 @@ public class PlacementTests(ApiFactory factory) : IntegrationTest(factory)
 
         // 2 → 2,3 (0,28) → 2,3 (0,325) → 2,6 (1,2 × 0,506 = 0,607).
         Assert.Equal([0.3m, 0m, 0.3m], variations);
+        Assert.Equal([3, 2, 1], fiche.GetProperty("games").EnumerateArray().Select(g => g.GetProperty("numeroDePlacement").GetInt32()));
         Assert.Equal(await CostActuelAsync(client, serie.TeamA[0]), 2m + variations.Sum());
     }
 

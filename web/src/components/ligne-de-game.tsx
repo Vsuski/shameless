@@ -11,6 +11,7 @@ import {
   IconeSort,
 } from "@/components/icones-de-jeu/icones-catalogue";
 import { dateHeureLabel, ilYALabel } from "@/lib/dates";
+import { EtiquetteGameDePlacement } from "@/components/rank";
 import { variationDuCost } from "@/lib/cost";
 import { decimalLabel } from "@/lib/fiche";
 import { csParMinute, dureeLabel, ratioKda, titreDeBadge } from "@/lib/game";
@@ -23,7 +24,7 @@ const COULEUR_DU_SENS = { hausse: "text-vert", baisse: "text-rouge", stable: "te
 
 const placeLabel = (place: number) => (place === 1 ? "1er" : `${place}e`);
 
-/** Durée et ancienneté, les points gagnés ou perdus sur le cost, puis le résultat : ce que la ligne dit de la game avant son champion. */
+/** Durée et ancienneté, les points gagnés ou perdus sur le cost, le résultat, puis le placement : ce que la ligne dit de la game avant son champion. */
 function Contexte({ game: g }: { game: Game }) {
   const cost = variationDuCost(g.variationDuCost);
   return (
@@ -49,6 +50,7 @@ function Contexte({ game: g }: { game: Game }) {
       >
         {g.victoire ? "Victoire" : "Défaite"}
       </span>
+      <EtiquetteGameDePlacement numero={g.numeroDePlacement} />
     </div>
   );
 }

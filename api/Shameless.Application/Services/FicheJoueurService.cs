@@ -30,8 +30,8 @@ public class FicheJoueurService
         if (await _players.GetWithUserAsync(playerId) is not { } joueur) return null;
         var games = await _games.GetCompletedGamesOfPlayerAsync(playerId);
         // Avant de cacher les games privées : elles comptent dans le cost.
-        var variations = await _costs.VariationsParGameAsync(joueur, games);
+        var effets = await _costs.EffetsParGameAsync(joueur, games);
         if (visiteur) games.RemoveAll(g => g.EstPrivee);
-        return FicheJoueur.Calculer(joueur, games, await _votes.GetResultatsDesGamesAsync(games), filtre, _fuseau, variations);
+        return FicheJoueur.Calculer(joueur, games, await _votes.GetResultatsDesGamesAsync(games), filtre, _fuseau, effets);
     }
 }

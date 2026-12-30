@@ -8,6 +8,11 @@ public sealed record GameJouee(int Id, DateTime PlayedAt, GameDuMois Resultat)
     public DateOnly Mois => new(PlayedAt.Year, PlayedAt.Month, 1);
 }
 
+/// <summary>L'effet d'une Game sur le cost du Joueur.</summary>
+/// <param name="Variation">Les points gagnés ou perdus quand elle s'est terminée.</param>
+/// <param name="NumeroDePlacement">Son rang parmi les Games de placement (à partir de 1), null hors placement.</param>
+public sealed record EffetSurLeCost(decimal Variation, int? NumeroDePlacement);
+
 /// <summary>
 /// Le cost d'un Joueur au fil de ses Games terminées (ADR 0034) : le placement sur ses cinq premières, puis la règle
 /// mensuelle. Sans accès à la base : l'historique est lu, jamais modifié.
@@ -38,12 +43,13 @@ public sealed class ParcoursDuCost
     public CostMensuel DuMois(DateOnly mois) => Calculer(mois, _games.Where(g => g.Mois <= mois).ToList());
 
     /// <summary>
-    /// Ce que chaque Game a fait gagner ou perdre au cost quand elle s'est terminée, par id. Une Game d'un mois sans cost
-    /// calculé (repris de l'ancienne application) est absente.
+    /// L'effet de chaque Game sur le cost, par id. Une Game d'un mois sans cost calculé (repris de l'ancienne application)
+    /// est absente.
     /// </summary>
-    public IReadOnlyDictionary<int, decimal> VariationsParGame()
+    public IReadOnlyDictionary<int, EffetSurLeCost> EffetsParGame()
     {
-        var variations = new Dictionary<int, decimal>();
+        var effets = new Dictionary<int, EffetSurLeCost>();
+        var gamesDePlacement = _sansPlacement ? 0 : PlacementDe(_games).Nombre;
         foreach (var mois in _games.Select(g => g.Mois).Distinct())
         {
             if (!_historique.Any(m => MoisDe(m) == mois && m.CostDeDepart is not null)) continue;
@@ -54,11 +60,12 @@ public sealed class ParcoursDuCost
             {
                 jouees.Add(game);
                 var apres = Calculer(mois, jouees).Cost;
-                variations[game.Id] = apres - avant;
+                // jouees contient toutes les Games jusqu'à celle-ci : son compte est le rang de la Game.
+                effets[game.Id] = new EffetSurLeCost(apres - avant, jouees.Count <= gamesDePlacement ? jouees.Count : null);
                 avant = apres;
             }
         }
-        return variations;
+        return effets;
     }
 
     /// <summary>Les Games du placement : les premières, jusqu'à en avoir cinq dont une notée.</summary>

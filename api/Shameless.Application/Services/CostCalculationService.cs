@@ -136,12 +136,12 @@ public class CostCalculationService
     /// Ce que chaque Game terminée du Joueur a fait gagner ou perdre à son cost, par id de Game. <paramref name="games"/>
     /// : toutes ses Games terminées, chargées pour la note de performance.
     /// </summary>
-    public async Task<IReadOnlyDictionary<int, decimal>> VariationsParGameAsync(Player player, IEnumerable<CustomGame> games)
+    public async Task<IReadOnlyDictionary<int, EffetSurLeCost>> EffetsParGameAsync(Player player, IEnumerable<CustomGame> games)
     {
         var historique = await _monthlyCostRepo.GetByPlayerAsync(player.Id);
         var jouees = GamesDe(player.Id, games);
         return new ParcoursDuCost(historique, CostDeBase(player, historique, jouees), jouees, player.PlacementAncienneRegle)
-            .VariationsParGame();
+            .EffetsParGame();
     }
 
     /// <summary>L'historique de cost du Joueur, du plus ancien mois au plus récent ; null si le Joueur n'existe pas.</summary>

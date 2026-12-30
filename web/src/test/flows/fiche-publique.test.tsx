@@ -42,6 +42,7 @@ const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   participationAuxKills: null,
   adversaireChampionId: null,
   variationDuCost: null,
+  numeroDePlacement: null,
   ...o,
 });
 
@@ -211,6 +212,24 @@ describe("Fiche publique", () => {
     expect(lien).toHaveTextContent("MVP");
     expect(lien).toHaveTextContent("9 / 2 / 7");
     expect(within(groupe).getByRole("link", { name: "Voir la game 30" })).toHaveTextContent("ACE");
+  });
+
+  it("marque les games de placement, avec leur numéro jusqu'à 5", async () => {
+    open(
+      fiche({
+        liste: [
+          {
+            soireeId: null,
+            jour: null,
+            games: [ligne(33), ligne(32, { numeroDePlacement: 6 }), ligne(31, { numeroDePlacement: 5 })],
+          },
+        ],
+      }),
+    );
+
+    expect(within(await screen.findByRole("link", { name: "Voir la game 31" })).getByText("Placement 5/5")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Voir la game 32" })).getByText("Placement")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Voir la game 33" })).queryByText(/Placement/)).not.toBeInTheDocument();
   });
 
   it("montre la ligne dense d'une game : résultat, série, durée, champion, sorts, runes, rôle, KDA, ratios, objets, adversaire et note", async () => {

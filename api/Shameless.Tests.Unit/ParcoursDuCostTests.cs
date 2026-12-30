@@ -134,18 +134,30 @@ public class ParcoursDuCostTests
     {
         GameJouee[] games = [Game(1, Mars, true, 100), Game(2, Mars, false, 0), Game(3, Mars, true, null), Game(4, Mars, true, 75), Game(5, Mars, true, 75), Game(6, Mars, true, 100)];
         var parcours = Parcours(3m, games);
-        var variations = parcours.VariationsParGame();
+        var effets = parcours.EffetsParGame();
 
-        Assert.Equal(0.4m, variations[1]);
-        Assert.Equal(-0.4m, variations[2]);
-        Assert.Equal(0m, variations[6]); // après le placement, rien avant la 5e game du mois
-        Assert.Equal(parcours.DuMois(Mars).Cost - 3m, variations.Values.Sum());
+        Assert.Equal(0.4m, effets[1].Variation);
+        Assert.Equal(-0.4m, effets[2].Variation);
+        Assert.Equal(0m, effets[6].Variation); // après le placement, rien avant la 5e game du mois
+        Assert.Equal(parcours.DuMois(Mars).Cost - 3m, effets.Values.Sum(e => e.Variation));
+    }
+
+    [Fact]
+    public void Les_games_de_placement_sont_numerotees_les_suivantes_non()
+    {
+        int?[] Numeros(ParcoursDuCost parcours) => parcours.EffetsParGame().OrderBy(e => e.Key).Select(e => e.Value.NumeroDePlacement).ToArray();
+
+        Assert.Equal([1, 2], Numeros(Parcours(3m, Serie(Mars, 2, true, 100))));
+        Assert.Equal([1, 2, 3, 4, 5, null, null], Numeros(Parcours(3m, Serie(Mars, 7, true, 100))));
+        // Sans note, le placement dure jusqu'à la première game notée.
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, null],
+            Numeros(Parcours(3m, [.. Serie(Mars, 6, true, null), Game(7, Mars, true, 50), Game(8, Mars, true, 50)])));
     }
 
     [Fact]
     public void Une_game_d_un_mois_sans_cost_calcule_n_a_pas_de_variation()
     {
-        Assert.Empty(new ParcoursDuCost([], 3m, Serie(Mars, 2, true, 100), sansPlacement: false).VariationsParGame());
+        Assert.Empty(new ParcoursDuCost([], 3m, Serie(Mars, 2, true, 100), sansPlacement: false).EffetsParGame());
     }
 
     private static ParcoursDuCost Parcours(decimal costInitial, IEnumerable<GameJouee> games) =>
