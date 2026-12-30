@@ -280,6 +280,22 @@ public class RolesEtSidesTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.False((await LienAsync(serie.LienA)).GetProperty("pret").GetBoolean());
     }
 
+    [Fact]
+    public async Task Changer_le_side_remet_pas_prets_les_capitaines_et_le_redonner_identique_ne_change_rien()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await PreparerAsync(client);
+        await CinqRolesAsync(client, serie.Id, serie.TeamA);
+        await ReadJsonAsync(await SideParOrganisateurAsync(client, serie.Id, "blue"));
+        (await PretAsync(serie.LienA)).EnsureSuccessStatusCode();
+
+        await ReadJsonAsync(await SideParOrganisateurAsync(client, serie.Id, "blue"));
+        Assert.True((await LienAsync(serie.LienA)).GetProperty("pret").GetBoolean());
+
+        await ReadJsonAsync(await SideParOrganisateurAsync(client, serie.Id, "red"));
+        Assert.False((await LienAsync(serie.LienA)).GetProperty("pret").GetBoolean());
+    }
+
     [Theory]
     [InlineData(false, new[] { "Mid", "Jungle", "Top", "Adc", "Support" })]
     [InlineData(true, new[] { "Top", "Jungle", "Mid", "Adc", "Support" })]

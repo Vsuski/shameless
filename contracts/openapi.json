@@ -16672,6 +16672,7 @@
       "PreparationDeLaGame": {
         "required": [
           "numeroDeGame",
+          "serieEnCours",
           "modeDeDraft",
           "sideEquipeA",
           "choixDuSide",
@@ -16685,6 +16686,9 @@
           "numeroDeGame": {
             "type": "integer",
             "format": "int32"
+          },
+          "serieEnCours": {
+            "type": "boolean"
           },
           "modeDeDraft": {
             "$ref": "#/components/schemas/ModeDeDraft"

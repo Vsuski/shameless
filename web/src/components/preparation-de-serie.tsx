@@ -26,8 +26,8 @@ type Equipe = "A" | "B";
 const equipes = ["A", "B"] as const;
 
 /**
- * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, le side et
- * les rôles de la prochaine game (ADR 0030), puis leurs Liens et le Lien spectateur. Les secrets ne se trouvent qu'ici.
+ * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, puis leurs
+ * Liens et le Lien spectateur. Les rôles se règlent sur les Liens capitaine (ADR 0030), le side de la game 1 à la création. Les secrets ne se trouvent qu'ici.
  */
 export function PreparationDeSerie({ series }: { series: Series }) {
   const params = { params: { path: { id: series.seriesId } } };

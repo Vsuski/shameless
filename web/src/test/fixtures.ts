@@ -95,6 +95,7 @@ export const ORIGINE_VIDE = { statsOrigine: null, championOrigine: null, skin: n
 /** La préparation de la prochaine game (ADR 0030) : rien de choisi, tout modifiable. */
 export const preparation = (overrides: Partial<Schemas["PreparationDeLaGame"]> = {}): Schemas["PreparationDeLaGame"] => ({
   numeroDeGame: 1,
+  serieEnCours: true,
   modeDeDraft: "Tournament",
   sideEquipeA: null,
   choixDuSide: null,

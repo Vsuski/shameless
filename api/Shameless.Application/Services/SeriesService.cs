@@ -242,7 +242,7 @@ public sealed class SeriesService
         if (RefusDuSide(series) is { } refus)
             return CommandResult<SeriesResponse>.Conflict(refus);
 
-        series.SideEquipeAProchaineGame = choix == PileOuFace ? Sides.ProchainDeLEquipeA(null, _random) : choix;
+        ChangerLeSide(series, choix == PileOuFace ? Sides.ProchainDeLEquipeA(null, _random) : choix);
         return await EnregistrerAsync(series);
     }
 
@@ -263,8 +263,16 @@ public sealed class SeriesService
         if (choix != equipe)
             return CommandResult<EtatDuPret>.Conflict($"C'est l'Équipe {choix}, qui a perdu la game précédente, qui choisit son side.");
 
-        series.SideEquipeAProchaineGame = equipe == Equipes.A ? side : Sides.Other(side);
+        ChangerLeSide(series, equipe == Equipes.A ? side : Sides.Other(side));
         return await EnregistrerAsync(series, equipe);
+    }
+
+    /// <summary>Un side qui change remet les deux Capitaines « pas prêts » : ils s'étaient déclarés prêts pour l'autre.</summary>
+    private static void ChangerLeSide(BestOfSeries series, string sideEquipeA)
+    {
+        if (series.SideEquipeAProchaineGame == sideEquipeA) return;
+        series.SideEquipeAProchaineGame = sideEquipeA;
+        series.RemettrePasPrets();
     }
 
     /// <summary>L'organisateur change le rôle déclaré d'un joueur de la composition courante, dans l'une ou l'autre Équipe.</summary>

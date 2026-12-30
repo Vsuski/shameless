@@ -152,6 +152,14 @@ export function DraftParLien({
   );
   const son = <BoutonSon coupe={sons.coupe} basculer={sons.basculer} />;
 
+  if (!draftOuverte && acces.data.preparation?.serieEnCours === false) {
+    return (
+      <Attente titre="Série terminée" badge={badge}>
+        <p>Plus de game à préparer sur ce lien : la Série est finie.</p>
+      </Attente>
+    );
+  }
+
   if (!draftOuverte && acces.data.preparation?.modeDeDraft === "BlindPick") {
     // Blind pick (ADR 0032) : jamais de draft sur le site, la game démarre aux deux « prêts ».
     const lancee = !acces.data.pretPossible && !acces.data.preparation.sideModifiable;

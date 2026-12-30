@@ -11318,6 +11318,7 @@ export interface components {
         PreparationDeLaGame: {
             /** Format: int32 */
             numeroDeGame: number;
+            serieEnCours: boolean;
             modeDeDraft: components["schemas"]["ModeDeDraft"];
             sideEquipeA: null | string;
             choixDuSide: null | string;

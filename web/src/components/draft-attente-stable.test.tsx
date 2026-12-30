@@ -33,4 +33,19 @@ describe("Attente d'une draft par un lien", () => {
 
     expect(await screen.findByText("Game 2")).toBeInTheDocument();
   });
+
+  it("dit que la Série est terminée plutôt que « Game lancée » une fois la dernière game jouée", async () => {
+    mockApi({
+      "GET /champions": [],
+      "GET /liens/lien-a": {
+        seriesId: 5, portee: "Capitaine", equipe: "A", pretPossible: false, pret: false, adversairePret: false,
+        preparation: preparation({ modeDeDraft: "BlindPick", serieEnCours: false, sideModifiable: false, numeroDeGame: 3 }),
+      },
+      "GET /liens/lien-a/draft-champions": problem(404),
+    });
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("heading", { name: "Série terminée" })).toBeInTheDocument();
+    expect(screen.queryByText("Game 3")).not.toBeInTheDocument();
+  });
 });

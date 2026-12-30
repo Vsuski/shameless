@@ -8,7 +8,7 @@ namespace Shameless.Api.Models.Responses.ChampionDraft;
 /// L'état d'une Draft de champions : les vingt tours de l'ordre Tournament avec l'Équipe attendue à
 /// chacun, les tours joués, le tour courant et l'Équipe attendue, les deux
 /// Équipes de la game, avec leurs rôles déclarés (ADR 0030), et leurs capitaines. En Fearless, les champions réellement joués dans les games précédentes de la Série
-/// (d'après les rapports) : ils restent bannissables et pickables ; null sans Fearless. Pour chaque Équipe, les champions
+/// (d'après les rapports) : ils ne se bannissent plus mais restent pickables ; null sans Fearless. Pour chaque Équipe, les champions
 /// qu'elle ne peut plus bannir (seuil anti-OTP, ADR 0033) ; ils restent pickables. Aucun lien
 /// d'accès n'y figure.
 /// </summary>

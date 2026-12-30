@@ -99,9 +99,9 @@ function Titre({ resultat, votes }: { resultat: Schemas["ResultatDuTitre"]; vote
                 <span className="chiffre text-sm text-doux">{v.voix} voix</span>
               </span>
               {votants.length > 0 && (
-                <span aria-label={`Votes pour ${v.prenom}`} className="flex flex-wrap gap-1.5 pl-5">
-                  {votants.map((b) => (
-                    <span key={b.votantNom} className="flex items-center gap-1 rounded-full bg-white/5 py-0.5 pr-2 pl-0.5 text-xs text-zinc-300">
+                <span role="group" aria-label={`Votes pour ${v.prenom}`} className="flex flex-wrap gap-1.5 pl-5">
+                  {votants.map((b, j) => (
+                    <span key={`${b.votantNom}-${j}`} className="flex items-center gap-1 rounded-full bg-white/5 py-0.5 pr-2 pl-0.5 text-xs text-zinc-300">
                       {b.votantAvatarUrl && <img src={b.votantAvatarUrl} alt="" className="size-4 rounded-full" />}
                       {b.votantNom}
                     </span>

@@ -81,7 +81,7 @@ du Companion fait foi après la partie.
 - **Rôle déclaré** : le rôle (Top, Jungle, Mid, Adc, Support) d'un joueur pour la prochaine game,  
 pré-rempli par l'Autorole sinon par son rôle principal, modifiable par l'organisateur et par le  
 Capitaine de son Équipe entre deux games (figé après la game 1 en Fearless). Copié sur la game à sa  
-création, il passe avant la position du Companion pour la note (ADR 0030).
+création, il ne sert à la note et à la fiche que si le Companion n'a pas vu la position (ADR 0030).
 - **Série** : une suite de games entre les deux mêmes équipes. Entité `BestOfSeries`.  
 Formats : BO1, BO2, BO3, BO5. Une série finit **gagnée** (une équipe atteint le nombre  
 de victoires du format), **nulle** (BO2 terminé à 1-1) ou **interrompue**.
