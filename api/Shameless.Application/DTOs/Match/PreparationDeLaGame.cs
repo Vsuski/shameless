@@ -3,11 +3,12 @@ using Shameless.Application.Entities;
 namespace Shameless.Application.DTOs.Match;
 
 /// <summary>
-/// La préparation de la prochaine game d'une Série (ADR 0030) : les deux Équipes avec leurs rôles déclarés, le Side de
+/// La préparation de la prochaine game d'une Série (ADR 0030) : son mode de draft (ADR 0032), les deux Équipes avec leurs rôles déclarés, le Side de
 /// l'Équipe A ("blue" | "red", null tant que personne ne l'a choisi), l'Équipe qui le choisit (la perdante de la game
 /// précédente ; null pour la première game, choisie par l'organisateur), et ce qui peut encore changer.
 /// </summary>
 public sealed record PreparationDeLaGame(
+    ModeDeDraft ModeDeDraft,
     string? SideEquipeA,
     string? ChoixDuSide,
     bool SideModifiable,
@@ -17,6 +18,7 @@ public sealed record PreparationDeLaGame(
 {
     /// <summary>Demande les joueurs, les games et les liens de la Série chargés.</summary>
     public static PreparationDeLaGame De(BestOfSeries series) => new(
+        series.ModeDeDraft,
         series.SideEquipeA,
         series.EquipeQuiChoisitLeSide,
         series.SideModifiable,
@@ -30,7 +32,7 @@ public sealed record PreparationDeLaGame(
 
 /// <summary>
 /// Ce que voit un lien de la Série : le « prêt » de son Capitaine et de l'adversaire, s'il peut encore se déclarer prêt
-/// (<c>PretPossible</c> : Série en cours et aucune Draft de champions ouverte), pourquoi il ne le peut pas encore
+/// (<c>PretPossible</c> : Série en cours et game pas encore lancée), pourquoi il ne le peut pas encore
 /// (<c>PretRefuse</c> : side non choisi, rôles incomplets ; null sinon), et la préparation de la prochaine game. Faux et
 /// null pour un Lien spectateur, qui voit la préparation.
 /// </summary>
@@ -43,7 +45,7 @@ public sealed record EtatDuPret(bool Pret, bool AdversairePret, bool PretPossibl
     {
         var preparation = PreparationDeLaGame.De(series);
         if (equipe == null) return Aucun with { Preparation = preparation };
-        var possible = series.IsEnCours && !series.Games.Any(g => g.Status == GameStatuses.Pending && g.DraftChampions != null);
+        var possible = series.IsEnCours && !series.GameLancee;
         return new(
             series.LienCapitaine(equipe).EstPret,
             series.LienCapitaine(Equipes.Other(equipe)).EstPret,

@@ -21,6 +21,7 @@ public sealed class SeriesConfiguration : IEntityTypeConfiguration<BestOfSeries>
         entity.Property(e => e.LienPublic).HasMaxLength(64);
         entity.HasIndex(e => e.LienPublic).IsUnique();
         entity.Property(e => e.SideEquipeAProchaineGame).HasMaxLength(10);
+        entity.Property(e => e.ModeDeDraft).HasConversion<string>().HasMaxLength(20);
         entity.Ignore(e => e.IsEnCours);
         entity.Ignore(e => e.WinsNeeded);
     }

@@ -65,7 +65,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
     /// Ouvre une Soirée si besoin, enregistre dix joueurs (A1…A5, B1…B5) et crée une Série entre
     /// l'Équipe A (A1…A5) et l'Équipe B (B1…B5).
     /// </summary>
-    protected async Task<CreatedSerie> CreateSerieAsync(HttpClient client, int format = 3, bool fearless = false)
+    protected async Task<CreatedSerie> CreateSerieAsync(HttpClient client, int format = 3, bool fearless = false, string modeDeDraft = "Tournament")
     {
         var open = await ReadJsonAsync(await client.GetAsync("/soirees/open", Ct));
         if (open.GetProperty("soiree").ValueKind == JsonValueKind.Null)
@@ -75,7 +75,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         await CompleterLesJoueursAsync();
         int[] teamA = ids[..5], teamB = ids[5..];
         var serie = await ReadJsonAsync(await client.PostAsJsonAsync("/series",
-            new { teamA, teamB, format, fearless }, Ct));
+            new { teamA, teamB, format, fearless, modeDeDraft }, Ct));
         return new CreatedSerie(serie.GetProperty("seriesId").GetInt32(), teamA, teamB);
     }
 

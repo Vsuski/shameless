@@ -12698,7 +12698,8 @@
           "teamA",
           "teamB",
           "format",
-          "fearless"
+          "fearless",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -12723,6 +12724,9 @@
           "fearless": {
             "type": "boolean",
             "default": false
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
@@ -15578,6 +15582,12 @@
           }
         }
       },
+      "ModeDeDraft": {
+        "enum": [
+          "Tournament",
+          "BlindPick"
+        ]
+      },
       "ModifierJoueurRequest": {
         "required": [
           "prenom",
@@ -16583,6 +16593,7 @@
       },
       "PreparationDeLaGame": {
         "required": [
+          "modeDeDraft",
           "sideEquipeA",
           "choixDuSide",
           "sideModifiable",
@@ -16592,6 +16603,9 @@
         ],
         "type": "object",
         "properties": {
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
+          },
           "sideEquipeA": {
             "type": [
               "null",
@@ -17287,7 +17301,8 @@
       "RematchRequest": {
         "required": [
           "format",
-          "fearless"
+          "fearless",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -17298,6 +17313,9 @@
           "fearless": {
             "type": "boolean",
             "default": false
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
@@ -18060,6 +18078,7 @@
           "soireeId",
           "format",
           "fearless",
+          "modeDeDraft",
           "outcome",
           "winningTeam",
           "teamAWins",
@@ -18090,6 +18109,9 @@
           },
           "fearless": {
             "type": "boolean"
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           },
           "outcome": {
             "$ref": "#/components/schemas/SeriesOutcome"
@@ -19208,7 +19230,8 @@
           "format",
           "fearless",
           "capitaineA",
-          "capitaineB"
+          "capitaineB",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -19233,6 +19256,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
