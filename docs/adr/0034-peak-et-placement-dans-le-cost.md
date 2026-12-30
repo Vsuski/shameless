@@ -40,6 +40,11 @@ Sans note parmi les cinq premières, il dure jusqu'à la première Game notée.
 placement à ±2. Les Joueurs encore en placement sont recalculés au démarrage de l'API (`RecalculDesPlacements`) : la note
 se calcule en C#, pas en SQL. Leur base reste celle déjà figée s'ils ont une Game terminée.
 
+**Révision du 2026-12-30** : deux Joueurs de même niveau avaient des costs différents selon que leur placement avait fini avant
+ou après la mise à jour. La migration `RecalculDesJoueursPlaces` fait passer une fois tous les Joueurs non retirés à la nouvelle
+règle : cost de départ relu sur le rang actuel et le Peak, puis toutes leurs Games rejouées. Un cost fixé par un admin reste la
+base. L'ancienne règle ne concerne plus que les Joueurs retirés avant cette date, s'ils reviennent.
+
 **Variation par Game** : la fiche donne, pour chaque Game, le cost juste après moins le cost juste avant (`variationDuCost`).
 Elle est calculée à la lecture par le même code (`ParcoursDuCost`). Elle vaut 0 pour les quatre premières Games d'un mois
 après le placement, et null pour un mois sans cost calculé (ancienne application).
@@ -47,7 +52,6 @@ après le placement, et null pour un mois sans cost calculé (ancienne applicati
 Alternatives écartées :
 - Chaîner le placement d'un mois à l'autre depuis le cost final du mois précédent : les Games compteraient deux fois.
 - Compter les Games du placement dans le seuil du mois où il finit : le cost sauterait à la sixième.
-- Rejouer tout l'historique avec la nouvelle règle : les Joueurs déjà placés changeraient de cost.
 
 ## Conséquences
 - Un placement peut déplacer un Joueur de deux points, donc de deux tiers. Les seuils des tiers ne changent pas.

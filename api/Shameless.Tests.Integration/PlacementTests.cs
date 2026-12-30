@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shameless.Application.Services;
+using Shameless.Infrastructure.Migrations;
 using Shameless.Tests.Integration.Infrastructure;
 using static Shameless.Tests.Integration.Infrastructure.RapportsDeTest;
 
@@ -227,6 +228,35 @@ public class PlacementTests(ApiFactory factory) : IntegrationTest(factory)
             Assert.Equal(2.8m, await CostActuelAsync(client, a1));
             Assert.Equal(2.5m, await CostActuelAsync(client, sansGame));
         }
+    }
+
+    [Fact]
+    public async Task La_migration_fait_passer_les_joueurs_deja_places_a_la_nouvelle_regle_peak_compris()
+    {
+        var (client, admin) = Clients(Mars);
+        var serie = await CreateSerieAsync(client, format: 5);
+        int a1 = serie.TeamA[0], b1 = serie.TeamB[0];
+        foreach (var gagnante in new[] { "A", "A", "B", "B", "A" })
+            await JouerAsync(client, serie.SeriesId, gagnante);
+        // Placés à ±1 avant l'ADR 0034 : 2 + 0,466 = 2,5.
+        await EnBaseAsync(db => db.Players.ExecuteUpdateAsync(s => s
+            .SetProperty(p => p.PlacementAncienneRegle, true).SetProperty(p => p.CurrentCost, 2.5m), Ct));
+        await EnBaseAsync(db => db.PlayerMonthlyCosts.ExecuteUpdateAsync(s => s.SetProperty(m => m.FinalCost, 2.5m), Ct));
+        await PeakAsync(admin, a1, "DIAMOND", "S26");
+        Factory.Clock.SetUtcNow(Avril);
+        await ReadJsonAsync(await admin.PutAsJsonAsync($"/players/{b1}/cost", new { cost = 4m }, Ct));
+        await JouerAsync(client, await RevancheAsync(client, serie.SeriesId), "A");
+        Assert.Equal(2.5m, await CostActuelAsync(client, a1));
+
+        await EnBaseAsync(db => db.Database.ExecuteSqlRawAsync(RecalculDesJoueursPlaces.Requete, Ct));
+        await RecalculerLesPlacementsAsync();
+
+        // Départ 2,5 avec le peak, puis 2 × 0,466.
+        Assert.Equal([(2.5m, 3.4m, 5), (3.4m, 3.4m, 1)], await HistoriqueAsync(client, a1));
+        Assert.Equal(3.4m, await CostActuelAsync(client, a1));
+        Assert.Equal(4m, await CostActuelAsync(client, b1)); // fixé par un admin
+        await using var db = Factory.CreateDbContext();
+        Assert.False(await db.Players.AnyAsync(p => p.IsPlacement || p.PlacementAncienneRegle, Ct));
     }
 
     private int _rapports;
