@@ -7,6 +7,7 @@ import { Fond, Particules, Phase, Revelation } from "@/components/draft-champion
 import { BoutonDuChat, ChatDeLaDraft, useChatDeLaDraft } from "@/components/draft-champions-chat";
 import { VotesDeLaDraft, voteEnCours } from "@/components/draft-champions-votes";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
+import { RolesEtSideDuLien } from "@/components/roles-et-side";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { TeamCard } from "@/components/team-card";
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,9 @@ import {
   VOIES,
 } from "@/lib/draft-champions";
 import { POLLING_DRAFT_MS, useChampions } from "@/lib/draft-champions-queries";
-import { bruit, preparerChampion, sonDuChampion, useSonsDeLaDraft } from "@/lib/draft-sons";
+import { bruit, preparerChampion, sonDuChampion, useSonsDeLaDraft, useVolume } from "@/lib/draft-sons";
 import { portraitUrl, splashUrl } from "@/lib/images-de-champion";
+import { parRole } from "@/lib/picker";
 import { problemStatus } from "@/lib/problem";
 import { cn } from "@/lib/utils";
 
@@ -128,7 +130,9 @@ export function DraftParLien({
 
   if (acces.isError)
     return <Attente titre="Draft">{problemStatus(acces.error) === 404 ? <LienInvalide /> : <ErrorAlert error={acces.error} />}</Attente>;
-  if (acces.isPending || draft.isPending) return <Attente titre="Draft"><LoadingRows /></Attente>;
+  // Seulement au premier chargement : sans draft ouverte (404), chaque nouvelle lecture repasse en « pending ».
+  const pasEncoreLue = draft.isPending && !draft.isFetchedAfterMount;
+  if (acces.isPending || pasEncoreLue) return <Attente titre="Draft"><LoadingRows /></Attente>;
 
   // Un Lien spectateur sur la page capitaine ne donne aucune action.
   const equipe = equipeDuLien;
@@ -139,6 +143,7 @@ export function DraftParLien({
   const pretCapitaine = equipe && acces.data.pretPossible && (
     <PretDuCapitaine
       pret={acces.data.pret}
+      refus={acces.data.pretRefuse ?? null}
       adversairePret={acces.data.adversairePret}
       enCours={pret.isPending}
       erreur={pret.isError ? pret.error : null}
@@ -147,9 +152,35 @@ export function DraftParLien({
   );
   const son = <BoutonSon coupe={sons.coupe} basculer={sons.basculer} />;
 
+  if (!draftOuverte && acces.data.preparation?.serieEnCours === false) {
+    return (
+      <Attente titre="Série terminée" badge={badge}>
+        <p>Plus de game à préparer sur ce lien : la Série est finie.</p>
+      </Attente>
+    );
+  }
+
+  if (!draftOuverte && acces.data.preparation?.modeDeDraft === "BlindPick") {
+    // Blind pick (ADR 0032) : jamais de draft sur le site, la game démarre aux deux « prêts ».
+    const lancee = !acces.data.pretPossible && !acces.data.preparation.sideModifiable;
+    return (
+      <Attente titre={lancee ? "Game lancée" : equipe ? "Prêt pour la game ?" : "Ça va commencer"} badge={badge} game={acces.data.preparation?.numeroDeGame}>
+        {lancee ? (
+          <p>La game est lancée : choisis ton champion dans le client LoL. Garde ton lien, c'est le même pour la game suivante.</p>
+        ) : (
+          <>
+            <p>Blind pick : pas de draft sur le site. La game démarre quand les deux Capitaines sont prêts ; chacun choisit son champion dans le client LoL.</p>
+            <RolesEtSideDuLien lien={lien} acces={acces.data} />
+            {pretCapitaine}
+          </>
+        )}
+      </Attente>
+    );
+  }
+
   if (!draftOuverte) {
-    return problemStatus(draft.error) === 404 ? (
-      <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} actions={son}>
+    return problemStatus(draft.error) === 404 || draft.isPending ? (
+      <Attente titre={equipe ? "Prêt pour la draft ?" : "Ça va commencer"} badge={badge} game={acces.data.preparation?.numeroDeGame} actions={son}>
         {draft.data && (
           <p role="status" className="surgit">
             <strong className="block">Draft remise à zéro</strong>
@@ -157,6 +188,7 @@ export function DraftParLien({
           </p>
         )}
         <p>La Draft de champions n'est pas encore ouverte : elle démarre toute seule quand les deux Capitaines sont prêts.</p>
+        <RolesEtSideDuLien lien={lien} acces={acces.data} />
         {pretCapitaine}
       </Attente>
     ) : (
@@ -197,7 +229,17 @@ export function DraftParLien({
             }
           : null
       }
-      fin={pretCapitaine}
+      fin={
+        // Entre deux games, la draft précédente reste affichée : la préparation de la suivante se fait dessous.
+        draftOuverte.terminee && acces.data.preparation?.sideModifiable ? (
+          <>
+            <RolesEtSideDuLien lien={lien} acces={acces.data} />
+            {pretCapitaine}
+          </>
+        ) : (
+          pretCapitaine
+        )
+      }
       entete={
         <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-2">
           <div className="flex items-center gap-4">
@@ -242,7 +284,7 @@ export function DraftParLien({
 }
 
 /** La page d'un lien tant que la draft n'est pas ouverte : ce qu'on attend, et « Je suis prêt » pour un Capitaine. */
-function Attente({ titre, badge, actions, children }: { titre: string; badge?: string; actions?: ReactNode; children: ReactNode }) {
+function Attente({ titre, badge, game, actions, children }: { titre: string; badge?: string; game?: number; actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="scene relative flex min-h-screen flex-col overflow-hidden">
       <img src={splashUrl("Azir", 14)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />
@@ -252,6 +294,7 @@ function Attente({ titre, badge, actions, children }: { titre: string; badge?: s
         {actions}
       </header>
       <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-5 px-4 pb-24 text-center text-lg">
+        {game && <p className="titre rounded-full bg-white px-5 py-1 text-3xl text-black">Game {game}</p>}
         {badge && <p className="text-zinc-300">{badge}</p>}
         <h1 className="titre text-[clamp(52px,9vw,120px)]">{titre}</h1>
         {children}
@@ -263,12 +306,15 @@ function Attente({ titre, badge, actions, children }: { titre: string; badge?: s
 /** « Je suis prêt » : le Capitaine se met prêt, et peut se raviser tant que l'autre ne l'est pas. */
 function PretDuCapitaine({
   pret,
+  refus,
   adversairePret,
   enCours,
   erreur,
   onChange,
 }: {
   pret: boolean;
+  /** Pourquoi il ne peut pas encore être prêt (side, rôles), null s'il le peut. */
+  refus: string | null;
   adversairePret: boolean;
   enCours: boolean;
   erreur: unknown;
@@ -276,9 +322,10 @@ function PretDuCapitaine({
 }) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <Button size="lg" variant={pret ? "outline" : "default"} disabled={enCours} onClick={() => { bruit("verrou"); onChange(!pret); }}>
+      <Button size="lg" variant={pret ? "outline" : "default"} disabled={enCours || (!pret && refus != null)} onClick={() => { bruit("verrou"); onChange(!pret); }}>
         {pret ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
+      {refus && !pret && <p className="text-or">{refus}</p>}
       <p role="status" className={adversairePret ? "text-vert" : "text-zinc-300"}>
         {adversairePret ? "L'autre Capitaine est prêt." : "L'autre Capitaine n'est pas encore prêt."}
       </p>
@@ -317,13 +364,29 @@ function DemandesDuCapitaine({ draft, demande }: { draft: Draft; demande: Demand
   );
 }
 
+/** Couper le son, et son volume : un curseur de 0 à 100 %, retenu sur l'appareil. */
 function BoutonSon({ coupe, basculer }: { coupe: boolean; basculer: () => void }) {
+  const { volume, regler } = useVolume();
   const Icone = coupe ? VolumeXIcon : Volume2Icon;
   const nom = coupe ? "Remettre le son" : "Couper le son";
   return (
-    <Button variant="ghost" size="icon" aria-label={nom} title={nom} onClick={basculer}>
-      <Icone className="size-5" />
-    </Button>
+    <span className="flex items-center gap-1">
+      <Button variant="ghost" size="icon" aria-label={nom} title={nom} onClick={basculer}>
+        <Icone className="size-5" />
+      </Button>
+      <input
+        type="range"
+        aria-label="Volume"
+        title={`Volume ${Math.round(volume * 100)} %`}
+        min={0}
+        max={100}
+        step={5}
+        value={Math.round(volume * 100)}
+        disabled={coupe}
+        onChange={(e) => regler(Number(e.target.value) / 100)}
+        className="w-20 accent-white disabled:opacity-40"
+      />
+    </span>
   );
 }
 
@@ -385,7 +448,7 @@ export function DraftChampionsView({
   consigne?: string;
   /** Affiche les Équipes et leurs rôles quand la Draft est terminée. */
   avecEquipes?: boolean;
-  /** Vue en lecture seule du lien public : le tour annoncé en grand, sans grille de champions. */
+  /** Vue en lecture seule du lien public : le tour annoncé en grand, la grille pour regarder sans choisir. */
   spectateur?: boolean;
   plein?: boolean;
   /** Le chat est ouvert à droite : la draft lui laisse sa place. */
@@ -405,7 +468,8 @@ export function DraftChampionsView({
   const choisi = jeu && selection?.tour === tour?.numero ? selection!.id : null;
   const dernierPick = tours.findLast((t) => t.action === "pick" && t.championId)?.championId;
   const fond = choisi ?? dernierPick;
-  const grille = tour !== null && (jeu !== null || equipe !== null);
+  // Le spectateur a la grille aussi, pour regarder les champions : désactivée, comme un capitaine qui attend.
+  const grille = tour !== null && (jeu !== null || equipe !== null || spectateur);
   // Seuls les champions verrouillés sous nos yeux ont leur effet ; un Reset repart de zéro.
   const joues = draft.actions.length;
   const [depart, setDepart] = useState(joues);
@@ -621,6 +685,16 @@ function CoteDraft({
         {capitaine ?? `Équipe ${equipe}`}
         {capitaine && <span className="font-sans text-sm font-normal tracking-normal text-zinc-300 normal-case">équipe {equipe}</span>}
       </h2>
+      {joueurs.length > 0 && (
+        <ul aria-label={`Joueurs de l'Équipe ${equipe}`} className={cn("flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-zinc-300", droite && "lg:justify-end")}>
+          {parRole(joueurs).map((p) => (
+            <li key={p.playerId} className="flex items-center gap-1">
+              {p.role && <IconeRole role={p.role} className="size-4" />}
+              {p.prenom}
+            </li>
+          ))}
+        </ul>
+      )}
       <ol aria-label="Bans" className={cn("flex gap-1.5", droite && "lg:justify-end")}>
         {de("ban").map((t) => (
           <li
@@ -741,9 +815,15 @@ function ChoixChampion({
   const [voie, setVoie] = useState<Voie | null>(null);
   const pris = championsPris(draft.actions);
   const dejaJoues = new Set(draft.championsDejaJoues ?? []);
+  // Seuil anti-OTP (ADR 0033) : au tour de ban, ceux que l'Équipe du tour ne peut plus bannir.
+  const plusBannissables = new Set(
+    tour.action === "ban" ? (tour.equipe === "A" ? draft.championsPlusBannissablesA : draft.championsPlusBannissablesB) : [],
+  );
   const verbe = tour.action === "ban" ? "Bannir" : "Choisir";
   const nomChoisi = champions.find((c) => c.id === choisi)?.name;
-  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !jeu.pending;
+  // Fearless : bannir un champion déjà joué serait un ban perdu.
+  const banPerdu = (id: string) => tour.action === "ban" && dejaJoues.has(id);
+  const jouable = jeu !== null && choisi !== null && !pris.has(choisi) && !plusBannissables.has(choisi) && !banPerdu(choisi) && !jeu.pending;
   const valider = () => {
     if (!jouable) return;
     bruit("verrou");
@@ -787,14 +867,15 @@ function ChoixChampion({
         {filtrerChampions(champions, recherche, voie).map((c) => {
           const indisponible = pris.has(c.id);
           const dejaJoue = dejaJoues.has(c.id);
+          const plusBannissable = plusBannissables.has(c.id);
           return (
             <li key={c.id}>
               <button
                 type="button"
                 title={c.name}
-                disabled={indisponible || !jeu}
+                disabled={indisponible || plusBannissable || banPerdu(c.id) || !jeu}
                 aria-pressed={choisi === c.id}
-                onPointerEnter={() => jeu && !indisponible && bruit("survol")}
+                onPointerEnter={() => jeu && !indisponible && !plusBannissable && !banPerdu(c.id) && bruit("survol")}
                 onClick={() => { bruit("clic"); onChoisir(c.id); }}
                 onDoubleClick={valider}
                 className={cn(
@@ -803,17 +884,20 @@ function ChoixChampion({
                   choisi === c.id && "draft-vise z-10 scale-115",
                 )}
               >
-                <img src={c.imageUrl} alt="" loading="lazy" className={cn("size-full scale-110", indisponible && "opacity-25 grayscale", dejaJoue && "opacity-50 grayscale")} />
+                <img src={c.imageUrl} alt="" loading="lazy" className={cn("size-full scale-110", indisponible && "opacity-25 grayscale", (dejaJoue || plusBannissable) && "opacity-50 grayscale")} />
                 <span className="sr-only">{c.name}</span>
                 {choisi === c.id && <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/35"><IconeAction strokeWidth={2.6} className="tampon size-7 text-white" /></span>}
                 {indisponible && <BanIcon aria-hidden className="absolute inset-0 m-auto size-6 text-white/45" />}
-                {dejaJoue && (
+                {plusBannissable ? (
+                  <span className="absolute inset-x-0 bottom-0 bg-black/80 text-center text-[10px] leading-tight text-white">Plus bannissable</span>
+                ) : dejaJoue && (
                   <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-black/80 text-[11px] text-white">
                     <HistoryIcon aria-hidden className="size-3" />
                     <span>Joué</span>
                   </span>
                 )}
                 {dejaJoue && <span className="sr-only">(déjà joué dans la Série)</span>}
+                {plusBannissable && <span className="sr-only">(plus bannissable par cette Équipe)</span>}
                 {indisponible && <span className="sr-only">(indisponible)</span>}
               </button>
             </li>

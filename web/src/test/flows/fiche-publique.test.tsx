@@ -35,7 +35,7 @@ const ligne = (gameId: number, o: Partial<Ligne> = {}): Ligne => ({
   championId: "Camille",
   role: "Top",
   stats: { kills: 9, deaths: 2, assists: 7 } as Schemas["StatsDuParticipant"],
-  performance: { note: 86, role: "Top", sourceDuRole: "Position", composantes: [] } as unknown as Schemas["NoteDePerformance"],
+  performance: { note: 86, role: "Top", sourceDuRole: "Position", categories: [], adversaire: null } as unknown as Schemas["NoteDePerformance"],
   dofd: false,
   place: 1,
   badge: null,
@@ -204,8 +204,9 @@ describe("Fiche publique", () => {
     expect(bilan.map((li) => li.textContent)).toEqual(["Note moy. 78", "1 victoire", "1 défaite"]);
     const lien = within(groupe).getByRole("link", { name: "Voir la game 31" });
     expect(lien).toHaveAttribute("href", "/games/31");
-    expect(lien).toHaveTextContent("86");
-    expect(lien).toHaveTextContent("1er");
+    // La note et la place sont à côté du lien : un clic sur la note ouvre la fenêtre du score.
+    expect(lien.parentElement).toHaveTextContent("86");
+    expect(lien.parentElement).toHaveTextContent("1er");
     expect(lien).toHaveTextContent("MVP");
     expect(lien).toHaveTextContent("9 / 2 / 7");
     expect(within(groupe).getByRole("link", { name: "Voir la game 30" })).toHaveTextContent("ACE");
@@ -259,15 +260,38 @@ describe("Fiche publique", () => {
     expect(lien).toHaveTextContent("VS");
     expect(await within(lien).findByRole("img", { name: "Ahri" })).toHaveAttribute("src", "https://dd/ahri.png");
     expect(within(lien).getByRole("img", { name: "Mid" })).toBeInTheDocument();
-    const anneau = within(lien).getByRole("img", { name: "Note 95 sur 100" });
+    const rangee = lien.parentElement!;
+    const anneau = within(rangee).getByRole("img", { name: "Note 95 sur 100" });
     expect(anneau).toHaveTextContent("95");
-    expect(lien).toHaveTextContent("1er");
-    expect(lien.textContent?.match(/95/g)).toHaveLength(1);
-    expect(lien.textContent?.match(/95/g)).toHaveLength(1);
+    expect(rangee).toHaveTextContent("1er");
+    expect(rangee.textContent?.match(/95/g)).toHaveLength(1);
     expect(await within(lien).findAllByRole("img", { name: "Saut éclair" })).toHaveLength(2);
     expect(within(lien).getByRole("img", { name: "Électrocution" })).toBeInTheDocument();
     expect(within(lien).getByRole("img", { name: "Domination" })).toBeInTheDocument();
     expect(within(within(lien).getByRole("list", { name: "Objets" })).getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("ouvre la fenêtre du score au clic sur la note d'une game, sans quitter la fiche", async () => {
+    const performance: Schemas["NoteDePerformance"] = {
+      note: 81,
+      role: "Top",
+      sourceDuRole: "Partie",
+      adversaire: { playerId: 3, championId: null },
+      noteOrigine: null,
+      categories: [
+        { categorie: "Global", lettre: "S", points: 40, lignes: [{ stat: "Kills", valeur: 9, points: 7.5 }] },
+        { categorie: "VsAdversaire", lettre: "B", points: 10, lignes: [{ stat: "EcartDOr", valeur: -450, points: 4.2 }] },
+      ],
+    };
+    open(fiche({ liste: [{ soireeId: null, jour: null, games: [ligne(31, { performance })] }] }));
+
+    await userEvent.click(await screen.findByRole("button", { name: /Le détail de la note de Aldric/ }));
+
+    const fenetre = await screen.findByRole("dialog", { name: "Le score de Aldric" });
+    expect(within(fenetre).getByRole("img", { name: "Note 81 sur 100" })).toBeInTheDocument();
+    expect(within(fenetre).getByRole("row", { name: /Kills/ })).toHaveTextContent("+7,5");
+    await userEvent.click(within(fenetre).getByRole("tab", { name: /Vs adversaire/ }));
+    expect(within(fenetre).getByRole("row", { name: /Écart d'or/ })).toHaveTextContent("-450");
   });
 
   it("masque ce que l'API ne donne pas plutôt que de l'inventer : adversaire, participation aux kills, durée", async () => {

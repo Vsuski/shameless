@@ -1,3 +1,4 @@
+using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Votes;
@@ -27,10 +28,10 @@ public sealed class VotesService
 
     private DateTime Maintenant() => _clock.GetUtcNow().UtcDateTime;
 
-    /// <summary>Les résultats des votes de la Game, null si elle n'existe pas.</summary>
-    public async Task<ResultatsDesVotes?> GetResultatsAsync(int gameId) =>
+    /// <summary>Les résultats des votes de la Game, null si elle n'existe pas ; qui a voté pour qui avec <paramref name="avecBulletins"/> (Administrateur).</summary>
+    public async Task<ResultatsDesVotes?> GetResultatsAsync(int gameId, bool avecBulletins = false) =>
         await _games.GetRecitAsync(gameId) is { } game
-            ? ResultatsDesVotes.Calculer(game, await _votes.GetBulletinsAsync(gameId), Maintenant())
+            ? ResultatsDesVotes.Calculer(game, await _votes.GetBulletinsAsync(gameId), Maintenant(), avecBulletins)
             : null;
 
     /// <summary>
@@ -68,7 +69,7 @@ public sealed class VotesService
     /// <summary>
     /// Dépose (ou remplace) le bulletin d'un votant : null retire le bulletin (abstention).
     /// </summary>
-    public async Task<CommandResult<BulletinDuVotant>> VoterAsync(int gameId, string votantDiscordId, int? dofdPlayerId)
+    public async Task<CommandResult<BulletinDuVotant>> VoterAsync(int gameId, string votantDiscordId, int? dofdPlayerId, string? votantNom = null, string? votantAvatarUrl = null)
     {
         if (await _games.GetRecitAsync(gameId) is not { } game)
             return CommandResult<BulletinDuVotant>.NotFound("Cette game n'existe pas.");
@@ -105,12 +106,23 @@ public sealed class VotesService
             remplir: bulletin =>
             {
                 bulletin.DofdPlayerId = dofdPlayerId;
+                bulletin.VotantNom = NomDuVotant(game, joueurDuVotant, votant, votantNom);
+                bulletin.VotantAvatarUrl = AvatarDiscord.Valide(votantAvatarUrl);
                 bulletin.VoteLe = maintenant;
             });
 
         if (!await _votes.TrySaveChangesAsync())
             return CommandResult<BulletinDuVotant>.Conflict("Ce bulletin a changé entre-temps : réessayez.");
         return CommandResult<BulletinDuVotant>.Ok(new BulletinDuVotant(gameId, votantDiscordId, dofdPlayerId));
+    }
+
+    /// <summary>Le nom d'un votant : le prénom de son Joueur s'il joue la game, sinon son nom Discord, sinon la fin de son ID.</summary>
+    private static string NomDuVotant(CustomGame game, int? joueurDuVotant, long votant, string? nomDiscord)
+    {
+        if (game.Participants.FirstOrDefault(p => p.PlayerId == joueurDuVotant)?.Player is { } joueur) return joueur.Prenom;
+        var nom = nomDiscord?.Trim();
+        if (string.IsNullOrEmpty(nom)) return $"Spectateur {DiscordId.Texte(votant)[^4..]}";
+        return nom.Length > 100 ? nom[..100] : nom;
     }
 
     /// <summary>

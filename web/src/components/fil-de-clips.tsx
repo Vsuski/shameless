@@ -309,7 +309,7 @@ export function Lecteur({
 export function FenetreDeRattachement({ clip, onFermer }: { clip: Clip; onFermer: () => void }) {
   return (
     <Dialog open onOpenChange={(ouvert) => !ouvert && onFermer()}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>À quelle game ce clip appartient-il ?</DialogTitle>
           <DialogDescription>

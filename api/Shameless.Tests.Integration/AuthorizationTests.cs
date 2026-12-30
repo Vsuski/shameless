@@ -109,7 +109,7 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
                 "GET games/{id:int}", "GET games/{id:int}/pronostics", "GET games/{id:int}/replay", "GET games/{id:int}/votes",
                 "GET hall-de-la-honte", "GET players", "GET players/{playerId:int}", "GET players/{playerId:int}/cost",
                 "GET players/{playerId:int}/cost/historique", "GET players/{playerId:int}/fiche", "GET series/active",
-                "GET series/{id:int}", "GET soirees/open", "GET soirees/{id:int}/series"
+                "GET series/{id:int}", "GET series/{id:int}/pronostics", "GET soirees/open", "GET soirees/{id:int}/series"
             ],
             endpoints.Select(e => $"{e.Method} {e.Route}").Order(StringComparer.Ordinal));
 

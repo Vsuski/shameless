@@ -147,10 +147,33 @@ describe("Onglet Courbes", () => {
     expect(screen.getByRole("button", { name: /CS, réel/ })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("grise les métriques indisponibles", async () => {
+  it("grise les dégâts quand aucun joueur n'a ses dégâts de fin de partie", async () => {
     await ouvrirCourbes(recap(chronologie()));
 
     expect(screen.getByRole("button", { name: /Dégâts, indisponible/ })).toBeDisabled();
+  });
+
+  it("montre les dégâts de fin de partie : la barre bleu contre rouge, puis ceux de chaque joueur", async () => {
+    const game = recap(chronologie());
+    const degats = { Alice: 20000, Chloé: 10000, Bob: 25000, Dan: 15000 } as Record<string, number>;
+    for (const p of [...game.teamA, ...game.teamB]) p.stats = { ...p.stats!, damageToChampions: degats[p.prenom]! };
+    await ouvrirCourbes(game);
+
+    await userEvent.click(screen.getByRole("button", { name: /Dégâts, fin de partie/ }));
+
+    expect(screen.getByRole("heading", { name: "Dégâts aux champions" })).toBeInTheDocument();
+    // Bleu (Bob + Dan) 40 000 contre rouge (Alice + Chloé) 30 000.
+    expect(graphe(/Dégâts aux champions/)).toHaveAccessibleName(/bleue 40\s?000.*rouge 30\s?000/);
+    expect(screen.getByText(/pour l'équipe bleue, à la fin/)).toBeInTheDocument();
+    // Chaque joueur, du plus gros au plus petit dans son équipe, comme l'écran de fin de LoL.
+    const bleus = within(screen.getByRole("list", { name: "Dégâts de l'équipe bleue" })).getAllByRole("listitem");
+    expect(bleus.map((l) => l.textContent?.replace(/\s/g, ""))).toEqual(["Bob25000", "Dan15000"]);
+    const rouges = within(screen.getByRole("list", { name: "Dégâts de l'équipe rouge" })).getAllByRole("listitem");
+    expect(rouges.map((l) => l.textContent?.replace(/\s/g, ""))).toEqual(["Alice20000", "Chloé10000"]);
+
+    // Choisir un joueur le met en avant dans la liste.
+    await userEvent.click(screen.getByRole("button", { name: "Bob" }));
+    expect(bleus[0]).toHaveAttribute("aria-current", "true");
   });
 
   it("change de métrique avec le sélecteur", async () => {

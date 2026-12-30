@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Shameless.Application.Entities;
+using Shameless.Application.Picker;
 using Shameless.Application.BackgroundJobs;
 
 namespace Shameless.Tests.Integration.Infrastructure;
@@ -14,6 +17,21 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => await Factory.ResetAsync();
+
+    /// <summary>
+    /// Une seule Série en cours par Soirée : pour tester deux Séries simultanées (concurrence, données d'avant la règle),
+    /// la Série <paramref name="seriesId"/> sort de sa Soirée le temps que <paramref name="creer"/> crée l'autre.
+    /// </summary>
+    protected async Task<T> AvecUneAutreSerieEnCoursAsync<T>(int seriesId, Func<Task<T>> creer)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Shameless.Infrastructure.Data.AppDbContext>();
+        var serie = db.BestOfSeries.Where(s => s.Id == seriesId);
+        var soiree = await serie.Select(s => s.SoireeId).SingleAsync(Ct);
+        await serie.ExecuteUpdateAsync(u => u.SetProperty(s => s.SoireeId, (int?)null), Ct);
+        try { return await creer(); }
+        finally { await serie.ExecuteUpdateAsync(u => u.SetProperty(s => s.SoireeId, soiree), Ct); }
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -62,7 +80,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
     /// Ouvre une Soirée si besoin, enregistre dix joueurs (A1…A5, B1…B5) et crée une Série entre
     /// l'Équipe A (A1…A5) et l'Équipe B (B1…B5).
     /// </summary>
-    protected async Task<CreatedSerie> CreateSerieAsync(HttpClient client, int format = 3, bool fearless = false)
+    protected async Task<CreatedSerie> CreateSerieAsync(HttpClient client, int format = 3, bool fearless = false, string modeDeDraft = "Tournament")
     {
         var open = await ReadJsonAsync(await client.GetAsync("/soirees/open", Ct));
         if (open.GetProperty("soiree").ValueKind == JsonValueKind.Null)
@@ -72,7 +90,7 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         await CompleterLesJoueursAsync();
         int[] teamA = ids[..5], teamB = ids[5..];
         var serie = await ReadJsonAsync(await client.PostAsJsonAsync("/series",
-            new { teamA, teamB, format, fearless }, Ct));
+            new { teamA, teamB, format, fearless, modeDeDraft }, Ct));
         return new CreatedSerie(serie.GetProperty("seriesId").GetInt32(), teamA, teamB);
     }
 
@@ -94,15 +112,59 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
 
     /// <summary>
     /// Les deux Capitaines se mettent « prêts » : la Game est créée et sa Draft de champions s'ouvre
-    /// (c'est le seul moyen de lancer une game, la première comme les suivantes).
+    /// (c'est le seul moyen de lancer une game, la première comme les suivantes). L'organisateur a d'abord préparé la game
+    /// (<see cref="PreparerLaGameAsync"/>). Les games ainsi lancées n'ont pas de rôle déclaré, comme celles d'avant
+    /// l'ADR 0030 : leur note suit la position du rapport, ce que ces scénarios attendent ; les rôles posés pour l'occasion
+    /// sont retirés de la Série (une Autorole reste). RolesEtSidesTests couvre le rôle déclaré.
     /// </summary>
     protected async Task SeMettreTousPretsAsync(HttpClient client, int seriesId)
     {
+        var rolesPoses = await PreparerLaGameAsync(client, seriesId);
         var liens = await ReadJsonAsync(await client.GetAsync($"/series/{seriesId}/liens", Ct));
         foreach (var nom in new[] { "lienCapitaineA", "lienCapitaineB" })
             (await Factory.CreateAnonymousClient().PutAsJsonAsync(
                 $"/liens/{Uri.EscapeDataString(liens.GetProperty(nom).GetString()!)}/pret", new { pret = true }, Ct))
                 .EnsureSuccessStatusCode();
+
+        await using var db = Factory.CreateDbContext();
+        await db.Set<CustomGameParticipant>().Where(p => p.CustomGame.SeriesId == seriesId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Role, (Role?)null), Ct);
+        if (rolesPoses)
+            await db.Set<SeriesPlayer>().Where(p => p.SeriesId == seriesId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Role, (Role?)null), Ct);
+    }
+
+    /// <summary>
+    /// L'organisateur prépare la prochaine game comme l'ancien side automatique (ADR 0030) : les cinq rôles de chaque Équipe
+    /// quand ils ne sont pas complets (Top, Jungle, Mid, Adc, Support dans l'ordre de la composition), puis le side s'il n'est
+    /// pas choisi : pile ou face pour la première game (le tirage imposé s'y applique), l'inverse de la précédente ensuite.
+    /// Vrai s'il a dû poser des rôles.
+    /// </summary>
+    protected async Task<bool> PreparerLaGameAsync(HttpClient client, int seriesId)
+    {
+        var rolesPoses = false;
+        string[] roles = ["Top", "Jungle", "Mid", "Adc", "Support"];
+        var serie = await ReadJsonAsync(await client.GetAsync($"/series/{seriesId}", Ct));
+        var preparation = serie.GetProperty("preparation");
+        var modifiables = preparation.GetProperty("rolesModifiables").EnumerateArray().Select(e => e.GetString()).ToList();
+        foreach (var equipe in new[] { "A", "B" })
+        {
+            var joueurs = serie.GetProperty($"team{equipe}").EnumerateArray().ToList();
+            var actuels = joueurs.Select(j => j.GetProperty("role").ToString()).ToList();
+            if (!modifiables.Contains(equipe) || actuels.Order().SequenceEqual(roles.Order())) continue;
+            rolesPoses = true;
+            for (var i = 0; i < joueurs.Count; i++)
+                await ReadJsonAsync(await client.PutAsJsonAsync(
+                    $"/series/{seriesId}/roles/{joueurs[i].GetProperty("playerId").GetInt32()}", new { role = roles[i] }, Ct));
+        }
+
+        if (preparation.GetProperty("sideEquipeA").ValueKind != JsonValueKind.Null || serie.GetProperty("outcome").GetString() != "EnCours")
+            return rolesPoses;
+        var games = serie.GetProperty("games");
+        var side = games.GetArrayLength() == 0 ? "pile-ou-face"
+            : games[games.GetArrayLength() - 1].GetProperty("teamASide").GetString() == "blue" ? "red" : "blue";
+        await ReadJsonAsync(await client.PutAsJsonAsync($"/series/{seriesId}/side", new { side }, Ct));
+        return rolesPoses;
     }
 
     /// <summary>Les deux Capitaines ouvrent leur Lien capitaine : la draft peut être lancée (ADR 0017).</summary>

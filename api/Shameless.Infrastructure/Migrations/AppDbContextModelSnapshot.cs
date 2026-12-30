@@ -85,6 +85,12 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("lien_public");
 
+                    b.Property<string>("ModeDeDraft")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode_de_draft");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasColumnType("text")
@@ -97,6 +103,11 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<bool>("Privee")
                         .HasColumnType("boolean")
                         .HasColumnName("privee");
+
+                    b.Property<string>("SideEquipeAProchaineGame")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("side_equipe_a_prochaine_game");
 
                     b.Property<int?>("SoireeId")
                         .HasColumnType("integer")
@@ -154,6 +165,16 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<int?>("DofdPlayerId")
                         .HasColumnType("integer")
                         .HasColumnName("dofd_player_id");
+
+                    b.Property<string>("VotantAvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("votant_avatar_url");
+
+                    b.Property<string>("VotantNom")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("votant_nom");
 
                     b.Property<DateTime>("VoteLe")
                         .HasColumnType("timestamp without time zone")
@@ -425,6 +446,10 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<string>("RiotParticipantData")
                         .HasColumnType("jsonb")
                         .HasColumnName("riot_participant_data");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
 
                     b.Property<string>("Side")
                         .IsRequired()
@@ -1192,6 +1217,11 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<DateTime>("PronostiqueLe")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("pronostique_le");
+
+                    b.Property<string>("PronostiqueurAvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("pronostiqueur_avatar_url");
 
                     b.Property<string>("PronostiqueurNom")
                         .HasMaxLength(100)

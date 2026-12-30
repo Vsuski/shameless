@@ -9,6 +9,8 @@ import { Confirmer } from "@/components/confirmer";
 import { useFond } from "@/components/fond";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { Page } from "@/components/page";
+import { LiensDeSerie } from "@/components/preparation-de-serie";
+import { PronosticsEnCours } from "@/components/pronostics-de-la-game";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { type Repere, ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { roleLabels } from "@/components/team-card";
@@ -161,7 +163,10 @@ function SoireeEnCours({ soiree, action }: { soiree: Schemas["SoireeResponse"]; 
         <>
           {enCours && <SerieEnCours series={enCours} index={indexEnCours + 1} />}
           <Page className="flex flex-col gap-10">
-            <ProchaineSerie picker={picker} seule={!enCours} />
+            {enCours && <PronosticsEnCours seriesId={enCours.seriesId} />}
+            {enCours && <LiensDuConnecte seriesId={enCours.seriesId} />}
+            {/* Une seule Série à la fois : la suivante se forme une fois celle-ci terminée. */}
+            {!enCours && <ProchaineSerie picker={picker} />}
             {liste.length > 0 && <Deroule series={liste} indexEnCours={indexEnCours} />}
           </Page>
         </>
@@ -203,6 +208,7 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
             </span>
             <span className="block">BO{series.format}</span>
             {series.fearless && <span className="block">Fearless</span>}
+            {series.modeDeDraft === "BlindPick" && <span className="block">Blind pick</span>}
           </>
         }
       />
@@ -229,16 +235,21 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
   );
 }
 
+/** Les Liens de la Série en cours, toujours sous la main de l'organisateur connecté (ils restent valables toute la Série). */
+function LiensDuConnecte({ seriesId }: { seriesId: number }) {
+  return useConnecte() ? <LiensDeSerie seriesId={seriesId} titre="Liens de la série" /> : null;
+}
+
 /** Former les Équipes de la Série suivante, ou reprendre là où on en était. */
-function ProchaineSerie({ picker, seule }: { picker: Schemas["PickerResponse"] | null; seule: boolean }) {
+function ProchaineSerie({ picker }: { picker: Schemas["PickerResponse"] | null }) {
   const connecte = useConnecte();
   return (
-    <section aria-label="Prochaine série" className={cn("flex flex-wrap items-end justify-between gap-5", !seule && "rounded-xl bg-plan p-5")}>
+    <section aria-label="Prochaine série" className="flex flex-wrap items-end justify-between gap-5">
       <div>
-        <h1 className={cn("titre", seule ? "text-[clamp(56px,8vw,110px)]" : "text-4xl")}>{seule ? "Qui joue ?" : "La série d'après"}</h1>
+        <h1 className="titre text-[clamp(56px,8vw,110px)]">Qui joue ?</h1>
         <p className="mt-2 text-lg text-zinc-300">{picker ? `Déjà commencé : ${pickerProgress(picker)}.` : connecte ? "Choisis dix joueurs, puis fais les équipes." : "Les équipes ne sont pas encore faites."}</p>
       </div>
-      {connecte && <Button asChild size={seule ? "lg" : "default"}>
+      {connecte && <Button asChild size="lg">
         <Link to="/soiree/picker">
           <UsersIcon />
           {picker ? "Reprendre les équipes" : "Former les équipes"}

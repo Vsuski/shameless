@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["SeriesResponse"] => ({
@@ -10,6 +10,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
   soireeId: 1,
   format: 3,
   fearless: false,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 0,
@@ -19,6 +20,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
   capitaineA: null,
   capitaineB: null,
   games: [],
+  preparation: preparation(),
   ...overrides,
 });
 

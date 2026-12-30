@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { DraftParLien } from "@/components/draft-champions-view";
@@ -42,6 +42,8 @@ const draftAu = (numero: number, terminee = false): Draft => ({
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 });
 
 function lecteurSimule() {
@@ -134,6 +136,21 @@ describe("Sons de la draft de champions", () => {
     unmount();
     rendre();
     expect(await screen.findByRole("button", { name: "Remettre le son" })).toBeInTheDocument();
+  }, 15000);
+
+  it("le volume démarre à 50 % et se règle au curseur, retenu après rechargement", async () => {
+    api(null);
+    const { unmount } = rendre();
+    const curseur = await screen.findByRole("slider", { name: "Volume" });
+    expect(curseur).toHaveValue("50");
+
+    fireEvent.change(curseur, { target: { value: "20" } });
+    expect(curseur).toHaveValue("20");
+    expect(localStorage.getItem("shameless.son.volume")).toBe("0.2");
+
+    unmount();
+    rendre();
+    expect(await screen.findByRole("slider", { name: "Volume" })).toHaveValue("20");
   }, 15000);
 
   it("annonce le passage des bans aux picks, puis « à toi de choisir »", async () => {

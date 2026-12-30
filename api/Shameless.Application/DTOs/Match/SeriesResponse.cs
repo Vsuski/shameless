@@ -6,14 +6,15 @@ namespace Shameless.Application.DTOs.Match;
 /// <summary>
 /// Une Série, son issue et ses deux Équipes. La composition d'une Équipe est sa composition
 /// courante (celle de la prochaine game) ; chaque game donne le Side de chaque Équipe et sa
-/// composition pour cette game, où le rôle de chaque joueur est celui réellement joué (détecté par le
-/// rapport, éventuellement corrigé), null sans rôle détecté.
+/// composition pour cette game, où le rôle de chaque joueur est sa position vue par le Companion (éventuellement
+/// corrigée), sinon son rôle déclaré (ADR 0030), null sans rôle.
 /// </summary>
 public record SeriesResponse(
     int SeriesId,
     int? SoireeId,
     int Format,
     bool Fearless,
+    ModeDeDraft ModeDeDraft, // Tournament ou BlindPick (ADR 0032)
     SeriesOutcome Outcome,
     string? WinningTeam, // "A" | "B" quand la Série est gagnée
     int TeamAWins,
@@ -22,7 +23,8 @@ public record SeriesResponse(
     List<GameParticipantDto> TeamB,
     int? CapitaineA, // le Capitaine de l'Équipe A, null tant qu'aucun n'est désigné
     int? CapitaineB,
-    List<SeriesGameResponse> Games
+    List<SeriesGameResponse> Games,
+    PreparationDeLaGame Preparation // la prochaine game : rôles déclarés et side (ADR 0030)
 );
 
 public record SeriesGameResponse(
@@ -46,8 +48,8 @@ public record SeriesGameResponse(
         TeamASide: game.TeamASide,
         TeamBSide: game.TeamBSide,
         Winner: game.WinningTeam,
-        TeamA: game.ParticipantsOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position)).ToList(),
-        TeamB: game.ParticipantsOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position)).ToList(),
+        TeamA: game.ParticipantsOf(Equipes.A).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position ?? p.Role)).ToList(),
+        TeamB: game.ParticipantsOf(Equipes.B).Select(p => GameParticipantDto.From(p.Player, ValeursEffectives.Stats(p)?.Position ?? p.Role)).ToList(),
         RiotMatchId: game.RiotMatchId,
         ChampionsJoues: game.Participants
             .Where(p => ValeursEffectives.Champion(p) != null)

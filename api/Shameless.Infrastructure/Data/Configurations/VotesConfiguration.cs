@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 
 namespace Shameless.Infrastructure.Data.Configurations;
@@ -12,6 +13,8 @@ public sealed class BulletinDeVoteConfiguration : IEntityTypeConfiguration<Bulle
         entity.ToTable("bulletins_de_vote");
         entity.HasKey(b => new { b.GameId, b.VotantDiscordId });
         entity.Property(b => b.VoteLe).HasColumnType("timestamp without time zone");
+        entity.Property(b => b.VotantNom).HasMaxLength(100);
+        entity.Property(b => b.VotantAvatarUrl).HasMaxLength(AvatarDiscord.LongueurMax);
 
         // Les bulletins disparaissent avec leur Game (ADR 0009).
         entity.HasOne(b => b.Game).WithMany().HasForeignKey(b => b.GameId).OnDelete(DeleteBehavior.Cascade);

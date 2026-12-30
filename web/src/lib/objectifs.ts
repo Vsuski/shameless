@@ -1,4 +1,5 @@
 import type { Cote, EvenementDeReplay } from "@/lib/replay";
+import { autreSide } from "@/lib/series";
 
 interface Element {
   dragon: string;
@@ -47,7 +48,7 @@ export function dragonsA(evenements: EvenementDeReplay[], side: Cote, t: number)
   const elementaires = (camp: string) => tous.filter((e) => e.side === camp && e.element !== "elder").map((e) => e.element);
   const pris = elementaires(side);
   const surs = !pris.includes(null);
-  const prise = elementaires(side === "blue" ? "red" : "blue").length >= POUR_L_AME;
+  const prise = elementaires(autreSide(side)).length >= POUR_L_AME;
   return {
     pris,
     ancestraux: tous.filter((e) => e.side === side && e.element === "elder").length,

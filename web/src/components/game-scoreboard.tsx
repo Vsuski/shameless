@@ -4,12 +4,12 @@ import { $api, type Schemas } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
 import { BansDeLEquipe } from "@/components/bans-de-la-game";
 import { type Participant, type Side, sideName } from "@/components/game-equipe-table";
-import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
 import { BadgeDeTitre, type Titre } from "@/components/icones-de-jeu/badge-de-titre";
 import { IconeObjectif, type Objectif } from "@/components/icones-de-jeu/icone-objectif";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
 import { IconeChampion, IconeObjet, IconeRune, IconeSort } from "@/components/icones-de-jeu/icones-catalogue";
-import { NoteDuJoueur } from "@/components/note-du-joueur";
+import { NoteCliquable } from "@/components/detail-du-score";
+import { Comparaison, NoteDuJoueur } from "@/components/note-du-joueur";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { millierLabel, nombreLabel, parMinuteLabel, partLabel, statLabel, titreDeBadge, trierParRole } from "@/lib/game";
@@ -180,6 +180,7 @@ export function ScoreboardEquipe({
   const titres = useTitres(game.id);
   const [ouvert, setOuvert] = useState<number | null>(null);
   const basculer = (playerId: number) => setOuvert((o) => (o === playerId ? null : playerId));
+  const adversaireDe = (p: Participant) => joueurs.find((j) => j.playerId === p.impact?.faceAFace?.adversaireId) ?? null;
   const joueurs = [...game.teamA, ...game.teamB];
   const maxDegats = Math.max(0, ...joueurs.map((p) => p.stats?.damageToChampions ?? 0));
   const label = `Équipe ${team} · ${sideName(side)} side`;
@@ -273,14 +274,13 @@ export function ScoreboardEquipe({
 
                 <div className={cn("flex justify-center", dim.pos.note)}>
                   {p.performance ? (
-                    p.impact ? (
-                      <button type="button" aria-expanded={ouvert === p.playerId} onClick={() => basculer(p.playerId)} className="rounded-full">
-                        <AnneauDeNote note={p.performance.note} className={dim.note} />
-                        <span className="sr-only">Le détail de la note de {p.prenom}</span>
-                      </button>
-                    ) : (
-                      <AnneauDeNote note={p.performance.note} className={dim.note} />
-                    )
+                    <NoteCliquable
+                      note={p.performance}
+                      prenom={p.prenom}
+                      championId={p.championId}
+                      className={dim.note}
+                      enPlus={p.impact?.faceAFace && <Comparaison joueur={p} adversaire={adversaireDe(p)} face={p.impact.faceAFace} />}
+                    />
                   ) : (
                     <span className="text-doux">–</span>
                   )}
@@ -300,7 +300,7 @@ export function ScoreboardEquipe({
                   <Objets items={d?.items ?? s?.items ?? null} roleItem={d?.objetDeRole ?? null} dim={dim} />
 
                   <Mesure
-                    valeur={d?.partDesKills == null ? "–" : partLabel(d.partDesKills, 1)}
+                    valeur={d?.participationAuxKills == null ? "–" : partLabel(d.participationAuxKills, 1)}
                     legende="KP"
                     dim={dim}
                     className={dim.pos.kp}
@@ -334,7 +334,7 @@ export function ScoreboardEquipe({
                 </div>
               </div>
               {ouvert === p.playerId && p.impact && (
-                <NoteDuJoueur joueur={p} impact={p.impact} adversaire={joueurs.find((j) => j.playerId === p.impact?.faceAFace?.adversaireId) ?? null} side={side} />
+                <NoteDuJoueur joueur={p} impact={p.impact} adversaire={adversaireDe(p)} side={side} />
               )}
               </li>
             );

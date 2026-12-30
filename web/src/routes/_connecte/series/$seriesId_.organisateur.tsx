@@ -9,9 +9,10 @@ import { GameDejaJouee } from "@/components/game-deja-jouee";
 import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
+import { RolesEtSideDeLOrganisateur } from "@/components/roles-et-side";
 import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
-import { SeriesOptionsForm } from "@/components/series-options-form";
-import { Badge } from "@/components/ui/badge";
+import { SeriesOptionsForm, useOuvrirLaNouvelleSerie } from "@/components/series-options-form";
+import { BadgesDeSerie } from "@/components/badges-de-serie";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -81,7 +82,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
       <div>
         <h1 className="titre flex flex-wrap items-center gap-3 text-6xl">
           Pilotage, série BO{series.format}
-          {series.fearless && <Badge variant="outline">Fearless</Badge>}
+          <BadgesDeSerie series={series} />
         </h1>
         <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
       </div>
@@ -97,7 +98,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
               onDecided={refresh}
             />
           )}
-          {pending && <DraftChampionsOrganisateur key={pending.id} series={series} gameId={pending.id} />}
+          {pending && series.modeDeDraft !== "BlindPick" && <DraftChampionsOrganisateur key={pending.id} series={series} gameId={pending.id} />}
           <ReplacementPanel series={series} />
           <div className="flex flex-wrap items-start gap-3">
             <Button asChild variant="outline">
@@ -116,7 +117,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
   );
 }
 
-/** Saisit le résultat de la game en cours ; la game suivante s'ouvre quand les deux Capitaines sont prêts (Side automatique : pile ou face, puis alternance). */
+/** Saisit le résultat de la game en cours ; entre deux games, le side et les rôles de la suivante (ADR 0030), qui s'ouvre quand les deux Capitaines sont prêts. */
 function GamePanel({ series }: { series: Series }) {
   const refresh = useRefreshSeries();
   const pending = pendingGame(series);
@@ -162,6 +163,7 @@ function GamePanel({ series }: { series: Series }) {
           <p className="text-zinc-300">
             La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts, chacun depuis son Lien capitaine. Rien à lancer ici.
           </p>
+          <RolesEtSideDeLOrganisateur series={series} />
           <GameDejaJouee series={series} onAjoutee={refresh} />
         </>
       )}
@@ -295,15 +297,9 @@ function StopPanel({ series }: { series: Series }) {
  * nouvelles Équipes formées au Picker.
  */
 function RevanchePanel({ series }: { series: Series }) {
-  const navigate = useNavigate();
   const refresh = useRefreshSeries();
-  const rematch = $api.useMutation("post", "/series/{id}/rematch", {
-    onSuccess: async (created) => {
-      await refresh();
-      // La nouvelle Série s'ouvre sur son Écran de préparation (Capitaines, liens), pas sur le récap.
-      await navigate({ to: "/series/$seriesId/preparation", params: { seriesId: String(created.seriesId) } });
-    },
-  });
+  const ouvrir = useOuvrirLaNouvelleSerie();
+  const rematch = $api.useMutation("post", "/series/{id}/rematch");
 
   return (
     <section aria-labelledby="revanche" className="flex flex-col gap-3">
@@ -316,11 +312,22 @@ function RevanchePanel({ series }: { series: Series }) {
         </Button>
       </div>
           <SeriesOptionsForm
-            initial={{ format: series.format, fearless: series.fearless }}
+            initial={{ format: series.format, fearless: series.fearless, modeDeDraft: series.modeDeDraft }}
             submitLabel="Lancer la revanche"
             pending={rematch.isPending}
             error={rematch.isError ? rematch.error : null}
-            onSubmit={(options) => rematch.mutate({ params: { path: { id: series.seriesId } }, body: options })}
+            onSubmit={(options, side) =>
+              rematch.mutate(
+                { params: { path: { id: series.seriesId } }, body: options },
+                {
+                  // La nouvelle Série s'ouvre sur son Écran de préparation (Capitaines, liens), pas sur le récap.
+                  onSuccess: async (created) => {
+                    await refresh();
+                    await ouvrir(created.seriesId, side);
+                  },
+                },
+              )
+            }
           />
     </section>
   );

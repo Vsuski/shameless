@@ -33,6 +33,8 @@ const votes = (overrides: Partial<Schemas["ResultatsDesVotes"]> = {}): Schemas["
   fermetureLe: "2026-10-16T21:15:00Z",
   votants: 4,
   dofd: { gagnants: [], decompte: [] },
+  bulletins: [],
+  anonymes: 0,
   ...overrides,
 });
 
@@ -111,6 +113,36 @@ describe("Votes DOFD", () => {
     expect(within(dofd).getByText("Alice, Bob")).toBeInTheDocument();
     expect(within(dofd).getByText("1 voix")).toBeInTheDocument();
     expect(screen.getByText("Votes clos · 4 votants")).toBeInTheDocument();
+  });
+
+  it("montre qui a voté pour qui une fois les votes clos, et compte les anciens votes anonymes", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /games/42": recap(),
+      "GET /games/42/votes": votes({
+        dofd: {
+          gagnants: [2],
+          decompte: [
+            { playerId: 2, prenom: "Bob", voix: 1, avatarUrl: null },
+            { playerId: 3, prenom: "Chloé", voix: 1, avatarUrl: null },
+          ],
+        },
+        bulletins: [
+          { votantNom: "Alice", dofdPlayerId: 3, dofdPrenom: "Chloé", votantAvatarUrl: null },
+          { votantNom: "Kiki", dofdPlayerId: 2, dofdPrenom: "Bob", votantAvatarUrl: "https://cdn.discordapp.com/avatars/9/kiki.png" },
+        ],
+        anonymes: 2,
+      }),
+    });
+
+    renderApp("/games/42");
+
+    // Les votants de chacun sous son nom, avec leur photo Discord quand le bot l'a donnée.
+    expect(await screen.findByLabelText("Votes pour Chloé")).toHaveTextContent("Alice");
+    const pourBob = screen.getByLabelText("Votes pour Bob");
+    expect(pourBob).toHaveTextContent("Kiki");
+    expect(pourBob.querySelector("img")).toHaveAttribute("src", "https://cdn.discordapp.com/avatars/9/kiki.png");
+    expect(screen.getByText("2 votes anonymes, d'avant les votes nominatifs")).toBeInTheDocument();
   });
 
   it("annonce les votes en cours sans dévoiler gagnants ni décompte", async () => {

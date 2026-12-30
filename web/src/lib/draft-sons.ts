@@ -77,7 +77,7 @@ async function lancer(url: string, volume: number, retard: number) {
   const source = audio.createBufferSource();
   const gain = audio.createGain();
   source.buffer = son;
-  gain.gain.value = volume;
+  gain.gain.value = volume * lireVolume();
   source.connect(gain).connect(sortie);
   source.start(audio.currentTime + retard);
 }
@@ -165,6 +165,39 @@ export function useSonCoupe() {
   return { coupe, basculer };
 }
 
+const CLE_VOLUME = "shameless.son.volume";
+/** Le volume par défaut : la moitié de celui des fichiers, jugé trop fort. */
+export const VOLUME_PAR_DEFAUT = 0.5;
+let volumeEnMemoire = VOLUME_PAR_DEFAUT;
+
+/** Le volume des sons du site, de 0 à 1, retenu sur l'appareil. */
+const lireVolume = () => {
+  try {
+    const lu = Number(localStorage.getItem(CLE_VOLUME) ?? Number.NaN);
+    return Number.isFinite(lu) ? Math.min(1, Math.max(0, lu)) : volumeEnMemoire;
+  } catch {
+    return volumeEnMemoire;
+  }
+};
+
+/** Le volume des sons du site, de 0 à 1 : un seul réglage, retenu sur l'appareil. */
+export function useVolume() {
+  const volume = useSyncExternalStore((prevenir) => {
+    abonnes.add(prevenir);
+    return () => abonnes.delete(prevenir);
+  }, lireVolume);
+  const regler = useCallback((suivant: number) => {
+    volumeEnMemoire = Math.min(1, Math.max(0, suivant));
+    try {
+      localStorage.setItem(CLE_VOLUME, String(volumeEnMemoire));
+    } catch {
+      // Stockage indisponible : `volumeEnMemoire` suffit.
+    }
+    abonnes.forEach((prevenir) => prevenir());
+  }, []);
+  return { volume, regler };
+}
+
 /** Deux notes courtes pour un message reçu. Rien avant le premier clic : le navigateur les jouerait plus tard, d'un coup. */
 export function ding(): void {
   if (lireCoupe() || typeof AudioContext === "undefined" || !navigator.userActivation?.hasBeenActive) return;
@@ -179,7 +212,7 @@ export function ding(): void {
         const debut = contexte.currentTime + i * 0.09;
         note.frequency.value = frequence;
         volume.gain.setValueAtTime(0, debut);
-        volume.gain.linearRampToValueAtTime(0.09, debut + 0.012);
+        volume.gain.linearRampToValueAtTime(0.09 * lireVolume(), debut + 0.012);
         volume.gain.exponentialRampToValueAtTime(0.0001, debut + 0.28);
         note.connect(volume).connect(contexte.destination);
         note.start(debut);

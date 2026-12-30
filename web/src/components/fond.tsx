@@ -29,8 +29,8 @@ function useMediaQuery(query: string): boolean {
  */
 export function useFond(): { fond: ReactNode; carte: ReactNode } {
   const instance = useQuery(instanceQuery);
-  // Un thème impose ses champions, quel que soit le réglage des clips.
-  const enIllustrations = championsDuTheme() !== undefined || instance.data?.fondEnClips === false;
+  // Le réglage des clips l'emporte : un thème ne choisit que les illustrations, quand les clips sont coupés.
+  const enIllustrations = instance.data?.fondEnClips === false;
   const etroit = useMediaQuery(ECRAN_ETROIT);
   const mouvementReduit = useMediaQuery(MOINS_D_ANIMATIONS);
   const actif = instance.data !== undefined && !enIllustrations && !etroit && !mouvementReduit;

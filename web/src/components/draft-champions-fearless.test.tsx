@@ -50,6 +50,8 @@ const draft = (championsDejaJoues: string[] | null): Schemas["DraftChampionsResp
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 });
 
 const series = { seriesId: 5, capitaineA: 1, capitaineB: 6 } as Schemas["SeriesResponse"];
@@ -66,15 +68,17 @@ function mockDraft(body: Schemas["DraftChampionsResponse"]) {
 }
 
 const vues = [
-  ["spectateur", () => <DraftParLien lien="lien-spec" portee="Spectateur" />],
   ["organisateur", () => <DraftChampionsOrganisateur series={series} gameId={12} />],
 ] as const;
 
 describe("Fearless dans la Draft de champions", () => {
-  it("la vue capitaine marque dans la grille les champions déjà joués", async () => {
+  it.each([
+    ["capitaine", "lien-a", "Capitaine"],
+    ["spectateur", "lien-spec", "Spectateur"],
+  ] as const)("la vue %s marque dans la grille les champions déjà joués", async (_, lien, portee) => {
     mockDraft(draft(["Garen", "LeeSin"]));
 
-    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+    renderComponent(<DraftParLien lien={lien} portee={portee} />);
 
     expect(await screen.findByRole("button", { name: /Garen.*déjà joué dans la Série/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Lee Sin.*déjà joué dans la Série/ })).toBeInTheDocument();
@@ -101,13 +105,60 @@ describe("Fearless dans la Draft de champions", () => {
     expect(screen.queryByRole("list", { name: "Champions déjà joués (Fearless)" })).not.toBeInTheDocument();
   });
 
-  it("le capitaine voit les champions déjà joués signalés mais toujours sélectionnables", async () => {
+  it("au tour de ban, un champion déjà joué est grisé : le bannir serait un ban perdu", async () => {
     mockDraft(draft(["Garen"]));
 
     renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
 
-    const garen = await screen.findByRole("button", { name: /Garen.*déjà joué/ });
-    expect(garen).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Garen.*déjà joué/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Ahri" })).toBeEnabled();
+  });
+
+  it("au tour de pick, un champion déjà joué reste signalé et sélectionnable", async () => {
+    const auPick = draft(["Garen"]);
+    mockDraft({ ...auPick, tourCourant: { ...auPick.tourCourant!, numero: 7, action: "pick" } });
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: /Garen.*déjà joué/ })).toBeEnabled();
+  });
+});
+
+describe("Seuil anti-OTP dans la Draft de champions", () => {
+  const avecSeuil = (tourCourant: Partial<Schemas["TourCourantResponse"]>): Schemas["DraftChampionsResponse"] => {
+    const base = draft(null);
+    return {
+      ...base,
+      tourCourant: { ...base.tourCourant!, ...tourCourant },
+      championsPlusBannissablesA: ["Garen"],
+      championsPlusBannissablesB: ["Zed"],
+    };
+  };
+
+  it("au tour de ban de son Équipe, le capitaine voit grisés les champions qu'elle ne peut plus bannir", async () => {
+    mockDraft(avecSeuil({}));
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: /Garen.*plus bannissable/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Zed" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Ahri" })).toBeEnabled();
+  });
+
+  it("le marquage suit l'Équipe du tour", async () => {
+    mockDraft(avecSeuil({ numero: 2, side: "red", equipe: "B" }));
+
+    renderComponent(<DraftParLien lien="lien-spec" portee="Spectateur" />);
+
+    expect(await screen.findByRole("button", { name: /Zed.*plus bannissable/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Garen" })).not.toHaveAccessibleName(/plus bannissable/);
+  });
+
+  it("au tour de pick, un champion plus bannissable reste pickable sans mention", async () => {
+    mockDraft(avecSeuil({ numero: 7, action: "pick" }));
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: "Garen" })).toBeEnabled();
   });
 });

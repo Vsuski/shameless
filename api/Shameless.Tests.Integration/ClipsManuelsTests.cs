@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Shameless.Tests.Integration.Infrastructure;
 
 namespace Shameless.Tests.Integration;
@@ -144,6 +145,68 @@ public class ClipsManuelsTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(5, candidates[0].GetProperty("bestOf").GetInt32());
         Assert.Equal(Soir.AddMinutes(40), candidates[0].GetProperty("lanceeLe").GetDateTimeOffset());
         await AssertRefusAsync(await client.GetAsync("/clips/999999/games-candidates", Ct), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Une_game_proposee_dit_sa_fin_le_score_de_sa_serie_ses_joueurs_et_la_partie_de_l_auteur_du_clip()
+    {
+        // Connecté avant que l'horloge de test ne change, comme l'organisateur.
+        var auteur = Factory.CreateSignedInClient("111111111111111111", "auteur");
+        var client = OrganisateurLeSoir();
+        var serie = await CreateSerieAsync(client, format: 3);
+        await ReadJsonAsync(await auteur.PostAsJsonAsync("/players/link", new { playerId = serie.TeamA[0] }, Ct));
+        var game1 = await PlayGameAsync(client, serie.SeriesId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(30));
+        await ReadJsonAsync(await client.PutAsJsonAsync($"/games/{game1}/result", new { winner = "A" }, Ct));
+        Factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        var game2 = await PlayGameAsync(client, serie.SeriesId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(30));
+        await ReadJsonAsync(await client.PutAsJsonAsync($"/games/{game2}/result", new { winner = "B" }, Ct));
+        string prenom;
+        await using (var db = Factory.CreateDbContext())
+        {
+            var participant = await db.CustomGameParticipants.Include(p => p.Player)
+                .SingleAsync(p => p.CustomGameId == game2 && p.PlayerId == serie.TeamA[0], Ct);
+            participant.ChampionId = "Ahri";
+            prenom = participant.Player.Prenom;
+            await db.SaveChangesAsync(Ct);
+        }
+        // Publié 2 minutes après la fin de la game 2.
+        var clip = await DeposerAsync("1300000000000000261", Soir.AddMinutes(72));
+
+        var candidates = (await ReadJsonAsync(await client.GetAsync($"/clips/{Id(clip)}/games-candidates", Ct))).EnumerateArray().ToList();
+
+        Assert.Equal([game2, game1], candidates.Select(g => g.GetProperty("gameId").GetInt32()));
+        var derniere = candidates[0];
+        Assert.Equal(Soir.AddMinutes(70), derniere.GetProperty("finieLe").GetDateTimeOffset());
+        Assert.Equal(1, derniere.GetProperty("scoreEquipeA").GetInt32());
+        Assert.Equal(1, derniere.GetProperty("scoreEquipeB").GetInt32());
+        Assert.True(derniere.GetProperty("auteurJouait").GetBoolean());
+        Assert.Equal("Ahri", derniere.GetProperty("championDeLAuteur").GetString());
+        Assert.False(derniere.GetProperty("auteurAGagne").GetBoolean());
+        Assert.True(candidates[1].GetProperty("auteurAGagne").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, candidates[1].GetProperty("championDeLAuteur").ValueKind);
+        Assert.Equal([true, false], candidates.Select(g => g.GetProperty("plusProbable").GetBoolean()));
+        var joueurs = derniere.GetProperty("joueurs").EnumerateArray().ToList();
+        Assert.Equal(10, joueurs.Count);
+        Assert.Contains(joueurs, j => j.GetProperty("prenom").GetString() == prenom && j.GetProperty("championId").GetString() == "Ahri");
+    }
+
+    [Fact]
+    public async Task Sans_game_finie_avant_le_clip_la_plus_probable_est_celle_en_cours_et_un_auteur_absent_ne_jouait_pas()
+    {
+        var client = OrganisateurLeSoir();
+        var serie = await CreateSerieAsync(client, format: 3);
+        var enCours = await PlayGameAsync(client, serie.SeriesId);
+        var clip = await DeposerAsync("1300000000000000271", Soir.AddMinutes(20));
+
+        var candidate = Assert.Single((await ReadJsonAsync(await client.GetAsync($"/clips/{Id(clip)}/games-candidates", Ct))).EnumerateArray());
+
+        Assert.Equal(enCours, candidate.GetProperty("gameId").GetInt32());
+        Assert.True(candidate.GetProperty("plusProbable").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, candidate.GetProperty("finieLe").ValueKind);
+        Assert.False(candidate.GetProperty("auteurJouait").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, candidate.GetProperty("auteurAGagne").ValueKind);
     }
 
     [Fact]

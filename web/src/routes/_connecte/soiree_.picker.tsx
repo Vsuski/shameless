@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon, UserPlusIcon } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon, SwordsIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AddPlayerDialog } from "@/components/add-player-dialog";
@@ -14,7 +14,7 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { BoutonRetour } from "@/components/retour";
 import { Seg } from "@/components/seg";
-import { SeriesOptionsForm } from "@/components/series-options-form";
+import { SeriesOptionsForm, useOuvrirLaNouvelleSerie } from "@/components/series-options-form";
 import { TeamCard } from "@/components/team-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -519,7 +519,6 @@ function LancerDraft({ picker, onDone }: { picker: Picker; onDone: (auSort: bool
 // --- Les équipes formées : couronnes, rôles et options de la Série --------------------------------
 
 function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onRetour: () => void; onTirage: () => void }) {
-  const navigate = useNavigate();
   const refresh = usePickerRefresh();
   const parRoulette = picker.methode === "Roulette";
   // Après une Draft, les Capitaines sont déjà désignés ; après une Roulette, le plus gros cost de chaque Équipe, au choix.
@@ -535,12 +534,8 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
     },
   });
   const effacerRoles = $api.useMutation("delete", "/soirees/open/picker/autorole", { onSuccess: () => refresh() });
-  const validate = $api.useMutation("post", "/soirees/open/picker/validate", {
-    onSuccess: async ({ seriesId }) => {
-      await refresh();
-      await navigate({ to: "/series/$seriesId/preparation", params: { seriesId: String(seriesId) } });
-    },
-  });
+  const ouvrir = useOuvrirLaNouvelleSerie();
+  const validate = $api.useMutation("post", "/soirees/open/picker/validate");
 
   const tirerLesRoles = () => autorole.mutate({ body: { variante: "Aleatoire" } });
   const rolesTires = [...picker.teamA, ...picker.teamB].some((p) => p.role);
@@ -590,39 +585,65 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         <TeamCard equipe="B" players={picker.teamB} cost={picker.teamBCost} capitaine={capitaine("B")} surJoueur={surJoueur("B")} />
       </section>
       <Balance a={picker.teamACost} b={picker.teamBCost} ecart={picker.ecartCost} />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span>Rôles</span>
-        <Seg
-          label="Rôles"
-          valeur={rolesTires ? "hasard" : "jeu"}
-          disabled={occupe}
-          onChange={(choix) => {
-            if (choix === "jeu") effacerRoles.mutate({});
-            else if (!rolesTires) tirerLesRoles();
-          }}
-          options={[
-            ["jeu", "Choisis en jeu"],
-            ["hasard", "Au hasard"],
-          ]}
-        />
+      <section aria-labelledby="choix-des-roles" className="flex flex-col gap-2 rounded-xl border border-white/10 bg-plan/90 p-4">
+        <h3 id="choix-des-roles" className="mb-1 text-xs font-semibold tracking-wider text-doux uppercase">
+          Rôles
+        </h3>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {(
+            [
+              ["jeu", "Choisis en draft", "Chaque capitaine règle ceux de son équipe sur son lien.", SwordsIcon],
+              ["hasard", "Au hasard", "Tirés au sort, modifiables ensuite.", DicesIcon],
+            ] as const
+          ).map(([choix, label, aide, Icone]) => (
+            <button
+              key={choix}
+              type="button"
+              aria-pressed={(choix === "hasard") === rolesTires}
+              disabled={occupe}
+              onClick={() => {
+                if (choix === "jeu") effacerRoles.mutate({});
+                else if (!rolesTires) tirerLesRoles();
+              }}
+              className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-left text-doux transition-colors hover:border-white/40 hover:text-white disabled:opacity-50 aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
+            >
+              <Icone aria-hidden className={cn("mt-0.5 size-5 shrink-0", choix === "hasard" && rolesEnTirage > 0 && "animate-spin")} />
+              <span className="flex flex-col">
+                <span className="font-semibold">{label}</span>
+                <span aria-hidden className="text-xs opacity-70">{aide}</span>
+              </span>
+            </button>
+          ))}
+        </div>
         {rolesTires && (
-          <Button variant="outline" disabled={occupe} onClick={tirerLesRoles}>
+          <Button variant="outline" disabled={occupe} onClick={tirerLesRoles} className="self-start">
             <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
             Relancer les rôles
           </Button>
         )}
-        {parRoulette && <span className="text-doux">Clique une couronne pour changer de capitaine.</span>}
-      </div>
+      {parRoulette && (
+        <p className="flex items-center gap-2 text-sm text-doux">
+          <CrownIcon aria-hidden className="size-4 shrink-0 text-or" />
+          Clique une couronne pour changer de capitaine.
+        </p>
+      )}
+      </section>
       {autorole.isError && <ErrorAlert error={autorole.error} />}
       {effacerRoles.isError && <ErrorAlert error={effacerRoles.error} />}
       <SeriesOptionsForm
         submitLabel="Créer la série"
         pending={validate.isPending || occupe}
         error={validate.isError ? validate.error : null}
-        onSubmit={(options) =>
-          validate.mutate({
-            body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null },
-          })
+        onSubmit={(options, side) =>
+          validate.mutate(
+            { body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null } },
+            {
+              onSuccess: async ({ seriesId }) => {
+                await refresh();
+                await ouvrir(seriesId, side);
+              },
+            },
+          )
         }
       />
     </div>

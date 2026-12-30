@@ -61,6 +61,7 @@ const details = (overrides: Partial<Details> = {}): Details => ({
   partDesDegats: 0.4,
   partDeLOr: 0.3,
   partDesKills: 0.65,
+  participationAuxKills: 0.8,
   sortsLances: { q: 118, w: 87, e: 142, r: 9, d: 3, f: 2 },
   pings: {
     allIn: 0, assistMe: 10, basic: 0, command: 7, danger: 0, enemyMissing: 1, enemyVision: 0,
@@ -103,7 +104,7 @@ const participant = (
   cost: 3,
   championId: null,
   stats: stats(),
-  performance: { note: 80, role: "Mid", sourceDuRole: "Partie", composantes: [], noteOrigine: null },
+  performance: { note: 80, role: "Mid", sourceDuRole: "Partie", categories: [], adversaire: null, noteOrigine: null },
   champsCorriges: [],
   details: details(),
   place: null,
@@ -246,6 +247,8 @@ const votes = (dofd: number[]): Schemas["ResultatsDesVotes"] => ({
   fermetureLe: null,
   votants: 5,
   dofd: { gagnants: dofd, decompte: [] },
+  bulletins: [],
+  anonymes: 0,
 });
 
 describe("Onglet Général", () => {
@@ -287,7 +290,7 @@ describe("Onglet Général", () => {
     expect(within(alice).getByText("16")).toBeInTheDocument();
     expect(alice).toHaveTextContent("Gold II");
     expect(alice).toHaveTextContent("7/2/9");
-    expect(alice).toHaveTextContent("65 %");
+    expect(alice).toHaveTextContent("80 %"); // la KP compte les assists, pas la seule part des kills
     expect(alice).toHaveTextContent("7,5");
     expect(within(alice).getByRole("img", { name: "Note 80 sur 100" })).toBeInTheDocument();
     expect(alice).toHaveTextContent("21,0 k");
@@ -435,7 +438,7 @@ describe("Page d'une game : cas limites", () => {
 
 describe("Onglet Face à face", () => {
   it("montre un rôle à la fois, le vainqueur de chaque mesure, et passe d'un rôle à l'autre", async () => {
-    const note = (n: number) => ({ note: n, role: "Mid" as const, sourceDuRole: "Partie" as const, composantes: [], noteOrigine: null });
+    const note = (n: number) => ({ note: n, role: "Mid" as const, sourceDuRole: "Partie" as const, categories: [], adversaire: null, noteOrigine: null });
     ouvrirApp(
       recap({
         teamA: [
@@ -462,6 +465,30 @@ describe("Onglet Face à face", () => {
     await userEvent.click(screen.getByRole("button", { name: "ADC : Chloé contre Dan" }));
     expect(screen.getByRole("region", { name: "Chloé contre Dan" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Alice contre Bob" })).not.toBeInTheDocument();
+  });
+
+  it("ouvre la fenêtre du score au clic sur la note d'un duelliste", async () => {
+    const note = {
+      note: 90,
+      role: "Mid" as const,
+      sourceDuRole: "Partie" as const,
+      categories: [{ categorie: "Global" as const, lettre: "S+" as const, points: 50, lignes: [{ stat: "Kills" as const, valeur: 12, points: 8 }] }],
+      adversaire: null,
+      noteOrigine: null,
+    };
+    ouvrirApp(
+      recap({
+        teamA: [participant(1, "Alice", { stats: stats({ position: "Mid" }), performance: note })],
+        teamB: [participant(2, "Bob", { stats: stats({ position: "Mid" }) })],
+      }),
+    );
+    await userEvent.click(await screen.findByRole("tab", { name: "Face à face" }));
+
+    await userEvent.click(within(screen.getByRole("region", { name: "Alice contre Bob" })).getByRole("button", { name: /Le détail de la note de Alice/ }));
+
+    const fenetre = await screen.findByRole("dialog", { name: "Le score de Alice" });
+    expect(within(fenetre).getByRole("tab", { name: /Global/ })).toHaveTextContent("S+");
+    expect(within(fenetre).getByRole("row", { name: /Kills/ })).toHaveTextContent("+8,0");
   });
 });
 

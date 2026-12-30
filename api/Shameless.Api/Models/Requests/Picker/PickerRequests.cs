@@ -28,4 +28,5 @@ public sealed record AutoroleRequest(AutoroleVariante Variante);
 /// tous les deux ou aucun ; après une Draft, ce sont ceux de la Draft.
 /// </summary>
 public sealed record ValidatePickerRequest(
-    int Format, bool Fearless = false, int? CapitaineA = null, int? CapitaineB = null);
+    int Format, bool Fearless = false, int? CapitaineA = null, int? CapitaineB = null,
+    Application.Entities.ModeDeDraft ModeDeDraft = Application.Entities.ModeDeDraft.Tournament);

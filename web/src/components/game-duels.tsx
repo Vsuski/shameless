@@ -6,10 +6,12 @@ import type { Side } from "@/components/game-equipe-table";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { ICONES_DE_MESURE } from "@/components/icones-de-jeu/icones-de-mesure";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
+import { NoteCliquable } from "@/components/detail-du-score";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { departager, perdantDuDuel } from "@/lib/duels";
 import { posteLabel, roleJoue } from "@/lib/game";
+import { autreSide } from "@/lib/series";
 import { cn } from "@/lib/utils";
 
 type Participant = Schemas["GameHistoryParticipantDto"];
@@ -28,7 +30,7 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
 
   const { role, a, b, perdant } = duel;
   const sideA: Side = game.teamASide === "red" ? "red" : "blue";
-  const sideB: Side = sideA === "red" ? "blue" : "red";
+  const sideB: Side = autreSide(sideA);
   const { mesures, gagneesParA, gagneesParB } = departager(a.stats, b.stats);
 
   return (
@@ -93,17 +95,18 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
 /** Une moitié du duel : l'illustration du champion, le nom et la note. Celui qui perd le duel s'éteint après l'impact. */
 function Duelliste({ joueur, side, perdu, droite = false }: { joueur: Participant; side: Side; perdu: boolean; droite?: boolean }) {
   const champion = useChampions().data?.find((c) => c.id === joueur.championId);
-  const note = joueur.performance?.note;
   return (
     <div data-perdu={perdu || undefined} className={cn("duel-cote", droite && "droite", side === "red" && "cote-rouge")}>
       <div className="duel-image">
         <PortraitJoueur large playerId={joueur.playerId} prenom={joueur.prenom} champion={joueur.championId} skin={joueur.skin} className="object-[50%_20%]" />
       </div>
       <div className="duel-texte">
-        {note != null && (
-          <p aria-label={`Note ${Math.round(note)} sur 100`} className="titre text-6xl sm:text-8xl">
-            <Compteur valeur={note} attente={250} />
-          </p>
+        {joueur.performance && (
+          <NoteCliquable note={joueur.performance} prenom={joueur.prenom} championId={joueur.championId}>
+            <span role="img" aria-label={`Note ${Math.round(joueur.performance.note)} sur 100`} className="titre block text-6xl sm:text-8xl">
+              <Compteur valeur={joueur.performance.note} attente={250} />
+            </span>
+          </NoteCliquable>
         )}
         <Link to="/joueurs/$playerId" params={{ playerId: String(joueur.playerId) }} className="titre block max-w-full truncate text-2xl hover:underline sm:text-4xl">
           {joueur.prenom}

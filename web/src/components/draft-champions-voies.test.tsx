@@ -56,6 +56,8 @@ const draft: Schemas["DraftChampionsResponse"] = {
   pauseDemandee: null,
   pauseDisponibleA: true,
   pauseDisponibleB: true,
+  championsPlusBannissablesA: [],
+  championsPlusBannissablesB: [],
 };
 
 async function rendreCapitaine() {
@@ -117,8 +119,9 @@ describe("Filtre par voie de la grille de champions", () => {
 
     await userEvent.click(within(voies).getByRole("button", { name: "ADC" }));
 
+    // Au tour de ban, il reste visible et marqué, mais grisé : le bannir serait un ban perdu.
     const jinx = screen.getByRole("button", { name: /Jinx/ });
-    expect(jinx).toBeEnabled();
+    expect(jinx).toBeDisabled();
     expect(within(jinx).getByText("Joué")).toBeInTheDocument();
   });
 });

@@ -5577,6 +5577,187 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/liens/{lien}/side": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lien: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoisirSideRequest"];
+                    "text/json": components["schemas"]["ChoisirSideRequest"];
+                    "application/*+json": components["schemas"]["ChoisirSideRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AccesParLienResponse"];
+                        "application/json": components["schemas"]["AccesParLienResponse"];
+                        "text/json": components["schemas"]["AccesParLienResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/liens/{lien}/roles/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lien: string;
+                    playerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoisirRoleRequest"];
+                    "text/json": components["schemas"]["ChoisirRoleRequest"];
+                    "application/*+json": components["schemas"]["ChoisirRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AccesParLienResponse"];
+                        "application/json": components["schemas"]["AccesParLienResponse"];
+                        "text/json": components["schemas"]["AccesParLienResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/games/{id}/lien-public": {
         parameters: {
             query?: never;
@@ -7596,6 +7777,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/series/{id}/pronostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PronosticsEnCours"];
+                        "application/json": components["schemas"]["PronosticsEnCours"];
+                        "text/json": components["schemas"]["PronosticsEnCours"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot/series/{id}/pronostics": {
         parameters: {
             query?: never;
@@ -8472,6 +8710,169 @@ export interface paths {
                     "application/json": components["schemas"]["DesignerCapitaineRequest"];
                     "text/json": components["schemas"]["DesignerCapitaineRequest"];
                     "application/*+json": components["schemas"]["DesignerCapitaineRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeriesResponse"];
+                        "application/json": components["schemas"]["SeriesResponse"];
+                        "text/json": components["schemas"]["SeriesResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/series/{id}/side": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoisirSideRequest"];
+                    "text/json": components["schemas"]["ChoisirSideRequest"];
+                    "application/*+json": components["schemas"]["ChoisirSideRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeriesResponse"];
+                        "application/json": components["schemas"]["SeriesResponse"];
+                        "text/json": components["schemas"]["SeriesResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/series/{id}/roles/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    playerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoisirRoleRequest"];
+                    "text/json": components["schemas"]["ChoisirRoleRequest"];
+                    "application/*+json": components["schemas"]["ChoisirRoleRequest"];
                 };
             };
             responses: {
@@ -9567,6 +9968,8 @@ export interface components {
             pret: boolean;
             adversairePret: boolean;
             pretPossible: boolean;
+            pretRefuse: null | string;
+            preparation: null | components["schemas"]["PreparationDeLaGame"];
         };
         ActionDraftResponse: {
             /** Format: int32 */
@@ -9582,6 +9985,11 @@ export interface components {
         AdministrateursDuCompanionResponse: {
             superadministrateurs: string[];
             administrateurs: string[];
+        };
+        AdversaireDirect: {
+            /** Format: int32 */
+            playerId: number;
+            championId: null | string;
         };
         ArbreDuCatalogue: {
             /** Format: int32 */
@@ -9630,6 +10038,13 @@ export interface components {
             /** Format: int32 */
             dofdPlayerId: null | number;
         };
+        BulletinNominatif: {
+            votantNom: string;
+            /** Format: int32 */
+            dofdPlayerId: number;
+            dofdPrenom: string;
+            votantAvatarUrl: null | string;
+        };
         CandidatsVocaux: {
             channelId: null | string;
             joueurs: components["schemas"]["CandidatVocal"][];
@@ -9654,6 +10069,8 @@ export interface components {
             arbres: components["schemas"]["ArbreDuCatalogue"][];
             champions: components["schemas"]["ChampionDuCatalogue"][];
         };
+        /** @enum {unknown} */
+        CategorieDuScore: "Global" | "VsAdversaire" | "Objectifs" | "Equipe" | "Role";
         /** @enum {unknown} */
         CauseEchecRiot: "CleRefusee" | "LimiteAtteinte" | "Panne" | "Introuvable" | "Injoignable" | "PuuidPerime" | "Inattendue" | null;
         ChampionDuCatalogue: {
@@ -9680,6 +10097,12 @@ export interface components {
             name: string;
             imageUrl: string;
             voies: string[];
+        };
+        ChoisirRoleRequest: {
+            role: components["schemas"]["Role"];
+        };
+        ChoisirSideRequest: {
+            side: string;
         };
         ChoixDImageRequest: {
             source: components["schemas"]["SourceDImage"];
@@ -9800,15 +10223,6 @@ export interface components {
             joueur: null | components["schemas"]["JoueurDuCompanionResponse"];
             /** Format: int32 */
             vuIlYASecondes: number;
-        };
-        ComposanteDeNote: {
-            critere: components["schemas"]["CritereDeNote"];
-            /** Format: double */
-            valeur: number;
-            /** Format: int32 */
-            score: number;
-            /** Format: double */
-            poids: number;
         };
         CompteCompanionRequest: {
             puuid: null | string;
@@ -9968,13 +10382,12 @@ export interface components {
             format: number;
             /** @default false */
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         CreateSeriesResponse: {
             /** Format: int32 */
             seriesId: number;
         };
-        /** @enum {unknown} */
-        CritereDeNote: "Kda" | "ParticipationAuxKills" | "CsParMinute" | "DegatsParMinute" | "VisionParMinute" | "ObjectifsParMinute" | "OrParMinute" | "PartDesKills" | "PartDesDegats" | "PartDeLOr" | "Victoire";
         DefinirPretRequest: {
             pret: boolean;
         };
@@ -10025,6 +10438,8 @@ export interface components {
             partDeLOr: null | number;
             /** Format: double */
             partDesKills: null | number;
+            /** Format: double */
+            participationAuxKills: null | number;
             sortsLances: null | components["schemas"]["SortsLances"];
             pings: null | components["schemas"]["PingsDuJoueur"];
         };
@@ -10064,6 +10479,8 @@ export interface components {
             repriseDemandee: null | components["schemas"]["RepriseDemandeeResponse"];
             pauseDisponibleA: boolean;
             pauseDisponibleB: boolean;
+            championsPlusBannissablesA: string[];
+            championsPlusBannissablesB: string[];
         };
         DraftPickResponse: {
             /** Format: int32 */
@@ -10216,6 +10633,17 @@ export interface components {
             bestOf: null | number;
             /** Format: date-time */
             lanceeLe: string;
+            /** Format: date-time */
+            finieLe: null | string;
+            /** Format: int32 */
+            scoreEquipeA: null | number;
+            /** Format: int32 */
+            scoreEquipeB: null | number;
+            auteurJouait: boolean;
+            championDeLAuteur: null | string;
+            auteurAGagne: null | boolean;
+            plusProbable: boolean;
+            joueurs: components["schemas"]["JoueurDeLaGameCandidate"][];
         };
         GameDeLaFiche: {
             /** Format: int32 */
@@ -10388,15 +10816,12 @@ export interface components {
             jour: null | string;
             games: components["schemas"]["GameDeLaFiche"][];
         };
-        /** @enum {unknown} */
-        GroupeDImpact: "Global" | "VsAdversaire" | "Objectifs" | "Equipe" | "Role";
         HallDeLaHonte: {
             joueurs: components["schemas"]["LigneHallDeLaHonte"][];
         };
         /** Format: binary */
         IFormFile: string;
         ImpactDuJoueur: {
-            sousScores: components["schemas"]["SousScoreDImpact"][];
             faceAFace: null | components["schemas"]["FaceAFace"];
         };
         ImportDeRapportRefuseResponse: {
@@ -10422,6 +10847,10 @@ export interface components {
             /** Format: int32 */
             tour: number;
             championId: string;
+        };
+        JoueurDeLaGameCandidate: {
+            prenom: string;
+            championId: null | string;
         };
         JoueurDuBot: {
             /** Format: int32 */
@@ -10580,14 +11009,10 @@ export interface components {
             lp: null | number;
             avatarUrl: null | string;
         };
-        LigneDImpact: {
-            critere: components["schemas"]["CritereDeNote"];
+        LigneDuScore: {
+            stat: components["schemas"]["StatDuScore"];
             /** Format: double */
             valeur: number;
-            /** Format: int32 */
-            score: number;
-            /** Format: double */
-            poids: number;
             /** Format: double */
             points: number;
         };
@@ -10636,6 +11061,8 @@ export interface components {
             /** Format: int32 */
             niveau: null | number;
         };
+        /** @enum {unknown} */
+        ModeDeDraft: "Tournament" | "BlindPick";
         ModifierJoueurRequest: {
             prenom: string;
             riotId: string;
@@ -10645,7 +11072,8 @@ export interface components {
             note: number;
             role: null | components["schemas"]["Role"];
             sourceDuRole: components["schemas"]["SourceDuRole"];
-            composantes: components["schemas"]["ComposanteDeNote"][];
+            categories: components["schemas"]["ScoreDeCategorie"][];
+            adversaire: null | components["schemas"]["AdversaireDirect"];
             /** Format: int32 */
             noteOrigine: null | number;
         };
@@ -10887,6 +11315,18 @@ export interface components {
             /** Format: int32 */
             y: number;
         };
+        PreparationDeLaGame: {
+            /** Format: int32 */
+            numeroDeGame: number;
+            serieEnCours: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
+            sideEquipeA: null | string;
+            choixDuSide: null | string;
+            sideModifiable: boolean;
+            rolesModifiables: string[];
+            teamA: components["schemas"]["GameParticipantDto"][];
+            teamB: components["schemas"]["GameParticipantDto"][];
+        };
         PresenceRequest: {
             puuid: string;
         };
@@ -10914,6 +11354,7 @@ export interface components {
             pronostiqueurNom: null | string;
             equipeGagnante: null | components["schemas"]["EquipePronostiquee"];
             dofd: null | components["schemas"]["JoueurPronostique"];
+            pronostiqueurAvatarUrl: null | string;
         };
         PronosticsDeLaGame: {
             /** Format: int32 */
@@ -10934,6 +11375,13 @@ export interface components {
             teamA: components["schemas"]["JoueurDuBot"][];
             teamB: components["schemas"]["JoueurDuBot"][];
         };
+        PronosticsEnCours: {
+            /** Format: int32 */
+            seriesId: number;
+            /** Format: int32 */
+            gameNumber: null | number;
+            pronostics: components["schemas"]["PronosticEvalue"][];
+        };
         PronostiquerRequest: {
             pronostiqueurDiscordId: string;
             pronostiqueurNom: null | string;
@@ -10942,6 +11390,7 @@ export interface components {
             equipeGagnante: null | string;
             /** Format: int32 */
             dofdPlayerId: null | number;
+            pronostiqueurAvatarUrl: null | string;
         };
         RangActuel: {
             tier: string;
@@ -11045,6 +11494,7 @@ export interface components {
             format: number;
             /** @default false */
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         ReplacePlayerRequest: {
             /** Format: int32 */
@@ -11120,6 +11570,9 @@ export interface components {
             /** Format: int32 */
             votants: number;
             dofd: components["schemas"]["ResultatDuTitre"];
+            bulletins: components["schemas"]["BulletinNominatif"][];
+            /** Format: int32 */
+            anonymes: number;
         };
         ResumeDesDernieresGames: {
             /** Format: int32 */
@@ -11165,6 +11618,13 @@ export interface components {
             status: string;
             /** Format: int64 */
             tailleMaxClipOctets: number;
+        };
+        ScoreDeCategorie: {
+            categorie: components["schemas"]["CategorieDuScore"];
+            /** Format: double */
+            points: number;
+            lettre: components["schemas"]["LettreDImpact"];
+            lignes: components["schemas"]["LigneDuScore"][];
         };
         SelectPlayersRequest: {
             playerIds: number[];
@@ -11233,6 +11693,7 @@ export interface components {
             /** Format: int32 */
             format: number;
             fearless: boolean;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
             outcome: components["schemas"]["SeriesOutcome"];
             winningTeam: null | string;
             /** Format: int32 */
@@ -11246,6 +11707,7 @@ export interface components {
             /** Format: int32 */
             capitaineB: null | number;
             games: components["schemas"]["SeriesGameResponse"][];
+            preparation: components["schemas"]["PreparationDeLaGame"];
         };
         SetCostRequest: {
             /** Format: double */
@@ -11309,21 +11771,14 @@ export interface components {
         /** @enum {unknown} */
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */
-        SourceDuRole: "Partie" | "Autorole" | "RolePrincipal" | "Inconnue";
-        SousScoreDImpact: {
-            groupe: components["schemas"]["GroupeDImpact"];
-            /** Format: int32 */
-            score: number;
-            lettre: components["schemas"]["LettreDImpact"];
-            /** Format: double */
-            points: number;
-            lignes: components["schemas"]["LigneDImpact"][];
-        };
+        SourceDuRole: "Partie" | "Declare" | "Composition" | "RolePrincipal" | "Inconnue";
         SpectateursDeLaGame: {
             /** Format: int32 */
             gameId: number;
             discordIds: string[];
         };
+        /** @enum {unknown} */
+        StatDuScore: "Kills" | "Morts" | "Assists" | "CsParMinute" | "OrParMinute" | "DegatsParMinute" | "VisionParMinute" | "PremierSang" | "EcartDXp" | "EcartDOr" | "EcartDeVision" | "EcartDeCs" | "Dragons" | "Barons" | "Herauts" | "Larves" | "DegatsAuxObjectifsParMinute" | "ObjectifsVoles" | "ParticipationAuxKills" | "PartDesDegatsSubis" | "PartDesDegatsInfliges" | "Tourelles" | "DegatsSubisParMinute" | "Niveau" | "PlusGrandeSerie" | "DragonsTues" | "BaronsTues" | "MonstresParMinute" | "BalisesPoseesParMinute" | "BalisesDetruitesParMinute" | "BalisesDeControle" | "SoinsEtBoucliersParMinute" | "ControleParMinute";
         StatsDeCustoms: {
             /** Format: int32 */
             gamesJouees: number;
@@ -11432,6 +11887,11 @@ export interface components {
             perks: null | (null | number)[];
             sortsLances: null | components["schemas"]["SortsLances"];
             pings: null | components["schemas"]["PingsDuJoueur"];
+            /** Format: int32 */
+            champExperience: null | number;
+            firstBloodKill: null | boolean;
+            /** Format: int32 */
+            objectivesStolen: null | number;
         };
         StatsParChampion: {
             championId: string;
@@ -11515,6 +11975,7 @@ export interface components {
             capitaineA: null | number;
             /** Format: int32 */
             capitaineB: null | number;
+            modeDeDraft: components["schemas"]["ModeDeDraft"];
         };
         VoixDuJoueur: {
             /** Format: int32 */
@@ -11528,6 +11989,8 @@ export interface components {
             votantDiscordId: string;
             /** Format: int32 */
             dofdPlayerId: null | number;
+            votantNom: null | string;
+            votantAvatarUrl: null | string;
         };
     };
     responses: never;

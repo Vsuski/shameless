@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Schemas } from "@/api/client";
-import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
+import { NoteCliquable } from "@/components/detail-du-score";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import {
@@ -169,17 +169,23 @@ function Adversaire({ championId }: { championId: string }) {
   );
 }
 
-function Note({ game: g }: { game: Game }) {
+/** La note, hors du lien de la ligne : un clic ouvre la fenêtre du score. */
+function Note({ game: g, prenom }: { game: Game; prenom: string }) {
   if (!g.performance)
-    return <span className="ml-auto shrink-0 text-doux">–</span>;
+    return <span className="flex shrink-0 items-center pr-3 text-doux">–</span>;
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+    <div className="flex shrink-0 items-center gap-2 pr-3 whitespace-nowrap">
       {g.place != null && (
         <span className="text-xs text-doux">
           {placeLabel(g.place)}
         </span>
       )}
-      <AnneauDeNote note={g.performance.note} className="size-11" />
+      <NoteCliquable
+        note={g.performance}
+        prenom={prenom}
+        championId={g.championId}
+        className="size-11"
+      />
     </div>
   );
 }
@@ -193,7 +199,7 @@ const FOND = {
  * Une game du profil public, en ligne dense : un clic ouvre la game, le chevron déplie son panneau (le récapitulatif des deux équipes).
  * Seul ce que l'API fournit s'affiche (ni LP ni or).
  */
-export function LigneDeGame({ game: g }: { game: Game }) {
+export function LigneDeGame({ game: g, prenom }: { game: Game; prenom: string }) {
   const [depliee, setDepliee] = useState(false);
   return (
     <div
@@ -226,10 +232,10 @@ export function LigneDeGame({ game: g }: { game: Game }) {
               {g.adversaireChampionId && (
                 <Adversaire championId={g.adversaireChampionId} />
               )}
-              <Note game={g} />
             </>
           )}
         </Link>
+        {g.stats != null && <Note game={g} prenom={prenom} />}
         <button
           type="button"
           aria-label={`${depliee ? "Replier" : "Déplier"} la game ${g.gameId}`}

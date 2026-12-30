@@ -26,19 +26,13 @@ type Equipe = "A" | "B";
 const equipes = ["A", "B"] as const;
 
 /**
- * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, puis
- * leurs Liens et le Lien spectateur. Les secrets ne se trouvent qu'ici.
+ * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, puis leurs
+ * Liens et le Lien spectateur. Les rôles se règlent sur les Liens capitaine (ADR 0030), le side de la game 1 à la création. Les secrets ne se trouvent qu'ici.
  */
 export function PreparationDeSerie({ series }: { series: Series }) {
-  const queryClient = useQueryClient();
   const params = { params: { path: { id: series.seriesId } } };
-  const [cache, setCache] = useState(false);
-  const [demande, setDemande] = useState<Equipe | null>(null);
   // Relu toutes les 3 s : l'état « rejoint » et « prêt » des Capitaines et l'état de leurs DM.
   const liens = $api.useQuery("get", "/series/{id}/liens", params, { refetchInterval: POLLING_PREPARATION_MS });
-  const renouveler = $api.useMutation("post", "/series/{id}/liens/{equipe}/renouveler", {
-    onSuccess: (data: Liens) => queryClient.setQueryData(["get", "/series/{id}/liens", params], data),
-  });
 
   return (
     <>
@@ -46,67 +40,90 @@ export function PreparationDeSerie({ series }: { series: Series }) {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-3 pt-6 pb-24 sm:px-6">
         <div>
           <h1 className="titre text-5xl">Prépare la Série</h1>
-          <p className="mt-2 text-lg text-zinc-300">La draft démarre toute seule dès que les deux capitaines sont prêts.</p>
+          <p className="mt-2 text-lg text-zinc-300">
+            {series.modeDeDraft === "BlindPick"
+              ? "Envoie les liens : chaque capitaine vérifie les rôles de son équipe sur son lien, puis se met prêt. En Blind pick, pas de draft sur le site : la game démarre dès que les deux sont prêts."
+              : "Envoie les liens : chaque capitaine vérifie les rôles de son équipe sur son lien, puis se met prêt. La draft démarre toute seule dès que les deux le sont."}
+          </p>
         </div>
-        <section aria-labelledby="liens" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="liens" className="titre text-4xl">
-              Liens
-            </h2>
-            <Button variant="outline" aria-pressed={cache} title="Pour partager son écran sans montrer les liens" onClick={() => setCache(!cache)}>
-              {cache ? <EyeIcon /> : <EyeOffIcon />}
-              {cache ? "Afficher" : "Cacher"}
-            </Button>
-          </div>
-          {liens.isPending ? (
-            <LoadingRows />
-          ) : liens.isError ? (
-            <ErrorAlert error={liens.error} />
-          ) : (
-            <div className="grid items-start gap-3 lg:grid-cols-2">
-              {equipes.map((equipe) => (
-                <div key={equipe} className="flex flex-col gap-3 rounded-xl bg-plan p-4">
-                  <CopyField
-                    id={`lien-capitaine-${equipe}`}
-                    label={`Lien capitaine de l'Équipe ${equipe}`}
-                    value={lienCapitaineUrl(equipe === "A" ? liens.data.lienCapitaineA : liens.data.lienCapitaineB)}
-                    cache={cache}
-                  >
-                    <Button variant="ghost" title="Renouveler, l'ancien ne marchera plus" disabled={renouveler.isPending} onClick={() => setDemande(equipe)}>
-                      <RefreshCwIcon />
-                      Renouveler
-                    </Button>
-                  </CopyField>
-                  <EtatDuDm
-                    equipe={equipe}
-                    dm={equipe === "A" ? liens.data.dmA : liens.data.dmB}
-                    rejoint={(equipe === "A" ? liens.data.capitaineARejointLe : liens.data.capitaineBRejointLe) != null}
-                  />
-                </div>
-              ))}
-              <div className="flex flex-col gap-3 rounded-xl bg-plan p-4">
-                <CopyField id="lien-spectateur" label="Lien spectateur" value={lienSpectateurUrl(liens.data.lienSpectateur)} />
-                <p className="text-sm text-doux">Pour tous les autres, en lecture seule.</p>
-              </div>
-              <section aria-labelledby="companion" className="flex flex-col gap-3 rounded-xl bg-plan p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 id="companion" className="titre text-3xl">
-                    Companion
-                  </h3>
-                  <Button asChild variant="outline">
-                    <a href={LIEN_DU_COMPANION}>
-                      <DownloadIcon />
-                      Télécharger (Windows)
-                    </a>
-                  </Button>
-                </div>
-                <p className="text-sm text-doux">Un seul joueur le lance sur son PC. Il trouve la série et envoie les stats tout seul.</p>
-              </section>
-            </div>
-          )}
-          {renouveler.isError && <ErrorAlert error={renouveler.error} />}
-        </section>
+        <LiensDeSerie seriesId={series.seriesId} />
       </div>
+    </>
+  );
+}
+
+/**
+ * Les Liens d'une Série : capitaines (renouvelables), spectateur et Companion. Sur l'Écran de préparation et, pendant
+ * toute la Série, sur la page Soirée. Réservé à l'organisateur connecté : les secrets ne se trouvent qu'ici.
+ */
+export function LiensDeSerie({ seriesId, titre = "Liens" }: { seriesId: number; titre?: string }) {
+  const queryClient = useQueryClient();
+  const params = { params: { path: { id: seriesId } } };
+  const [cache, setCache] = useState(false);
+  const [demande, setDemande] = useState<Equipe | null>(null);
+  const liens = $api.useQuery("get", "/series/{id}/liens", params, { refetchInterval: POLLING_PREPARATION_MS });
+  const renouveler = $api.useMutation("post", "/series/{id}/liens/{equipe}/renouveler", {
+    onSuccess: (data: Liens) => queryClient.setQueryData(["get", "/series/{id}/liens", params], data),
+  });
+
+  return (
+    <section aria-labelledby={`liens-${seriesId}`} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={`liens-${seriesId}`} className="titre text-4xl">
+          {titre}
+        </h2>
+        <Button variant="outline" aria-pressed={cache} title="Pour partager son écran sans montrer les liens" onClick={() => setCache(!cache)}>
+          {cache ? <EyeIcon /> : <EyeOffIcon />}
+          {cache ? "Afficher" : "Cacher"}
+        </Button>
+      </div>
+      {liens.isPending ? (
+        <LoadingRows />
+      ) : liens.isError ? (
+        <ErrorAlert error={liens.error} />
+      ) : (
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          {equipes.map((equipe) => (
+            <div key={equipe} className="flex flex-col gap-3 rounded-xl bg-plan p-4">
+              <CopyField
+                id={`lien-capitaine-${equipe}`}
+                label={`Lien capitaine de l'Équipe ${equipe}`}
+                value={lienCapitaineUrl(equipe === "A" ? liens.data.lienCapitaineA : liens.data.lienCapitaineB)}
+                cache={cache}
+              >
+                <Button variant="ghost" title="Renouveler, l'ancien ne marchera plus" disabled={renouveler.isPending} onClick={() => setDemande(equipe)}>
+                  <RefreshCwIcon />
+                  Renouveler
+                </Button>
+              </CopyField>
+              <EtatDuDm
+                equipe={equipe}
+                dm={equipe === "A" ? liens.data.dmA : liens.data.dmB}
+                rejoint={(equipe === "A" ? liens.data.capitaineARejointLe : liens.data.capitaineBRejointLe) != null}
+              />
+            </div>
+          ))}
+          <div className="flex flex-col gap-3 rounded-xl bg-plan p-4">
+            <CopyField id="lien-spectateur" label="Lien spectateur" value={lienSpectateurUrl(liens.data.lienSpectateur)} />
+            <p className="text-sm text-doux">Pour tous les autres, en lecture seule.</p>
+          </div>
+          <section aria-labelledby={`companion-${seriesId}`} className="flex flex-col gap-3 rounded-xl bg-plan p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 id={`companion-${seriesId}`} className="titre text-3xl">
+                Companion
+              </h3>
+              <Button asChild variant="outline">
+                <a href={LIEN_DU_COMPANION}>
+                  <DownloadIcon />
+                  Télécharger (Windows)
+                </a>
+              </Button>
+            </div>
+            <p className="text-sm text-doux">Un seul joueur le lance sur son PC. Il trouve la série et envoie les stats tout seul.</p>
+          </section>
+        </div>
+      )}
+      {renouveler.isError && <ErrorAlert error={renouveler.error} />}
       {demande && (
         <Confirmer
           titre="Renouveler ?"
@@ -114,12 +131,12 @@ export function PreparationDeSerie({ series }: { series: Series }) {
           bouton="Renouveler"
           onNon={() => setDemande(null)}
           onOui={() => {
-            renouveler.mutate({ params: { path: { id: series.seriesId, equipe: demande } } });
+            renouveler.mutate({ params: { path: { id: seriesId, equipe: demande } } });
             setDemande(null);
           }}
         />
       )}
-    </>
+    </section>
   );
 }
 

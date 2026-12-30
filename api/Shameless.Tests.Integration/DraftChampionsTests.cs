@@ -256,7 +256,8 @@ public class DraftChampionsTests(ApiFactory factory) : IntegrationTest(factory)
         await ReadJsonAsync(await OuvrirAsync(client, preparee.Serie.SeriesId));
         // Une deuxième Série, sans Draft de champions ouverte.
         var ids = await CreatePlayersAsync(client, "C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "D5");
-        var autre = await ReadJsonAsync(await client.PostAsJsonAsync("/series", new { teamA = ids[..5], teamB = ids[5..], format = 1 }, Ct));
+        var autre = await AvecUneAutreSerieEnCoursAsync(preparee.Serie.SeriesId, async () =>
+            await ReadJsonAsync(await client.PostAsJsonAsync("/series", new { teamA = ids[..5], teamB = ids[5..], format = 1 }, Ct)));
         var liensAutre = await ReadJsonAsync(await client.GetAsync($"/series/{autre.GetProperty("seriesId").GetInt32()}/liens", Ct));
 
         await AssertRefusAsync(await JouerAsync(liensAutre.GetProperty("lienCapitaineA").GetString()!, 1, "Ahri"), HttpStatusCode.NotFound);
@@ -334,28 +335,27 @@ public class DraftChampionsTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Les_roles_autorole_sont_caches_pendant_la_draft_puis_reveles_a_la_fin()
+    public async Task Les_roles_declares_se_voient_pendant_la_draft_et_apres()
     {
         var client = Factory.CreateSignedInClient();
         var preparee = await PreparerAvecAutoroleAsync(client);
         var (seriesId, gameId) = (preparee.Serie.SeriesId, preparee.GameId);
         var serieLue = await ReadJsonAsync(await client.GetAsync($"/series/{seriesId}", Ct));
+
+        // Les rôles sont déclarés avant la draft (ADR 0030) : plus rien à cacher pendant.
         await JouerToursAsync(preparee, "blue", 1, 19);
-
-        var lectures = await LecturesAsync(preparee.LienA);
-        Assert.All(lectures, draft => Assert.All(Joueurs(draft), j => Assert.Equal(JsonValueKind.Null, j.GetProperty("role").ValueKind)));
-
+        Assert.All(await LecturesAsync(preparee.LienA), CinqRoles);
         await JouerToursAsync(preparee, "blue", 20, 20);
+        Assert.All(await LecturesAsync(preparee.LienB), CinqRoles);
 
-        lectures = await LecturesAsync(preparee.LienB);
-        Assert.All(lectures, draft =>
+        static void CinqRoles(JsonElement draft)
         {
             Assert.Equal(["Adc", "Jungle", "Mid", "Support", "Top"], draft.GetProperty("teamA").EnumerateArray().Select(j => j.GetProperty("role").GetString()).Order());
             Assert.Equal(["Adc", "Jungle", "Mid", "Support", "Top"], draft.GetProperty("teamB").EnumerateArray().Select(j => j.GetProperty("role").GetString()).Order());
-        });
+        }
 
         // La Draft de champions, par l'organisateur et par les liens, et la Série elle-même (seule, en
-        // cours, dans sa Soirée) : toutes les lectures qui portent les rôles de l'Autorole.
+        // cours, dans sa Soirée) : toutes les lectures qui portent les rôles déclarés.
         async Task<JsonElement[]> LecturesAsync(string lienCapitaine)
         {
             var soireeId = serieLue.GetProperty("soireeId").GetInt32();
@@ -369,9 +369,6 @@ public class DraftChampionsTests(ApiFactory factory) : IntegrationTest(factory)
                 (await ReadJsonAsync(await client.GetAsync($"/soirees/{soireeId}/series", Ct))).GetProperty("series")[0]
             ];
         }
-
-        static IEnumerable<JsonElement> Joueurs(JsonElement draft) =>
-            draft.GetProperty("teamA").EnumerateArray().Concat(draft.GetProperty("teamB").EnumerateArray());
     }
 
     [Fact]

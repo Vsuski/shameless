@@ -56,7 +56,8 @@ const note = (value: number): Schemas["NoteDePerformance"] => ({
   note: value,
   role: "Top",
   sourceDuRole: "Partie",
-  composantes: [],
+  categories: [],
+  adversaire: null,
   noteOrigine: null,
 });
 
@@ -95,6 +96,8 @@ const votes = (overrides: Partial<Schemas["ResultatsDesVotes"]> = {}): Schemas["
   fermetureLe: "2026-10-16T21:15:00Z",
   votants: 4,
   dofd: { gagnants: [4], decompte: [{ playerId: 4, prenom: "Dan", voix: 2, avatarUrl: null }] },
+  bulletins: [],
+  anonymes: 0,
   ...overrides,
 });
 
@@ -189,6 +192,7 @@ describe("Page d'une Game", () => {
           {
             pronostiqueurDiscordId: "1234",
             pronostiqueurNom: "Léa",
+            pronostiqueurAvatarUrl: null,
             equipeGagnante: { equipe: "B", correct: true },
             dofd: null,
           },

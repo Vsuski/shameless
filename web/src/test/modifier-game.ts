@@ -31,7 +31,7 @@ export const participant = (playerId: number, prenom: string, overrides: Partial
     items: [3089, 0, 0, 0, 0, 0, 3340],
     perks: [8112, 8126, 8138, 8135, 8210, 8236],
   },
-  performance: { note: 70, role: "Mid", sourceDuRole: "Partie", composantes: [], noteOrigine: null },
+  performance: { note: 70, role: "Mid", sourceDuRole: "Partie", categories: [], adversaire: null, noteOrigine: null },
   champsCorriges: [],
   details: null,
   place: null,

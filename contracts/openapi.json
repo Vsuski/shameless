@@ -5971,6 +5971,233 @@
         }
       }
     },
+    "/liens/{lien}/side": {
+      "put": {
+        "tags": [
+          "Liens"
+        ],
+        "parameters": [
+          {
+            "name": "lien",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/liens/{lien}/roles/{playerId}": {
+      "put": {
+        "tags": [
+          "Liens"
+        ],
+        "parameters": [
+          {
+            "name": "lien",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccesParLienResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/games/{id}/lien-public": {
       "get": {
         "tags": [
@@ -8300,6 +8527,66 @@
         }
       }
     },
+    "/series/{id}/pronostics": {
+      "get": {
+        "tags": [
+          "Pronostics"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PronosticsEnCours"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bot/series/{id}/pronostics": {
       "get": {
         "tags": [
@@ -9306,6 +9593,215 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/DesignerCapitaineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/series/{id}/side": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirSideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/series/{id}/roles/{playerId}": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoisirRoleRequest"
               }
             }
           },
@@ -10534,7 +11030,9 @@
           "equipe",
           "pret",
           "adversairePret",
-          "pretPossible"
+          "pretPossible",
+          "pretRefuse",
+          "preparation"
         ],
         "type": "object",
         "properties": {
@@ -10559,6 +11057,22 @@
           },
           "pretPossible": {
             "type": "boolean"
+          },
+          "pretRefuse": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preparation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreparationDeLaGame"
+              }
+            ]
           }
         }
       },
@@ -10622,6 +11136,25 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AdversaireDirect": {
+        "required": [
+          "playerId",
+          "championId"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10817,6 +11350,33 @@
           }
         }
       },
+      "BulletinNominatif": {
+        "required": [
+          "votantNom",
+          "dofdPlayerId",
+          "dofdPrenom",
+          "votantAvatarUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "votantNom": {
+            "type": "string"
+          },
+          "dofdPlayerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dofdPrenom": {
+            "type": "string"
+          },
+          "votantAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CandidatsVocaux": {
         "required": [
           "channelId",
@@ -10921,6 +11481,15 @@
           }
         }
       },
+      "CategorieDuScore": {
+        "enum": [
+          "Global",
+          "VsAdversaire",
+          "Objectifs",
+          "Equipe",
+          "Role"
+        ]
+      },
       "CauseEchecRiot": {
         "enum": [
           "CleRefusee",
@@ -11023,6 +11592,28 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ChoisirRoleRequest": {
+        "required": [
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "ChoisirSideRequest": {
+        "required": [
+          "side"
+        ],
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string"
           }
         }
       },
@@ -11472,32 +12063,6 @@
           "vuIlYASecondes": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "ComposanteDeNote": {
-        "required": [
-          "critere",
-          "valeur",
-          "score",
-          "poids"
-        ],
-        "type": "object",
-        "properties": {
-          "critere": {
-            "$ref": "#/components/schemas/CritereDeNote"
-          },
-          "valeur": {
-            "type": "number",
-            "format": "double"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "poids": {
-            "type": "number",
-            "format": "double"
           }
         }
       },
@@ -12140,7 +12705,8 @@
           "teamA",
           "teamB",
           "format",
-          "fearless"
+          "fearless",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -12165,6 +12731,9 @@
           "fearless": {
             "type": "boolean",
             "default": false
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
@@ -12179,21 +12748,6 @@
             "format": "int32"
           }
         }
-      },
-      "CritereDeNote": {
-        "enum": [
-          "Kda",
-          "ParticipationAuxKills",
-          "CsParMinute",
-          "DegatsParMinute",
-          "VisionParMinute",
-          "ObjectifsParMinute",
-          "OrParMinute",
-          "PartDesKills",
-          "PartDesDegats",
-          "PartDeLOr",
-          "Victoire"
-        ]
       },
       "DefinirPretRequest": {
         "required": [
@@ -12305,6 +12859,7 @@
           "partDesDegats",
           "partDeLOr",
           "partDesKills",
+          "participationAuxKills",
           "sortsLances",
           "pings"
         ],
@@ -12436,6 +12991,13 @@
             ],
             "format": "double"
           },
+          "participationAuxKills": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
           "sortsLances": {
             "oneOf": [
               {
@@ -12533,7 +13095,9 @@
           "pause",
           "repriseDemandee",
           "pauseDisponibleA",
-          "pauseDisponibleB"
+          "pauseDisponibleB",
+          "championsPlusBannissablesA",
+          "championsPlusBannissablesB"
         ],
         "type": "object",
         "properties": {
@@ -12659,6 +13223,18 @@
           },
           "pauseDisponibleB": {
             "type": "boolean"
+          },
+          "championsPlusBannissablesA": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "championsPlusBannissablesB": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13282,7 +13858,15 @@
           "seriesId",
           "gameNumber",
           "bestOf",
-          "lanceeLe"
+          "lanceeLe",
+          "finieLe",
+          "scoreEquipeA",
+          "scoreEquipeB",
+          "auteurJouait",
+          "championDeLAuteur",
+          "auteurAGagne",
+          "plusProbable",
+          "joueurs"
         ],
         "type": "object",
         "properties": {
@@ -13311,6 +13895,51 @@
           "lanceeLe": {
             "type": "string",
             "format": "date-time"
+          },
+          "finieLe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "scoreEquipeA": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "scoreEquipeB": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "auteurJouait": {
+            "type": "boolean"
+          },
+          "championDeLAuteur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "auteurAGagne": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "plusProbable": {
+            "type": "boolean"
+          },
+          "joueurs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoueurDeLaGameCandidate"
+            }
           }
         }
       },
@@ -14111,15 +14740,6 @@
           }
         }
       },
-      "GroupeDImpact": {
-        "enum": [
-          "Global",
-          "VsAdversaire",
-          "Objectifs",
-          "Equipe",
-          "Role"
-        ]
-      },
       "HallDeLaHonte": {
         "required": [
           "joueurs"
@@ -14140,17 +14760,10 @@
       },
       "ImpactDuJoueur": {
         "required": [
-          "sousScores",
           "faceAFace"
         ],
         "type": "object",
         "properties": {
-          "sousScores": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SousScoreDImpact"
-            }
-          },
           "faceAFace": {
             "oneOf": [
               {
@@ -14248,6 +14861,24 @@
           },
           "championId": {
             "type": "string"
+          }
+        }
+      },
+      "JoueurDeLaGameCandidate": {
+        "required": [
+          "prenom",
+          "championId"
+        ],
+        "type": "object",
+        "properties": {
+          "prenom": {
+            "type": "string"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14855,28 +15486,18 @@
           }
         }
       },
-      "LigneDImpact": {
+      "LigneDuScore": {
         "required": [
-          "critere",
+          "stat",
           "valeur",
-          "score",
-          "poids",
           "points"
         ],
         "type": "object",
         "properties": {
-          "critere": {
-            "$ref": "#/components/schemas/CritereDeNote"
+          "stat": {
+            "$ref": "#/components/schemas/StatDuScore"
           },
           "valeur": {
-            "type": "number",
-            "format": "double"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "poids": {
             "type": "number",
             "format": "double"
           },
@@ -15039,6 +15660,12 @@
           }
         }
       },
+      "ModeDeDraft": {
+        "enum": [
+          "Tournament",
+          "BlindPick"
+        ]
+      },
       "ModifierJoueurRequest": {
         "required": [
           "prenom",
@@ -15063,7 +15690,8 @@
           "note",
           "role",
           "sourceDuRole",
-          "composantes",
+          "categories",
+          "adversaire",
           "noteOrigine"
         ],
         "type": "object",
@@ -15085,11 +15713,21 @@
           "sourceDuRole": {
             "$ref": "#/components/schemas/SourceDuRole"
           },
-          "composantes": {
+          "categories": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ComposanteDeNote"
+              "$ref": "#/components/schemas/ScoreDeCategorie"
             }
+          },
+          "adversaire": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdversaireDirect"
+              }
+            ]
           },
           "noteOrigine": {
             "type": [
@@ -16031,6 +16669,65 @@
           }
         }
       },
+      "PreparationDeLaGame": {
+        "required": [
+          "numeroDeGame",
+          "serieEnCours",
+          "modeDeDraft",
+          "sideEquipeA",
+          "choixDuSide",
+          "sideModifiable",
+          "rolesModifiables",
+          "teamA",
+          "teamB"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDeGame": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serieEnCours": {
+            "type": "boolean"
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
+          },
+          "sideEquipeA": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "choixDuSide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sideModifiable": {
+            "type": "boolean"
+          },
+          "rolesModifiables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "teamA": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameParticipantDto"
+            }
+          },
+          "teamB": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameParticipantDto"
+            }
+          }
+        }
+      },
       "PresenceRequest": {
         "required": [
           "puuid"
@@ -16126,7 +16823,8 @@
           "pronostiqueurDiscordId",
           "pronostiqueurNom",
           "equipeGagnante",
-          "dofd"
+          "dofd",
+          "pronostiqueurAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -16157,6 +16855,12 @@
               {
                 "$ref": "#/components/schemas/JoueurPronostique"
               }
+            ]
+          },
+          "pronostiqueurAvatarUrl": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -16232,13 +16936,41 @@
           }
         }
       },
+      "PronosticsEnCours": {
+        "required": [
+          "seriesId",
+          "gameNumber",
+          "pronostics"
+        ],
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gameNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pronostics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PronosticEvalue"
+            }
+          }
+        }
+      },
       "PronostiquerRequest": {
         "required": [
           "pronostiqueurDiscordId",
           "pronostiqueurNom",
           "gameNumber",
           "equipeGagnante",
-          "dofdPlayerId"
+          "dofdPlayerId",
+          "pronostiqueurAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -16267,6 +16999,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "pronostiqueurAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16667,7 +17405,8 @@
       "RematchRequest": {
         "required": [
           "format",
-          "fearless"
+          "fearless",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -16678,6 +17417,9 @@
           "fearless": {
             "type": "boolean",
             "default": false
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
@@ -16945,7 +17687,9 @@
           "ouvertureLe",
           "fermetureLe",
           "votants",
-          "dofd"
+          "dofd",
+          "bulletins",
+          "anonymes"
         ],
         "type": "object",
         "properties": {
@@ -16976,6 +17720,16 @@
           },
           "dofd": {
             "$ref": "#/components/schemas/ResultatDuTitre"
+          },
+          "bulletins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulletinNominatif"
+            }
+          },
+          "anonymes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -17144,6 +17898,33 @@
           "tailleMaxClipOctets": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "ScoreDeCategorie": {
+        "required": [
+          "categorie",
+          "points",
+          "lettre",
+          "lignes"
+        ],
+        "type": "object",
+        "properties": {
+          "categorie": {
+            "$ref": "#/components/schemas/CategorieDuScore"
+          },
+          "points": {
+            "type": "number",
+            "format": "double"
+          },
+          "lettre": {
+            "$ref": "#/components/schemas/LettreDImpact"
+          },
+          "lignes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LigneDuScore"
+            }
           }
         }
       },
@@ -17401,6 +18182,7 @@
           "soireeId",
           "format",
           "fearless",
+          "modeDeDraft",
           "outcome",
           "winningTeam",
           "teamAWins",
@@ -17409,7 +18191,8 @@
           "teamB",
           "capitaineA",
           "capitaineB",
-          "games"
+          "games",
+          "preparation"
         ],
         "type": "object",
         "properties": {
@@ -17430,6 +18213,9 @@
           },
           "fearless": {
             "type": "boolean"
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           },
           "outcome": {
             "$ref": "#/components/schemas/SeriesOutcome"
@@ -17479,6 +18265,9 @@
             "items": {
               "$ref": "#/components/schemas/SeriesGameResponse"
             }
+          },
+          "preparation": {
+            "$ref": "#/components/schemas/PreparationDeLaGame"
           }
         }
       },
@@ -17719,42 +18508,11 @@
       "SourceDuRole": {
         "enum": [
           "Partie",
-          "Autorole",
+          "Declare",
+          "Composition",
           "RolePrincipal",
           "Inconnue"
         ]
-      },
-      "SousScoreDImpact": {
-        "required": [
-          "groupe",
-          "score",
-          "lettre",
-          "points",
-          "lignes"
-        ],
-        "type": "object",
-        "properties": {
-          "groupe": {
-            "$ref": "#/components/schemas/GroupeDImpact"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "lettre": {
-            "$ref": "#/components/schemas/LettreDImpact"
-          },
-          "points": {
-            "type": "number",
-            "format": "double"
-          },
-          "lignes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LigneDImpact"
-            }
-          }
-        }
       },
       "SpectateursDeLaGame": {
         "required": [
@@ -17774,6 +18532,43 @@
             }
           }
         }
+      },
+      "StatDuScore": {
+        "enum": [
+          "Kills",
+          "Morts",
+          "Assists",
+          "CsParMinute",
+          "OrParMinute",
+          "DegatsParMinute",
+          "VisionParMinute",
+          "PremierSang",
+          "EcartDXp",
+          "EcartDOr",
+          "EcartDeVision",
+          "EcartDeCs",
+          "Dragons",
+          "Barons",
+          "Herauts",
+          "Larves",
+          "DegatsAuxObjectifsParMinute",
+          "ObjectifsVoles",
+          "ParticipationAuxKills",
+          "PartDesDegatsSubis",
+          "PartDesDegatsInfliges",
+          "Tourelles",
+          "DegatsSubisParMinute",
+          "Niveau",
+          "PlusGrandeSerie",
+          "DragonsTues",
+          "BaronsTues",
+          "MonstresParMinute",
+          "BalisesPoseesParMinute",
+          "BalisesDetruitesParMinute",
+          "BalisesDeControle",
+          "SoinsEtBoucliersParMinute",
+          "ControleParMinute"
+        ]
       },
       "StatsDeCustoms": {
         "required": [
@@ -17924,7 +18719,10 @@
           "items",
           "perks",
           "sortsLances",
-          "pings"
+          "pings",
+          "champExperience",
+          "firstBloodKill",
+          "objectivesStolen"
         ],
         "type": "object",
         "properties": {
@@ -18235,6 +19033,26 @@
                 "$ref": "#/components/schemas/PingsDuJoueur"
               }
             ]
+          },
+          "champExperience": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "firstBloodKill": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "objectivesStolen": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -18516,7 +19334,8 @@
           "format",
           "fearless",
           "capitaineA",
-          "capitaineB"
+          "capitaineB",
+          "modeDeDraft"
         ],
         "type": "object",
         "properties": {
@@ -18541,6 +19360,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "modeDeDraft": {
+            "$ref": "#/components/schemas/ModeDeDraft"
           }
         }
       },
@@ -18575,7 +19397,9 @@
       "VoterRequest": {
         "required": [
           "votantDiscordId",
-          "dofdPlayerId"
+          "dofdPlayerId",
+          "votantNom",
+          "votantAvatarUrl"
         ],
         "type": "object",
         "properties": {
@@ -18588,6 +19412,18 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "votantNom": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "votantAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

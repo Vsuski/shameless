@@ -4,58 +4,14 @@ import type { Schemas } from "@/api/client";
 import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { nombreLabel, partLabel, posteLabel } from "@/lib/game";
+import { posteLabel } from "@/lib/game";
 import { cn } from "@/lib/utils";
 
 type Participant = Schemas["GameHistoryParticipantDto"];
 type Impact = Schemas["ImpactDuJoueur"];
 type FaceAFace = NonNullable<Impact["faceAFace"]>;
-type Groupe = Schemas["GroupeDImpact"];
-type Critere = Schemas["CritereDeNote"];
 type Axe = Schemas["AxeDImpact"];
 type Side = "blue" | "red";
-
-const ORDRE: Groupe[] = ["Global", "VsAdversaire", "Objectifs", "Equipe", "Role"];
-
-const NOMS_DE_GROUPE: Record<Exclude<Groupe, "Role">, string> = {
-  Global: "Global",
-  VsAdversaire: "Vs adversaire",
-  Objectifs: "Objectifs",
-  Equipe: "Équipe",
-};
-
-type Format = "decimal1" | "entier" | "part" | "oui-non";
-
-const CRITERES: Record<Critere, { nom: string; format: Format }> = {
-  Kda: { nom: "KDA", format: "decimal1" },
-  ParticipationAuxKills: { nom: "Participation aux kills", format: "part" },
-  CsParMinute: { nom: "CS par minute", format: "decimal1" },
-  DegatsParMinute: { nom: "Dégâts par minute", format: "entier" },
-  VisionParMinute: { nom: "Vision par minute", format: "decimal1" },
-  ObjectifsParMinute: { nom: "Dégâts aux objectifs par minute", format: "entier" },
-  OrParMinute: { nom: "Or par minute", format: "entier" },
-  PartDesKills: { nom: "Part des kills de l'équipe", format: "part" },
-  PartDesDegats: { nom: "Part des dégâts de l'équipe", format: "part" },
-  PartDeLOr: { nom: "Part de l'or de l'équipe", format: "part" },
-  Victoire: { nom: "Victoire", format: "oui-non" },
-};
-
-function valeurLabel(valeur: number, format: Format): string {
-  switch (format) {
-    case "decimal1":
-      return nombreLabel(valeur, 1);
-    case "entier":
-      return nombreLabel(valeur, 0);
-    case "part":
-      return partLabel(valeur, 1);
-    case "oui-non":
-      return valeur >= 0.5 ? "oui" : "non";
-  }
-}
-
-const pointsLabel = (points: number): string => `+${nombreLabel(points, 1)}`;
 
 /** Chaque axe : son nom, son icône et ses mesures, telles que les décrit l'ADR 0011. */
 export const AXES: Record<Axe, { nom: string; icone: LucideIcon; mesures: string }> = {
@@ -70,7 +26,7 @@ export const ORDRE_DES_AXES = Object.keys(AXES) as Axe[];
 
 /**
  * La note d'un joueur, dépliée sous sa ligne : son profil sur les axes mesurés, comparé à celui de l'adversaire du
- * même rôle, puis le calcul critère par critère. Ne montre que ce que l'API donne.
+ * même rôle. Le détail du score s'ouvre depuis la note (`NoteCliquable`). Ne montre que ce que l'API donne.
  */
 export function NoteDuJoueur({
   joueur,
@@ -120,13 +76,6 @@ export function NoteDuJoueur({
           </div>
           {axes.length > 2 && <Radar axes={axes} joueur={joueur} adversaire={adversaire} side={side} />}
         </div>
-        <details className="rounded-lg bg-black/60">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">Le calcul de la note</summary>
-          <div className="grid gap-8 p-4 pt-2 lg:grid-cols-2">
-            <Calcul joueur={joueur} impact={impact} />
-            {face && <Comparaison joueur={joueur} adversaire={adversaire} face={face} axes={axes} />}
-          </div>
-        </details>
       </div>
     </section>
   );
@@ -214,57 +163,9 @@ function Radar({ axes, joueur, adversaire, side }: { axes: FaceAFace["axes"]; jo
   );
 }
 
-/** Les critères de la note, par groupe : valeur, score et points. */
-function Calcul({ joueur, impact }: { joueur: Participant; impact: Impact }) {
-  const role = posteLabel(joueur.performance?.role ?? joueur.details?.role ?? joueur.stats?.position);
-  const groupes = ORDRE.flatMap((g) => impact.sousScores.filter((s) => s.groupe === g));
-  const nomDuGroupe = (g: Groupe) => (g === "Role" ? (role ?? "Rôle") : NOMS_DE_GROUPE[g]);
-  if (groupes.length === 0) return <p className="text-zinc-300">Aucun critère mesuré pour ce joueur dans cette game.</p>;
-  return (
-    <Tabs defaultValue={groupes[0]!.groupe} className="min-w-0">
-      <TabsList>
-        {groupes.map((g) => (
-          <TabsTrigger key={g.groupe} value={g.groupe} className="px-2.5">
-            {nomDuGroupe(g.groupe)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {groupes.map((g) => (
-        <TabsContent key={g.groupe} value={g.groupe}>
-          <p className="flex items-center gap-3 py-2">
-            <span role="img" aria-label={`Lettre ${g.lettre}`} className="titre text-4xl">
-              {g.lettre}
-            </span>
-            <span>{pointsLabel(g.points)} points</span>
-          </p>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="whitespace-normal">Critère</TableHead>
-                <TableHead className="text-right">Valeur</TableHead>
-                <TableHead className="text-right">Score</TableHead>
-                <TableHead className="text-right">Points</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {g.lignes.map((l) => (
-                <TableRow key={l.critere}>
-                  <TableCell className="whitespace-normal">{CRITERES[l.critere].nom}</TableCell>
-                  <TableCell className="chiffre text-right">{valeurLabel(l.valeur, CRITERES[l.critere].format)}</TableCell>
-                  <TableCell className="chiffre text-right">{l.score}</TableCell>
-                  <TableCell className="chiffre text-right font-semibold">{pointsLabel(l.points)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TabsContent>
-      ))}
-    </Tabs>
-  );
-}
-
 /** Le face-à-face axe par axe avec l'adversaire du même rôle, et d'où vient chaque axe. */
-function Comparaison({ joueur, adversaire, face, axes }: { joueur: Participant; adversaire: Participant | null; face: FaceAFace; axes: FaceAFace["axes"] }) {
+export function Comparaison({ joueur, adversaire, face }: { joueur: Participant; adversaire: Participant | null; face: FaceAFace }) {
+  const axes = [...face.axes].sort((a, b) => ORDRE_DES_AXES.indexOf(a.axe) - ORDRE_DES_AXES.indexOf(b.axe));
   const nomAdversaire = adversaire?.prenom ?? "l'adversaire";
   const role = posteLabel(joueur.performance?.role ?? joueur.details?.role ?? joueur.stats?.position);
   const roleEnFace = posteLabel(face.role) ?? role;

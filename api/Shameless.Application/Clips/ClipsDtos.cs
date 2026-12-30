@@ -136,11 +136,32 @@ public sealed record ClipDuFond(int Id, string AuteurNom, int? GameId)
 /// <param name="GameNumber">Le rang de la game dans sa Série, à partir de 1.</param>
 /// <param name="BestOf">Le format de la Série (BO1, BO3…), null hors Série.</param>
 /// <param name="LanceeLe">Quand la game a été lancée (UTC).</param>
-public sealed record GameCandidateDuClip(int GameId, int? SeriesId, int GameNumber, int? BestOf, DateTime LanceeLe)
+/// <param name="FinieLe">Quand son résultat a été saisi (UTC), null tant qu'elle n'est pas terminée.</param>
+/// <param name="ScoreEquipeA">Les victoires de l'Équipe A dans la Série, null hors Série.</param>
+/// <param name="AuteurJouait">L'auteur du clip, lié à un Joueur par son Discord, jouait cette game.</param>
+/// <param name="ChampionDeLAuteur">Le champion de l'auteur (id Data Dragon), null s'il ne jouait pas ou sans rapport.</param>
+/// <param name="AuteurAGagne">L'Équipe de l'auteur a gagné ; null s'il ne jouait pas ou si la game n'est pas finie.</param>
+/// <param name="PlusProbable">
+/// La game la plus probable du clip : la dernière finie avant sa publication, ou à défaut celle en cours à ce moment.
+/// </param>
+/// <param name="Joueurs">Les joueurs des deux Équipes et leur champion, de quoi chercher la game.</param>
+public sealed record GameCandidateDuClip(
+    int GameId, int? SeriesId, int GameNumber, int? BestOf, DateTime LanceeLe, DateTime? FinieLe,
+    int? ScoreEquipeA, int? ScoreEquipeB, bool AuteurJouait, string? ChampionDeLAuteur, bool? AuteurAGagne,
+    bool PlusProbable, List<JoueurDeLaGameCandidate> Joueurs)
 {
-    public static GameCandidateDuClip From(CustomGame game) =>
-        new(game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.PlayedAt);
+    public static GameCandidateDuClip From(CustomGame game, int? auteurPlayerId, bool plusProbable)
+    {
+        var auteur = game.Participants.FirstOrDefault(p => p.PlayerId == auteurPlayerId);
+        return new(game.Id, game.SeriesId, game.NumeroDansLaSerie, game.Series?.Format, game.PlayedAt, game.CompletedAt,
+            game.Series?.TeamAWins, game.Series?.TeamBWins, auteur != null, auteur?.ChampionId,
+            auteur == null || game.WinningTeam == null ? null : auteur.HasWon, plusProbable,
+            game.Participants.Select(p => new JoueurDeLaGameCandidate(p.Player.Prenom, p.ChampionId)).ToList());
+    }
 }
+
+/// <summary>Un joueur d'une game proposée : son prénom et son champion (id Data Dragon), null sans rapport.</summary>
+public sealed record JoueurDeLaGameCandidate(string Prenom, string? ChampionId);
 
 /// <summary>La vidéo d'un clip, à servir : chemin absolu et type.</summary>
 public sealed record FichierDeClip(string Chemin, string ContentType, string NomFichier);

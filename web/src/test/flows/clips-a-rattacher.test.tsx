@@ -36,12 +36,26 @@ const clip = (id: number, overrides: Partial<Clip> = {}): Clip => ({
 const rattache = (id: number, g: Schemas["GameDeLaListeDeClips"], overrides: Partial<Clip> = {}) =>
   clip(id, { gameId: g.gameId, rattachement: "automatique", game: g, ...overrides });
 
-const candidate = (gameId: number, gameNumber: number, lanceeLe: string): Schemas["GameCandidateDuClip"] => ({
+const candidate = (
+  gameId: number,
+  gameNumber: number,
+  lanceeLe: string,
+  overrides: Partial<Schemas["GameCandidateDuClip"]> = {},
+): Schemas["GameCandidateDuClip"] => ({
   gameId,
   seriesId: 5,
   gameNumber,
   bestOf: 3,
   lanceeLe,
+  finieLe: null,
+  scoreEquipeA: 1,
+  scoreEquipeB: 1,
+  auteurJouait: false,
+  championDeLAuteur: null,
+  auteurAGagne: null,
+  plusProbable: false,
+  joueurs: [],
+  ...overrides,
 });
 
 /** Répond à GET /clips selon le filtre sansGame, comme l'API. */
@@ -170,21 +184,28 @@ describe("Onglet Clips", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip baron.mp4" }));
     await userEvent.click(await screen.findByRole("button", { name: "Changer de game" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
-    await userEvent.click(await within(fenetre).findByRole("button", { name: /Game 3 · BO3/ }));
+    await userEvent.click(await within(fenetre).findByRole("button", { name: /^Game 3/ }));
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Rattacher à la game n° 43" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const put = api.mock.calls.map(([r]) => r).find((r) => r.method === "PUT");
     expect(await put?.clone().json()).toEqual({ gameId: 43 });
   });
 
-  it("rattache un clip sans game à une des games proposées", async () => {
+  it("met en avant la game la plus probable : on la choisit, puis on valide", async () => {
     let clips = [clip(7)];
     const api = mockApi({
       "GET /auth/me": user(),
       "GET /clips": liste(() => clips),
       "GET /clips/7/games-candidates": [
-        candidate(43, 2, "2026-10-16T20:40:00Z"),
-        candidate(42, 1, "2026-10-16T20:00:00Z"),
+        candidate(43, 2, "2026-10-17T12:40:00Z", {
+          finieLe: "2026-10-17T13:28:00Z",
+          plusProbable: true,
+          auteurJouait: true,
+          championDeLAuteur: "Ahri",
+          auteurAGagne: false,
+        }),
+        candidate(42, 1, "2026-10-17T12:00:00Z", { finieLe: "2026-10-17T12:35:00Z", auteurJouait: true, auteurAGagne: true }),
       ],
       "PUT /clips/7/game": async (request) => {
         const { gameId } = (await request.clone().json()) as { gameId: number };
@@ -196,7 +217,21 @@ describe("Onglet Clips", () => {
     renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
-    await userEvent.click(await within(fenetre).findByRole("button", { name: /Game 2 · BO3/ }));
+
+    const probable = await within(fenetre).findByRole("region", { name: /Le plus probable/ });
+    expect(within(probable).getByText(/finie 2 min avant le clip/)).toBeInTheDocument();
+    const ligne = within(probable).getByRole("button", { name: /^Game 2/ });
+    expect(within(ligne).getByText(/Sam en Ahri/)).toBeInTheDocument();
+    expect(within(ligne).getByText("Défaite")).toBeInTheDocument();
+    expect(within(fenetre).getByRole("button", { name: /^Game 1/ })).toHaveTextContent("Victoire");
+    expect(within(fenetre).getByRole("searchbox", { name: "Chercher une game" })).toBeInTheDocument();
+    const valider = within(fenetre).getByRole("button", { name: "Rattacher" });
+    expect(valider).toBeDisabled();
+
+    await userEvent.click(ligne);
+    expect(ligne).toHaveAttribute("aria-pressed", "true");
+    expect(api.mock.calls.some(([r]) => r.method === "PUT")).toBe(false);
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Rattacher à la game n° 43" }));
 
     expect(await screen.findByText(/Tout est rattaché/)).toBeInTheDocument();
     const put = api.mock.calls.map(([r]) => r).find((r) => r.method === "PUT");
@@ -204,7 +239,93 @@ describe("Onglet Clips", () => {
     expect(await put?.clone().json()).toEqual({ gameId: 43 });
   });
 
-  it("rattache un clip à une game donnée par son numéro", async () => {
+  it("range les games par soirée puis par Série, seule la plus récente soirée dépliée", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /clips": liste(() => [clip(7)]),
+      "GET /clips/7/games-candidates": [
+        candidate(43, 1, "2026-10-17T12:40:00Z", { seriesId: 6, bestOf: 1, scoreEquipeA: 1, scoreEquipeB: 0 }),
+        candidate(42, 2, "2026-10-16T20:00:00Z", { scoreEquipeA: 2, scoreEquipeB: 0 }),
+      ],
+    });
+
+    renderApp("/clips?vue=soiree");
+    await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
+    const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
+
+    const recente = (await within(fenetre).findByText(/Soirée du 17 octobre/)).closest("details");
+    const veille = within(fenetre).getByText(/Soirée du 16 octobre/).closest("details");
+    expect(recente).toHaveAttribute("open");
+    expect(veille).not.toHaveAttribute("open");
+    expect(within(recente as HTMLElement).getByText("Série #6 · BO1 · 1-0")).toBeInTheDocument();
+    expect(within(veille as HTMLElement).getByText("Série #5 · BO3 · 2-0")).toBeInTheDocument();
+  });
+
+  it("cherche par joueur de la game, par champion ou par n° de game", async () => {
+    const joueurs = (prenom: string, championId: string) => [
+      { prenom, championId },
+      { prenom: "Elio", championId: "Garen" },
+    ];
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /clips": liste(() => [clip(7)]),
+      "GET /clips/7/games-candidates": [
+        candidate(46, 6, "2026-10-17T13:00:00Z", { joueurs: joueurs("Thomas", "Jinx") }),
+        candidate(45, 5, "2026-10-17T12:50:00Z", { joueurs: joueurs("Mina", "Lux") }),
+        candidate(44, 4, "2026-10-17T12:40:00Z", { joueurs: joueurs("Thomas", "Thresh") }),
+        candidate(43, 3, "2026-10-17T12:30:00Z", { joueurs: joueurs("Léa", "Ahri") }),
+        candidate(42, 2, "2026-10-17T12:20:00Z", { joueurs: joueurs("Léa", "Ahri") }),
+        candidate(41, 1, "2026-10-17T12:10:00Z", { joueurs: joueurs("Léa", "Ahri") }),
+      ],
+    });
+
+    renderApp("/clips?vue=soiree");
+    await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
+    const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
+    const chercher = await within(fenetre).findByRole("searchbox", { name: "Chercher une game" });
+    const games = () => within(fenetre).queryAllByRole("button", { name: /^Game \d/ }).map((b) => b.getAttribute("data-game"));
+
+    await userEvent.type(chercher, "thomas");
+    expect(games()).toEqual(["46", "44"]);
+
+    await userEvent.clear(chercher);
+    await userEvent.type(chercher, "lux");
+    expect(games()).toEqual(["45"]);
+
+    await userEvent.clear(chercher);
+    await userEvent.type(chercher, "lea");
+    expect(games()).toEqual(["43", "42", "41"]);
+
+    await userEvent.clear(chercher);
+    await userEvent.type(chercher, "42");
+    expect(games()).toEqual(["42"]);
+
+    await userEvent.clear(chercher);
+    await userEvent.type(chercher, "personne");
+    expect(within(fenetre).getByText("Aucune game ne correspond.")).toBeInTheDocument();
+  });
+
+  it("rattache à une game donnée par son n°, derrière « Pas dans la liste ? »", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /clips": liste(() => [clip(7)]),
+      "GET /clips/7/games-candidates": [candidate(43, 2, "2026-10-17T12:40:00Z")],
+    });
+
+    renderApp("/clips?vue=soiree");
+    await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
+    const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
+    await within(fenetre).findByRole("button", { name: /^Game 2/ });
+    expect(within(fenetre).queryByLabelText("N° de game")).not.toBeInTheDocument();
+
+    await userEvent.click(within(fenetre).getByRole("button", { name: /Pas dans la liste/ }));
+    expect(within(fenetre).getByLabelText("N° de game")).toHaveFocus();
+    await userEvent.keyboard("12");
+
+    expect(within(fenetre).getByRole("button", { name: "Rattacher à la game n° 12" })).toBeEnabled();
+  });
+
+  it("sans game proposée, ouvre d'office le n° de game et rattache", async () => {
     let clips = [clip(7)];
     const api = mockApi({
       "GET /auth/me": user(),
@@ -219,9 +340,9 @@ describe("Onglet Clips", () => {
     renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
-    expect(await within(fenetre).findByText(/Aucune Game lancée/)).toBeInTheDocument();
-    await userEvent.type(within(fenetre).getByLabelText("N° de Game"), "12");
-    await userEvent.click(within(fenetre).getByRole("button", { name: "Rattacher" }));
+    expect(await within(fenetre).findByText(/Aucune game lancée la veille ou le jour de ce clip/)).toBeInTheDocument();
+    await userEvent.type(within(fenetre).getByLabelText("N° de game"), "12");
+    await userEvent.click(within(fenetre).getByRole("button", { name: "Rattacher à la game n° 12" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const put = api.mock.calls.map(([r]) => r).find((r) => r.method === "PUT");

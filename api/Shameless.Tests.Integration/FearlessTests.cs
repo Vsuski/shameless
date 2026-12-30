@@ -74,23 +74,23 @@ public class FearlessTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Les_champions_deja_joues_restent_bannissables_et_pickables()
+    public async Task Un_champion_deja_joue_ne_se_bannit_plus_mais_reste_pickable()
     {
         var client = Factory.CreateSignedInClient();
         var preparee = await PreparerAsync(client, fearless: true);
         await JouerAvecRapportAsync(client, preparee, "EUW1_8000000011", ChampionsA, ChampionsB);
         await PlayGameAsync(client, preparee.Serie.SeriesId, "blue");
         await OuvrirAsync(client, preparee.Serie.SeriesId);
+        Task<HttpResponseMessage> JouerAsync(int tour, string championId) => Factory.CreateAnonymousClient().PostAsJsonAsync(
+            $"/liens/{Uri.EscapeDataString(tour % 2 == 1 ? preparee.LienB : preparee.LienA)}/draft-champions/actions", new { tour, championId }, Ct);
 
-        // Les Sides alternent : l'Équipe A est en red, B en blue. Tour 1 ban blue (B), tour 2 ban red (A), ..., tour 7 pick blue (B).
-        string[] tours = ["Garen", "Darius", "LeeSin", "Zed", "Ahri", "Orianna", "Jinx"];
+        // Le bannir ne servirait à rien : il ne peut déjà plus être joué. Tour 1 : ban de l'Équipe B (blue).
+        await AssertRefusAsync(await JouerAsync(1, "Garen"), HttpStatusCode.Conflict, "déjà joué");
+
+        // Les Sides alternent : l'Équipe A est en red, B en blue. Tours 1 à 6 bans, tour 7 pick blue (B) d'un champion joué.
+        string[] tours = ["Annie", "Ashe", "Braum", "Fiora", "Galio", "Irelia", "Jinx"];
         for (var tour = 1; tour <= tours.Length; tour++)
-        {
-            var lien = tour % 2 == 1 ? preparee.LienB : preparee.LienA;
-            var reponse = await Factory.CreateAnonymousClient().PostAsJsonAsync(
-                $"/liens/{Uri.EscapeDataString(lien)}/draft-champions/actions", new { tour, championId = tours[tour - 1] }, Ct);
-            Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
-        }
+            Assert.Equal(HttpStatusCode.OK, (await JouerAsync(tour, tours[tour - 1])).StatusCode);
 
         var draft = await LireParLienAsync(preparee.LienSpectateur);
         Assert.Equal(tours, draft.GetProperty("actions").EnumerateArray().Select(a => a.GetProperty("championId").GetString()));

@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from "react";
 import type { Schemas } from "@/api/client";
-import { Compteur } from "@/components/affrontement";
+import { Barre, Compteur } from "@/components/affrontement";
 import type { Participant, Side } from "@/components/game-equipe-table";
 import { sidesOf } from "@/components/game-scoreboard";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
@@ -348,6 +348,65 @@ function PetitGraphe({ game, chronologie, id, tMax }: { game: Recap; chronologie
   );
 }
 
+const degatsDe = (p: Participant) => p.stats?.damageToChampions ?? null;
+
+/**
+ * Les dégâts aux champions de la fin de partie : le jeu ne les donne pas pendant une custom, il n'y a donc pas de
+ * courbe. La barre bleu contre rouge, puis les dégâts de chaque joueur comme l'écran de fin de LoL ; le joueur choisi
+ * est mis en avant.
+ */
+function DegatsDeFin({ game, joueur }: { game: Recap; joueur: { p: Participant; side: Side } | undefined }) {
+  const cotes = sidesOf(game).map((c) => ({
+    side: c.side,
+    joueurs: [...c.players].sort((a, b) => (degatsDe(b) ?? 0) - (degatsDe(a) ?? 0)),
+    total: c.players.reduce((somme, p) => somme + (degatsDe(p) ?? 0), 0),
+  }));
+  const totalDe = (side: Side) => cotes.find((c) => c.side === side)?.total ?? 0;
+  const [bleu, rouge] = [totalDe("blue"), totalDe("red")];
+  // Comme dans LoL, chaque barre se mesure au plus gros total de la game.
+  const plusGros = Math.max(1, ...cotes.flatMap((c) => c.joueurs.map((p) => degatsDe(p) ?? 0)));
+  const ecartFinal = bleu - rouge;
+  const devant: Side | null = ecartFinal === 0 ? null : ecartFinal > 0 ? "blue" : "red";
+  return (
+    <div>
+      <h2 className="titre text-3xl">Dégâts aux champions</h2>
+      <p className={cn("titre mt-2 text-7xl", devant && TEXTE[devant])}>{signeLabel(Math.abs(ecartFinal), 0)}</p>
+      <p className="text-zinc-300">{devant ? `pour l'équipe ${COTE_EQUIPE[devant]}, ` : "Égalité, "}à la fin</p>
+      <div role="img" aria-label={`Dégâts aux champions : équipe bleue ${nombreLabel(bleu, 0)}, équipe rouge ${nombreLabel(rouge, 0)}`} className="mt-4">
+        {/* Le bleu remplit sa part, le fond rouge est celle des rouges. */}
+        <Barre part={bleu + rouge > 0 ? bleu / (bleu + rouge) : 0.5} className="h-4 bg-rouge text-bleu" />
+        <div className="mt-2 flex justify-between text-sm">
+          <span className="text-bleu">Bleus · {nombreLabel(bleu, 0)}</span>
+          <span className="text-rouge">{nombreLabel(rouge, 0)} · Rouges</span>
+        </div>
+      </div>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        {cotes.map((c) => (
+          <ul key={c.side} aria-label={`Dégâts de l'équipe ${COTE_EQUIPE[c.side]}`} className="flex flex-col gap-2.5">
+            {c.joueurs.map((p) => {
+              const choisi = joueur?.p.playerId === p.playerId;
+              return (
+                <li key={p.playerId} aria-current={choisi || undefined} className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1", choisi && "bg-plan2 ring-1 ring-white/60")}>
+                  <span aria-hidden className="flex shrink-0">
+                    <IconeChampion championId={p.championId} className="size-8 rounded-full" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="truncate">{p.prenom}</span>
+                      <span className="tabular-nums text-zinc-300">{degatsDe(p) === null ? "—" : nombreLabel(degatsDe(p)!, 0)}</span>
+                    </div>
+                    <Barre part={(degatsDe(p) ?? 0) / plusGros} className={cn("h-2", TEXTE[c.side])} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** La métrique affichée au départ : la première dont la série n'est pas indisponible. */
 const metriqueParDefaut = (chronologie: Chronologie): Metrique =>
   METRIQUES.find((m) => natureDe(chronologie, m.serie) !== "indisponible") ?? METRIQUES[0];
@@ -364,6 +423,8 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
   const cotes = sidesOf(game);
   const joueurs = cotes.flatMap((c) => c.players.map((p) => ({ p, side: c.side })));
   const joueur = joueurs.find((j) => j.p.playerId === joueurId);
+  const avecDegats = joueurs.some(({ p }) => degatsDe(p) !== null);
+  const enBarre = m.id === "degats" && avecDegats;
 
   const [bleu, rouge] = cotes.map((c) => courbeDeGroupe(chronologie, idsDe(c.players), m));
   const points = joueur ? courbeDeGroupe(chronologie, [joueur.p.playerId], m) : ecart(bleu!, rouge!);
@@ -420,7 +481,7 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
   return (
     <Card className="gap-3 py-5">
       <CardContent className="flex flex-col gap-4 px-4 sm:px-5">
-        <div>
+        {enBarre ? <DegatsDeFin game={game} joueur={joueur} /> : <div>
           <h2 className="titre flex items-center gap-2.5 text-3xl">
             <Icone aria-hidden className="size-6 text-doux" />
             {titre}
@@ -435,11 +496,13 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
               </p>
             </div>
           )}
-        </div>
+        </div>}
         <div className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {METRIQUES.map((mt) => {
             const nature = natureDe(chronologie, mt.serie);
-            const indisponible = nature === "indisponible";
+            // Les dégâts n'ont pas de courbe en custom, mais leur total de fin de partie se montre en barre.
+            const finDePartie = mt.id === "degats" && avecDegats;
+            const indisponible = nature === "indisponible" && !finDePartie;
             const IconeDeMetrique = ICONES_DE_MESURE[mt.id];
             return (
               <button
@@ -447,19 +510,19 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
                 type="button"
                 disabled={indisponible}
                 aria-pressed={mt.id === m.id}
-                aria-label={`${mt.nom}, ${NATURE_LABEL[nature]}`}
+                aria-label={`${mt.nom}, ${finDePartie ? "fin de partie" : NATURE_LABEL[nature]}`}
                 onClick={() => choisir(mt.id)}
                 className={cn("seg flex shrink-0 items-center gap-1.5", indisponible && "cursor-not-allowed opacity-40")}
               >
                 <IconeDeMetrique aria-hidden className="size-4.5" />
                 {mt.nom}
-                {nature !== "reelle" && <PastilleDeNature nature={nature} />}
+                {finDePartie ? <span className="text-xs font-normal opacity-70">fin de partie</span> : nature !== "reelle" && <PastilleDeNature nature={nature} />}
               </button>
             );
           })}
         </div>
 
-        {points.length === 0 ? (
+        {enBarre ? null : points.length === 0 ? (
           <SansDonnees />
         ) : (
           <div

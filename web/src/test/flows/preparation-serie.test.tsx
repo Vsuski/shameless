@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -28,6 +28,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   soireeId: 7,
   format: 3,
   fearless: true,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 0,
@@ -37,6 +38,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   capitaineA: null,
   capitaineB: null,
   games: [],
+  preparation: preparation({ teamA: equipeA, teamB: equipeB }),
   ...overrides,
 });
 
@@ -78,6 +80,17 @@ beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
+describe("Rôles et side hors de l'Écran de préparation", () => {
+  it("ne règle ni rôles ni side : les capitaines vérifient leurs rôles sur leur lien, le side vient de la création", async () => {
+    mockApi(routes());
+    renderApp("/series/5/preparation");
+
+    expect(await screen.findByText(/chaque capitaine vérifie les rôles de son équipe sur son lien/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pile ou face" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Écran de préparation", () => {
   it("s'ouvre après « Créer la série » du Picker", async () => {
     mockApi({
@@ -107,7 +120,7 @@ describe("Écran de préparation", () => {
 
     await screen.findByLabelText("Capitaine de l'Équipe A");
 
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Capitaine/ })).not.toBeInTheDocument();
   });
 
   it("montre les deux Liens capitaine, les copie et les renouvelle", async () => {

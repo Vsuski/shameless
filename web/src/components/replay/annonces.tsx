@@ -6,6 +6,7 @@ import { donneLAme, dragonsA, ELEMENTS, larvesA, nomDeLaPrise } from "@/lib/obje
 import type { Action, Regie } from "@/lib/regie";
 import { type Cote, type EvenementDeReplay, phraseDe, type Replay } from "@/lib/replay";
 import { NOMS_DE_SERIE, serieDeKills } from "@/lib/replay-effets";
+import { autreSide } from "@/lib/series";
 import { dureeDuVoyage, type Saut } from "@/lib/sauts";
 import { auBilan, LENTE } from "@/lib/use-regie";
 import { cn } from "@/lib/utils";
@@ -116,7 +117,7 @@ function Bilan({ replay, action, compact }: { replay: Replay; action: Action; co
             </li>
           ))}
         </ul>
-        <span className={cn("titre w-10 text-center text-6xl sm:w-14 sm:text-7xl", texteDuCote(side), action.kills[side] < action.kills[side === "blue" ? "red" : "blue"] && "opacity-45")}>{action.kills[side]}</span>
+        <span className={cn("titre w-10 text-center text-6xl sm:w-14 sm:text-7xl", texteDuCote(side), action.kills[side] < action.kills[autreSide(side)] && "opacity-45")}>{action.kills[side]}</span>
       </div>
     );
   };

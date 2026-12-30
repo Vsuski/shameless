@@ -30,6 +30,7 @@ public class CustomGameRepository : ICustomGameRepository
     public Task<List<CustomGame>> GetLanceesEntreAsync(DateTime debut, DateTime fin) =>
         _db.CustomGames.AsNoTrackingWithIdentityResolution()
             .Include(g => g.Series).ThenInclude(s => s!.Games)
+            .Include(g => g.Participants).ThenInclude(p => p.Player)
             .Where(g => g.PlayedAt >= debut && g.PlayedAt <= fin)
             .OrderByDescending(g => g.PlayedAt).ThenByDescending(g => g.Id)
             .ToListAsync();
@@ -175,6 +176,7 @@ public class CustomGameRepository : ICustomGameRepository
                 {
                     PlayerId = p.PlayerId,
                     Side = p.Side,
+                    Role = p.Role,
                     ChampionId = p.ChampionId,
                     RiotParticipantData = p.RiotParticipantData,
                     Corrections = p.Corrections.ToList(),

@@ -50,7 +50,7 @@ public sealed class VotesDuBotController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<BulletinDuVotant>> Voter(int id, [FromBody] VoterRequest request)
     {
-        var result = await _votes.VoterAsync(id, request.VotantDiscordId, request.DofdPlayerId);
+        var result = await _votes.VoterAsync(id, request.VotantDiscordId, request.DofdPlayerId, request.VotantNom, request.VotantAvatarUrl);
         return result.IsOk ? result.Value! : this.Refusal(result);
     }
 

@@ -191,9 +191,13 @@ const couronner = async (prenom: string, equipe: "A" | "B") =>
   userEvent.click(await screen.findByRole("button", { name: `${prenom} capitaine de l'équipe ${equipe}` }));
 
 describe("Picker : Capitaines après une Roulette", () => {
-  function mockRoulette() {
+  function mockRoulette(surSide?: (side: unknown) => void) {
     let creation: Record<string, unknown> | null = null;
     mockApi({
+      "PUT /series/5/side": async (req) => {
+        surSide?.(await req.json());
+        return json({});
+      },
       "GET /auth/me": user(),
       "GET /soirees/open": soireeAvec(tirage()),
       "GET /players": joueurs,
@@ -218,6 +222,20 @@ describe("Picker : Capitaines après une Roulette", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
     await vi.waitFor(() => expect(creation()).toMatchObject({ capitaineA: 1, capitaineB: 6 }));
+  });
+
+  it("fixe le side de la game 1 choisi à la création : pile ou face par défaut, ou Équipe A blue / red", async () => {
+    stubMotion(true);
+    const sides: unknown[] = [];
+    mockRoulette((side) => sides.push(side));
+    renderApp("/soiree/picker");
+
+    const choix = await screen.findByRole("group", { name: "Side de la game 1" });
+    expect(within(choix).getByRole("radio", { name: "Pile ou face" })).toBeChecked();
+    await userEvent.click(within(choix).getByRole("radio", { name: "A red" }));
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+
+    await vi.waitFor(() => expect(sides).toEqual([{ side: "red" }]));
   });
 
   it("envoie les deux Capitaines choisis à la création de la série", async () => {
@@ -272,10 +290,10 @@ describe("Picker : Autorole puis Série", () => {
     renderApp("/soiree/picker");
 
     expect(await screen.findByRole("button", { name: "Au hasard" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Choisis en jeu" }));
+    await userEvent.click(screen.getByRole("button", { name: "Choisis en draft" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Relancer les rôles" })).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Choisis en jeu" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Choisis en draft" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("crée la série avec le format et Fearless choisis", async () => {
@@ -287,7 +305,18 @@ describe("Picker : Autorole puis Série", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Fearless" }));
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
 
-    await vi.waitFor(() => expect(creation()).toMatchObject({ format: 5, fearless: true }));
+    await vi.waitFor(() => expect(creation()).toMatchObject({ format: 5, fearless: true, modeDeDraft: "Tournament" }));
+  });
+
+  it("crée la série en Blind pick, sans draft de champions sur le site", async () => {
+    stubMotion(true);
+    const { creation } = mockEquipes();
+    renderApp("/soiree/picker");
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Blind pick" }));
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+
+    await vi.waitFor(() => expect(creation()).toMatchObject({ modeDeDraft: "BlindPick" }));
   });
 
   it("mène à l'Écran de préparation de la série créée", async () => {

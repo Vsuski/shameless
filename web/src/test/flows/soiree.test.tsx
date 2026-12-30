@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
-import { user } from "@/test/fixtures";
+import { preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -27,6 +27,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
   soireeId: 7,
   format: 3,
   fearless: true,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 1,
@@ -63,6 +64,7 @@ const serie = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Ser
       startedAt: null,
     },
   ],
+  preparation: preparation(),
   ...overrides,
 });
 
@@ -118,6 +120,60 @@ describe("Soirée", () => {
     expect(within(face).getByText("Elio")).toBeInTheDocument();
     expect(within(face).getByLabelText("Score de la série")).toHaveTextContent("1 – 0");
     expect(within(face).getByRole("link", { name: "Voir la game 2" })).toHaveAttribute("href", "/games/22");
+  });
+
+  it("shows who bet what on the next game, before it starts", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /soirees/open": soireeOuverte(),
+      "GET /soirees/7/series": { series: [serie()] },
+      "GET /series/11/pronostics": {
+        seriesId: 11,
+        gameNumber: 2,
+        pronostics: [
+          {
+            pronostiqueurDiscordId: "900000000000000001",
+            pronostiqueurNom: "Kiki",
+            pronostiqueurAvatarUrl: null,
+            equipeGagnante: { equipe: "A", correct: null },
+            dofd: { playerId: 4, prenom: "Elio", correct: null, avatarUrl: null },
+          },
+        ],
+      },
+    });
+    renderApp("/soiree");
+
+    const kiki = await screen.findByRole("group", { name: "Pronostic de Kiki" });
+    expect(kiki).toHaveTextContent("Vainqueur : Équipe A · LA GROSSE MERDE : Elio");
+    expect(screen.getByRole("heading", { name: "Pronostics de la game 2" })).toBeInTheDocument();
+  });
+
+  it("keeps every link of the running Série at hand, even during a game", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /soirees/open": soireeOuverte(),
+      "GET /soirees/7/series": { series: [serie()] },
+      "GET /series/11/liens": {
+        seriesId: 11,
+        lienCapitaineA: "secret-a",
+        lienCapitaineB: "secret-b",
+        lienSpectateur: "secret-spectateur",
+        dmA: { etat: "en_cours", capitaine: "Aldric" },
+        dmB: { etat: "en_cours", capitaine: "Mina" },
+        capitaineARejointLe: null,
+        capitaineBRejointLe: null,
+        capitaineAPretLe: null,
+        capitaineBPretLe: null,
+      },
+    });
+    renderApp("/soiree");
+
+    const liens = await screen.findByRole("region", { name: "Liens de la série" });
+    const origine = window.location.origin;
+    expect(await within(liens).findByLabelText("Lien capitaine de l'Équipe A")).toHaveValue(`${origine}/draft/capitaine/secret-a`);
+    expect(within(liens).getByLabelText("Lien capitaine de l'Équipe B")).toHaveValue(`${origine}/draft/capitaine/secret-b`);
+    expect(within(liens).getByLabelText("Lien spectateur")).toHaveValue(`${origine}/draft/spectateur/secret-spectateur`);
+    expect(within(liens).getByRole("heading", { name: "Companion" })).toBeInTheDocument();
   });
 
   it("resumes the Picker and says how far it got", async () => {

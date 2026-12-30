@@ -24,6 +24,9 @@ describe("Tutoriel", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Mets-toi prêt" })).toBeInTheDocument();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     expect(screen.getByRole("heading", { level: 1, name: "Jouez" })).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("heading", { level: 1, name: "Game suivante : reviens sur ton lien" })).toBeInTheDocument();
+    expect(screen.getByText(/rouvre le même lien/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Aller à Ce soir" })).toHaveAttribute("href", "/soiree");
 
     await userEvent.click(screen.getByRole("link", { name: "Changer de rôle" }));
@@ -73,7 +76,8 @@ describe("Tutoriel", () => {
     for (const bloc of ["À quoi ça sert", "Pourquoi", "Comment ça marche"]) {
       expect(within(sujet).getByRole("heading", { name: bloc })).toBeInTheDocument();
     }
-    for (const mot of [/Picker/, /Capitaines/, /prêt/, /Reset/, /pause/, /automatiquement/, /chaque game/, /rien à lancer/]) {
+    for (const mot of [/Picker/, /Capitaines/, /prêt/, /Reset/, /pause/, /automatiquement/, /games 2, 3/, /même Lien capitaine/, /rien à lancer/,
+      /cinq rôles/, /Pile ou face/, /perdu la game précédente choisit son side/, /Blind pick/, /dans le client LoL/]) {
       expect(sujet).toHaveTextContent(mot);
     }
   });

@@ -84,7 +84,24 @@ export const STATS_VIDES: Schemas["StatsDuParticipant"] = {
   perks: null,
   sortsLances: null,
   pings: null,
+  champExperience: null,
+  firstBloodKill: null,
+  objectivesStolen: null,
 };
 
 /** Un participant sans valeur d'origine : aucune correction n'est visible. */
 export const ORIGINE_VIDE = { statsOrigine: null, championOrigine: null, skin: null } as const;
+
+/** La préparation de la prochaine game (ADR 0030) : rien de choisi, tout modifiable. */
+export const preparation = (overrides: Partial<Schemas["PreparationDeLaGame"]> = {}): Schemas["PreparationDeLaGame"] => ({
+  numeroDeGame: 1,
+  serieEnCours: true,
+  modeDeDraft: "Tournament",
+  sideEquipeA: null,
+  choixDuSide: null,
+  sideModifiable: true,
+  rolesModifiables: ["A", "B"],
+  teamA: [],
+  teamB: [],
+  ...overrides,
+});

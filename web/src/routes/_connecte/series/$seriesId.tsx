@@ -10,6 +10,7 @@ import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
 import { TeamCard } from "@/components/team-card";
+import { BadgesDeSerie } from "@/components/badges-de-serie";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { avecRolesJoues, outcomeLabel, sideLabel } from "@/lib/series";
@@ -57,7 +58,7 @@ function SerieView({ series }: { series: Series }) {
         <div>
           <h1 className="titre flex items-center gap-3 text-6xl">
             Série BO{series.format}
-            {series.fearless && <Badge variant="outline">Fearless</Badge>}
+            <BadgesDeSerie series={series} />
           </h1>
           <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
         </div>

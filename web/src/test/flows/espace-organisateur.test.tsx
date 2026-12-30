@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi } from "@/test/api";
-import { player, user } from "@/test/fixtures";
+import { player, preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 type Participant = Schemas["GameParticipantDto"];
@@ -43,6 +43,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   soireeId: 7,
   format: 3,
   fearless: false,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 1,
@@ -52,6 +53,7 @@ const serie = (overrides: Partial<Series> = {}): Series => ({
   capitaineA: null,
   capitaineB: null,
   games: [game(21)],
+  preparation: preparation(),
   ...overrides,
 });
 

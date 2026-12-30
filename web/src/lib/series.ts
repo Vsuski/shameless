@@ -7,6 +7,11 @@ export function sideLabel(side: string): string {
   return side === "red" ? "Red side" : "Blue side";
 }
 
+/** L'autre Side : celui d'en face. */
+export function autreSide(side: string): "blue" | "red" {
+  return side === "blue" ? "red" : "blue";
+}
+
 /** Libellé de l'issue d'une Série, tel que l'API la renvoie. */
 export function outcomeLabel({ outcome, winningTeam }: Outcome): string {
   switch (outcome) {

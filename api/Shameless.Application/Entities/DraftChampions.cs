@@ -231,15 +231,9 @@ public class DraftChampions
     public string EquipeDuTour(int numero) => OrdreTournament.EquipeAttendue(numero, EquipeBlue);
 
     /// <summary>
-    /// Le rôle de l'Autorole du joueur dans la Série, révélé une fois la Draft de champions terminée ;
-    /// null avant, ou sans Autorole.
-    /// </summary>
-    public Role? RoleRevele(int playerId) => EstTerminee ? Game.Series?.RoleOf(playerId) : null;
-
-    /// <summary>
     /// Fearless : les champions réellement joués dans les games précédentes de la Série, d'après leurs
-    /// rapports, sans doublon, dans l'ordre des games. Ils restent bannissables et pickables : l'app
-    /// les montre, elle n'empêche rien. Null quand la Série n'est pas Fearless.
+    /// rapports, sans doublon, dans l'ordre des games. Ils ne se bannissent plus (ce serait un ban
+    /// perdu) ; leur pick, l'app le montre sans l'empêcher. Null quand la Série n'est pas Fearless.
     /// </summary>
     public IReadOnlyList<string>? ChampionsDejaJoues => Game.Series is { Fearless: true } series
         ? series.Games
@@ -251,6 +245,27 @@ public class DraftChampions
             .Distinct()
             .ToList()
         : null;
+
+    /// <summary>
+    /// Seuil anti-OTP (ADR 0033) : les champions que <paramref name="equipe"/> a déjà bannis autant de fois que la Série
+    /// le permet dans ses autres games (BO2 1, BO3 2, BO5 3) ; elle ne peut plus les bannir. Les bans de l'autre Équipe
+    /// ne comptent pas. Demande <c>Game.Series.Games.DraftChampions.Actions</c> chargés.
+    /// </summary>
+    public IReadOnlyList<string> ChampionsPlusBannissables(string equipe)
+    {
+        if (Game.Series is not { } series) return [];
+        var seuil = (series.Format + 1) / 2;
+        return series.Games
+            .Where(g => g.Id != GameId && g.DraftChampions != null)
+            .SelectMany(g => g.DraftChampions!.Actions
+                .Where(a => OrdreTournament.Tour(a.Numero).Action == ActionsDraft.Ban
+                            && OrdreTournament.EquipeAttendue(a.Numero, g.EquipeOn(Sides.Blue)) == equipe))
+            .GroupBy(a => a.ChampionId)
+            .Where(bans => bans.Count() >= seuil)
+            .Select(bans => bans.Key)
+            .Order()
+            .ToList();
+    }
 
     /// <summary>Les champions pickés par une Équipe, dans l'ordre de la draft. Demande <c>Game</c> chargée.</summary>
     public IEnumerable<string> PicksDe(string equipe) => Actions

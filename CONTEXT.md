@@ -74,9 +74,14 @@ jouée, sauf si un Administrateur a changé cet ordre.
 - **Équipe** : les cinq joueurs d'un même camp dans une série. Une équipe garde son  
 identité d'une game à l'autre, même si elle change de side.
 - **Side** : le camp sur la carte pour une game donnée, `blue` ou `red`. À ne pas  
-confondre avec l'équipe. Alterné automatiquement d'une game à l'autre ; celui de la  
-première game est tiré à pile ou face. Il n'est jamais choisi à la main : le Rapport du  
-Companion fait foi après la partie.
+confondre avec l'équipe. Choisi avant la draft de chaque game (ADR 0030) : pour la game 1 par  
+l'organisateur (Équipe A blue, Équipe A red ou pile ou face tiré par le serveur), ensuite par le  
+perdant de la game précédente depuis son Lien capitaine, ou par l'organisateur à sa place. Le Rapport  
+du Companion fait foi après la partie.
+- **Rôle déclaré** : le rôle (Top, Jungle, Mid, Adc, Support) d'un joueur pour la prochaine game,  
+pré-rempli par l'Autorole sinon par son rôle principal, modifiable par l'organisateur et par le  
+Capitaine de son Équipe entre deux games (figé après la game 1 en Fearless). Copié sur la game à sa  
+création, il ne sert à la note et à la fiche que si le Companion n'a pas vu la position (ADR 0030).
 - **Série** : une suite de games entre les deux mêmes équipes. Entité `BestOfSeries`.  
 Formats : BO1, BO2, BO3, BO5. Une série finit **gagnée** (une équipe atteint le nombre  
 de victoires du format), **nulle** (BO2 terminé à 1-1) ou **interrompue**.
@@ -92,7 +97,12 @@ le Picker. Le format peut changer.
 L'équipe et la série restent les mêmes ; la composition est connue game par game.
 - **Fearless** : option d'une série. Un champion joué dans une game ne peut plus être  
 joué dans les games suivantes de la série, par aucune des deux équipes. L'app affiche  
-les champions déjà joués, elle n'empêche rien.
+les champions déjà joués ; ils ne se bannissent plus (un ban perdu), leur pick n'est pas bloqué.
+En Blind pick, Fearless veut seulement dire : rôles figés après la game 1.
+- **Mode de draft** : option d'une série, choisie à sa création (et pour la revanche).  
+**Tournament** (défaut) : une Draft de champions avant chaque game. **Blind pick** : aucune  
+Draft de champions sur le site ; la game démarre quand les deux capitaines sont prêts et  
+chacun choisit son champion dans le client LoL (ADR 0032).
 - **Soirée** : une session de jeu qui regroupe des séries. Toute série appartient à une  
 soirée. Une seule soirée ouverte à la fois par instance. Ouverte à la main, fermée à la  
 main ou automatiquement après une période sans game. Peut passer minuit : dans le  
@@ -105,7 +115,7 @@ format et options, score, les deux Équipes, la liste des Games avec leur vainqu
 ne montre ni Capitaine, ni lien, ni code, ni commande.
 - **Écran de préparation** : l'écran réservé à l'organisateur, affiché juste après la  
 création de la Série. Il montre les Équipes, affiche les Capitaines en lecture seule (ils se  
-désignent dans le Picker), donne les deux Liens capitaine, et le Lien spectateur, et montre pour chaque  
+désignent dans le Picker), donne les deux Liens capitaine (chaque Capitaine y vérifie les rôles de son Équipe ; le Side de la game 1 se choisit à la création de la Série), et le Lien spectateur, et montre pour chaque  
 Capitaine s'il a rejoint et s'il est prêt, relu régulièrement sans recharger. Il n'a aucun bouton  
 pour lancer la draft : elle démarre toute seule quand les deux Capitaines sont prêts. Il se rouvre  
 depuis l'Espace organisateur.
@@ -128,10 +138,14 @@ ont un cost total proche ; relancer donne d'autres équipes.
 automatiquement un rôle (top, jungle, mid, ADC, support) à chaque joueur, en deux  
 variantes au choix. **Hors rôle** : personne ne joue son rôle principal. **Aléatoire** :  
 hasard pur. Ne forme pas les équipes.
-- **Draft de champions** : avant chaque game, les deux capitaines bannissent puis  
+- **Draft de champions** : avant chaque game (mode Tournament), les deux capitaines bannissent puis  
 choisissent cinq champions pour leur Équipe, dans l'ordre fixe du mode Tournament.  
 Les champions sont choisis pour l'Équipe, pas pour un joueur : qui joue quoi se  
 décide en vocal. À ne pas confondre avec la **Draft**, qui forme les équipes.
+- **Seuil anti-OTP** : dans une Série, une Équipe ne bannit pas un même champion plus de  
+N fois, N = (format + 1) / 2 : BO2 1, BO3 2, BO5 3 (sans objet en BO1). Compté par Équipe : les  
+bans de l'autre Équipe ne comptent pas. Au-delà, le champion est « plus bannissable » pour elle ;  
+il reste pickable. Calculé, non réglable (ADR 0033).
 - **Capitaine** : le joueur qui mène une Équipe dans une Draft ou une Draft de  
 champions. Ceux de la Draft le restent pour la Draft de champions ; après une  
 Roulette, l'organisateur en désigne un par Équipe dans le Picker (étape « Capitaines »). Un joueur  
@@ -140,7 +154,8 @@ la Série ni sur le récap du Picker.
 - **Capitaine rejoint** : un Capitaine a rejoint dès que son Lien capitaine a été ouvert  
 une première fois ; la mémoire en est conservée côté API.
 - **Prêt** : l'état d'un Capitaine qui a rejoint et se déclare là, sur sa page de draft. Il ne  
-peut l'être qu'après avoir rejoint, et se remet « pas prêt » tant que l'autre ne l'est pas. Quand  
+peut l'être qu'après avoir rejoint, une fois le Side de la game choisi et les cinq rôles de son Équipe  
+déclarés, et se remet « pas prêt » tant que l'autre ne l'est pas. Quand  
 les deux sont prêts, la Game est créée et la Draft de champions démarre sans autre clic. Cela vaut  
 pour chaque game de la Série, la première comme les suivantes (l'API dit au lien si « prêt » est encore  
 possible : Série en cours et aucune draft ouverte). Changer de Capitaine, renouveler son lien ou  
@@ -202,17 +217,17 @@ cost n'est jamais remis à zéro.
 terminées, dont une notée). Une étiquette le dit à côté de son cost ; une fois fini, il ne revient pas.
 - **Cost mensuel** : le cost d'un joueur pour un mois, conservé mois par mois dans  
 `PlayerMonthlyCost` ; un nouveau mois n'efface pas l'historique.
-- **Note de performance** : la note de 0 à 100 d'un joueur pour une game, calculée depuis  
-ses stats envoyées par le Companion. Chaque critère (KDA, KP, CS, dégâts, vision,  
-objectifs, or par minute, part des kills, des dégâts et de l'or de l'équipe) est noté par  
-rapport aux références du rôle joué, puis pondéré selon ce rôle ; la victoire de la game est  
-une composante de plus (100 si gagnée, 0 sinon). Références et poids sont calés sur les  
-scores de dpm.lol (ADR 0011). Un critère non mesurable est omis et les poids renormalisés ;  
-une game saisie à la main n'a pas de note.
-- **Impact** : le détail d'un joueur pour une game : ses sous-scores par groupe (Global, Vs  
-adversaire, Objectifs, Équipe, Rôle) avec lettre (S+ à D) et lignes tirées de la note, et son  
-face-à-face à six axes (Survie, Utilité, Combat, Objectifs, Vision, Économie) contre  
-l'adversaire du même rôle (ADR 0011). Calculé à la lecture ; une stat absente masque sa ligne.
+- **Note de performance** : le score façon dpm.lol d'un joueur pour une game, environ de 0 à 100  
+(50 pour une game moyenne du rôle), calculé depuis ses stats envoyées par le Companion : la  
+somme des points de ses stats, rangées en cinq catégories (Global, Vs adversaire, Objectifs,  
+Équipe, Rôle) avec une lettre chacune (S+ à D). Les morts retirent des points. Barèmes par rôle  
+(ADR 0031) ; une stat absente est omise et les autres remises à l'échelle ; la victoire n'y entre  
+pas. Une game saisie à la main n'a pas de note.
+- **Adversaire direct** : pour un joueur d'une game, le seul joueur de l'autre Équipe au même rôle ;  
+la catégorie Vs adversaire de la note compare leurs XP, or, vision et CS.
+- **Impact** : le face-à-face d'un joueur pour une game, à six axes (Survie, Utilité, Combat,  
+Objectifs, Vision, Économie), contre son adversaire direct (ADR 0011). Calculé à la lecture ; une  
+stat absente masque son axe.
 - **Fiche Joueur** : la page d'un joueur : ses stats de customs sur ses games terminées  
 (winrate, KDA, CS/min, KP, dégâts, note de performance moyenne), par champion et par  
 rôle joué, l'historique de ses games avec leur note, son compte Discord lié, son cost  
@@ -238,12 +253,12 @@ plus de morts, plus faible participation aux kills), sans vote.
 - **Hall de la Honte** : classement historique du cumul des titres de DOFD (votes clos de toutes  
 les Games terminées, sans remise à zéro mensuelle) ; les ex æquo partagent le même rang (1, 1, 3).  
 C'est la vue « DOFD » de l'onglet Classements, à côté du cost et de la SoloQ, et non un onglet à part.
-- **Pronostic** : le pari d'un spectateur, dans Discord, sur la prochaine game d'une  
+- **Pronostic** : le pari d'un membre du serveur, dans Discord, sur la prochaine game d'une  
 série : l'équipe gagnante et le DOFD, chacun facultatif. Les joueurs de la  
-série ne pronostiquent pas. Verrouillé au lancement de la game. Chaque choix est jugé  
+série pronostiquent aussi. Chacun voit qui a parié quoi, dès le dépôt. Verrouillé au lancement de la game. Chaque choix est jugé  
 séparément dès que son résultat est connu (le vainqueur à la fin de la game, le  
 DOFD à la clôture des votes ; un joueur à égalité parmi les gagnants rend le choix  
-juste). Les pronostics justes se lisent dans le récap. Ni points, ni classement, ni  
+juste). Les pronostics justes se lisent dans le récap, avec pour chacun ses choix justes sur ses choix faits (« 1/2 »). Ni points cumulés, ni classement, ni  
 titre : il n'y a pas de Doyen, et aucune voix ne compte double aux votes.
 
 ## Modes de jeu
@@ -301,8 +316,8 @@ classement, ni stats, ni cost, ni bot (`GameDeTest`).
 la plus haute note de l'Équipe gagnante (`MeilleurePerf` dans l'API), « ACE » celui de la plus haute note  
 de l'Équipe perdante, « DOFD » vient des votes clos.
 - **Rôle joué** : le rôle qu'un Joueur a réellement tenu dans une Game, tel que le client LoL  
-le détecte et le transmet dans le Rapport (`teamPosition`, ADR 0021). À défaut, le rôle de  
-l'Autorole de la Série, puis le rôle principal du Joueur. Un Administrateur peut le corriger.
+le détecte et le transmet dans le Rapport (`teamPosition`, ADR 0021) : il fait foi. À défaut, le rôle  
+déclaré avant la draft (ADR 0030), puis celui de la composition de la Série, puis le rôle principal du Joueur. Un Administrateur peut le corriger.
 - **Objet de rôle** : l'objet de quête propre au rôle d'un joueur, à côté de ses six objets et de sa  
 babiole. Quête en cours (objets 1200 à 1204) ou terminée (récompenses 1205 à 1208 et 1221).
 - **Fichier de Rapport** : le corps JSON exact d'un Rapport, gardé par le Companion tant  

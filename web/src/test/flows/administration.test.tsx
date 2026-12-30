@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi, problem } from "@/test/api";
-import { player, user } from "@/test/fixtures";
+import { player, preparation, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
 const admin = () => user({ isAdmin: true });
@@ -21,6 +21,7 @@ const series = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Se
   soireeId: 1,
   format: 3,
   fearless: false,
+  modeDeDraft: "Tournament",
   outcome: "EnCours",
   winningTeam: null,
   teamAWins: 1,
@@ -30,6 +31,7 @@ const series = (overrides: Partial<Schemas["SeriesResponse"]> = {}): Schemas["Se
   capitaineA: null,
   capitaineB: null,
   games: [],
+  preparation: preparation(),
   ...overrides,
 });
 

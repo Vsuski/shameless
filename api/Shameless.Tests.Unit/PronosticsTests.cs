@@ -20,7 +20,7 @@ public class PronosticsTests
     };
 
     private static ResultatsDesVotes VotesClos(List<int> dofd) => new(
-        7, FenetreDeVote.Clos, null, null, 0, new ResultatDuTitre(dofd, []));
+        7, FenetreDeVote.Clos, null, null, 0, new ResultatDuTitre(dofd, []), [], 0);
 
     private static Pronostic Pronostic(long discordId, DateTime le, int? dofd = null, string? equipe = null) => new()
     {

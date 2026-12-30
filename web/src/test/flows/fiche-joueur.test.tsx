@@ -54,7 +54,7 @@ const fiche = (overrides: Partial<Fiche> = {}): Fiche => ({
       championId: "Camille",
       role: "Top",
       stats: { kills: 9, deaths: 2, assists: 7 } as Schemas["StatsDuParticipant"],
-      performance: { note: 86, role: "Top", sourceDuRole: "Position", composantes: [] } as unknown as Schemas["NoteDePerformance"],
+      performance: { note: 86, role: "Top", sourceDuRole: "Position", categories: [], adversaire: null } as unknown as Schemas["NoteDePerformance"],
       dofd: false,
       place: null,
       badge: null,
@@ -221,7 +221,7 @@ describe("Fiche d'un joueur", () => {
     expect(lignes[0]).toHaveAttribute("href", "/games/31");
     expect(lignes[0]).toHaveTextContent("9 / 2 / 7");
     expect(lignes[0]).toHaveTextContent("Victoire");
-    expect(lignes[0]).toHaveTextContent("86");
+    expect(lignes[0]!.parentElement).toHaveTextContent("86");
 
     expect(lignes[1]).toHaveTextContent("Défaite");
     expect(lignes[1]).toHaveTextContent("Stats non saisies");

@@ -18,8 +18,11 @@ public class BestOfSeries
     public int TeamAWins { get; set; } = 0;
     public int TeamBWins { get; set; } = 0;
 
-    /// <summary>Simple étiquette : la Série se joue en Fearless.</summary>
+    /// <summary>Simple étiquette : la Série se joue en Fearless. En Blind pick, seulement des rôles figés (ADR 0032).</summary>
     public bool Fearless { get; set; }
+
+    /// <summary>Tournament : une Draft de champions avant chaque game ; Blind pick : aucune, les champions se choisissent dans le client (ADR 0032).</summary>
+    public ModeDeDraft ModeDeDraft { get; set; }
 
     public SeriesOutcome Outcome { get; set; } = SeriesOutcome.EnCours;
 
@@ -49,6 +52,12 @@ public class BestOfSeries
 
     /// <summary>Le secret du lien public : qui l'a voit la Série et ses games terminées, même sans compte et sur un site privé. Null : pas de lien.</summary>
     public string? LienPublic { get; set; }
+
+    /// <summary>
+    /// Le Side de l'Équipe A pour la prochaine game, choisi avant sa Draft de champions (ADR 0030) ; null tant que personne
+    /// n'a choisi. Repris par la game à sa création, puis remis à null pour la suivante.
+    /// </summary>
+    public string? SideEquipeAProchaineGame { get; set; }
 
     /// <summary>Vrai : un visiteur sans compte ne la voit pas, ni ses games, même sur un site public.</summary>
     public bool Privee { get; set; }
@@ -158,16 +167,66 @@ public class BestOfSeries
     }
 
     /// <summary>
-    /// Une Draft de champions est en cours sur une game de la Série : les rôles de l'Autorole restent
-    /// cachés jusqu'à sa fin. Demande les games et leur Draft de champions chargées.
+    /// La game en attente est lancée : sa Draft de champions est ouverte, ou, en Blind pick, la partie a démarré. Plus
+    /// personne ne change son « prêt ».
     /// </summary>
-    public bool RolesCaches => Games.Any(g => g.DraftChampions is { EstTerminee: false });
+    public bool GameLancee => GameEnAttente is { } game && (game.DraftChampions != null || ModeDeDraft == ModeDeDraft.BlindPick);
 
-    /// <summary>Le rôle attribué par l'Autorole au joueur de la composition courante, null sans Autorole.</summary>
+    /// <summary>La game créée qui attend son résultat (sa draft a démarré au moins une fois), null entre deux games.</summary>
+    public CustomGame? GameEnAttente => Games.LastOrDefault(g => g.Status == GameStatuses.Pending);
+
+    /// <summary>Le Side de l'Équipe A pour la game à venir : celui de la game en attente, sinon celui choisi, sinon null.</summary>
+    public string? SideEquipeA => GameEnAttente?.TeamASide ?? SideEquipeAProchaineGame;
+
+    /// <summary>
+    /// L'Équipe qui choisit le Side de la prochaine game : la perdante de la game précédente ; null pour la première, où
+    /// l'organisateur choisit. L'organisateur peut toujours choisir à sa place.
+    /// </summary>
+    public string? EquipeQuiChoisitLeSide =>
+        Games.Where(g => g.Status == GameStatuses.Completed).DansLOrdre().LastOrDefault()?.WinningTeam is { } gagnante
+            ? Equipes.Other(gagnante)
+            : null;
+
+    /// <summary>Entre deux games d'une Série en cours : le Side de la prochaine se choisit.</summary>
+    public bool SideModifiable => IsEnCours && GameEnAttente == null;
+
+    /// <summary>
+    /// Les rôles de l'Équipe se modifient entre deux games ; en Fearless, ils sont figés après la game 1, sauf s'ils sont
+    /// incomplets (sans quoi son Capitaine ne pourrait plus être prêt).
+    /// </summary>
+    public bool RolesModifiables(string equipe) => SideModifiable
+        && (!Fearless || !Games.Any(g => g.Status == GameStatuses.Completed) || !RolesComplets(equipe));
+
+    /// <summary>Les cinq joueurs de l'Équipe ont chacun un rôle, tous différents.</summary>
+    public bool RolesComplets(string equipe) =>
+        PlayersOf(equipe).Select(p => p.Role).OfType<Role>().Distinct().Count() == Equipes.PlayersPerTeam;
+
+    /// <summary>
+    /// Pourquoi le Capitaine de l'Équipe ne peut pas encore être prêt : side de la prochaine game ou rôles ; null s'il le peut,
+    /// et toujours après un Reset (la game en attente a déjà son side et ses rôles).
+    /// </summary>
+    public string? RefusDuPret(string equipe) =>
+        GameEnAttente != null ? null
+        : SideEquipeA == null
+            ? EquipeQuiChoisitLeSide is { } choix
+                ? $"Le side de la prochaine game n'est pas encore choisi : c'est à l'Équipe {choix}, qui a perdu la game précédente, de le choisir."
+                : "Le side de la première game n'est pas encore choisi : l'organisateur le choisit à la création de la Série, ou depuis sa page."
+            : !RolesComplets(equipe)
+                ? $"L'Équipe {equipe} n'a pas encore ses cinq rôles (Top, Jungle, Mid, Adc, Support), chacun à un joueur."
+                : null;
+
+    /// <summary>Le rôle déclaré du joueur dans la composition courante (Autorole, rôle principal ou choisi), null sans rôle.</summary>
     public Role? RoleOf(int playerId) => Players.FirstOrDefault(p => p.PlayerId == playerId)?.Role;
 
     /// <summary>Le Capitaine de l'Équipe, ou null tant qu'aucun n'est désigné.</summary>
     public int? CapitaineOf(string equipe) => PlayersOf(equipe).SingleOrDefault(p => p.Capitaine)?.PlayerId;
+}
+
+/// <summary>Le mode de draft d'une Série (ADR 0032).</summary>
+public enum ModeDeDraft
+{
+    Tournament,
+    BlindPick
 }
 
 /// <summary>L'issue d'une Série.</summary>
