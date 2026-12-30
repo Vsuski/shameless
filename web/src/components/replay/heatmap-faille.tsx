@@ -1,0 +1,278 @@
+import { ChevronDownIcon } from "lucide-react";
+import { type PointerEvent, useId, useMemo, useState } from "react";
+import { AvatarJoueur } from "@/components/avatar-joueur";
+import { CARTE_URL } from "@/components/replay/carte-replay";
+import "@/components/replay/replay.css";
+import { Seg } from "@/components/seg";
+import { chaleurDe, type Filtres, killProche, opaciteDesTaches, PART_A_MI_RAYON, type Periode, PERIODES, type PointDeChaleur, type Quoi, RAYON_DE_TACHE, zonesChaudes } from "@/lib/heatmap";
+import { carreUrl } from "@/lib/images-de-champion";
+import { heure } from "@/lib/lecteur-de-replay";
+import { COTE_CARTE, type Cote, type EvenementDeReplay, type JoueurDeReplay, phraseDe, type Replay } from "@/lib/replay";
+import { useLargeur } from "@/lib/use-largeur";
+import { cn } from "@/lib/utils";
+
+const QUOI = [["morts", "Morts"], ["kills", "Kills"], ["presence", "Présence"]] as const satisfies readonly (readonly [Quoi, string])[];
+const COTES = [["blue", "Bleus"], ["red", "Rouges"], ["tous", "Les deux"]] as const satisfies readonly (readonly [Cote | "tous", string])[];
+const CAMP = { blue: "les bleus", red: "les rouges", tous: "les joueurs" };
+/** Au singulier pour un joueur, au pluriel pour une équipe. */
+const VERBES: Record<Quoi, [string, string]> = { morts: ["meurt", "meurent"], kills: ["tue", "tuent"], presence: ["est", "sont"] };
+const NOMS: Record<Quoi, string> = { morts: "mort", kills: "kill", presence: "position" };
+
+/** Du violet au jaune pâle, toujours plus clair, sans le bleu ni le rouge des équipes. Une valeur par palier, de froid à chaud. */
+const PALETTE = {
+  rouge: "0.25 0.45 0.78 0.97 1 1",
+  vert: "0.05 0.1 0.18 0.48 0.8 0.97",
+  bleu: "0.5 0.62 0.5 0.18 0.25 0.75",
+  opacite: "0 0.55 0.75 0.85 0.92 0.95",
+};
+const EN_ALPHA = "0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0";
+
+/** Un bleu tombé est un rond, un rouge un losange : la forme le dit aussi à qui distingue mal les couleurs. */
+function Marque({ camp, grande = false }: { camp: Cote | null; grande?: boolean }) {
+  const style = cn(grande ? "stroke-white" : "stroke-black", camp === "blue" ? "fill-bleu" : camp === "red" ? "fill-rouge" : "fill-doux");
+  const r = grande ? 7 : 4;
+  return camp === "red" ? (
+    <path d={`M0 ${-r * 1.25} L${r * 1.25} 0 L0 ${r * 1.25} L${-r * 1.25} 0 Z`} strokeWidth={grande ? 2 : 1.5} className={style} />
+  ) : (
+    <circle r={r} strokeWidth={grande ? 2 : 1.5} className={style} />
+  );
+}
+
+const BULLE = { largeur: 210, hauteur: 52, ecart: 14 };
+
+/** Le récit du kill, au-dessus de lui, ou dessous s'il touche le haut de la carte ; jamais hors du cadre. */
+function Bulle({ point: { x, y, zone, kill }, joueurs, echelle }: { point: PointDeChaleur; joueurs: JoueurDeReplay[]; echelle: number }) {
+  const largeur = BULLE.largeur * echelle;
+  const enBas = y < (BULLE.hauteur + BULLE.ecart) * echelle;
+  // Près d'un bord, le cadre s'arrête à la carte et le texte se cale du côté du point.
+  const max = COTE_CARTE - largeur - 4;
+  const voulu = x - largeur / 2;
+  const gauche = Math.max(4, Math.min(max, voulu));
+  const haut = y + (enBas ? BULLE.ecart : -BULLE.ecart - BULLE.hauteur) * echelle;
+  return (
+    <foreignObject width={BULLE.largeur} height={BULLE.hauteur} transform={`translate(${gauche} ${haut}) scale(${echelle})`} className="pointer-events-none">
+      <div className={cn("flex h-full", voulu < 4 ? "justify-start" : voulu > max ? "justify-end" : "justify-center", enBas ? "items-start" : "items-end")}>
+        <div className="max-w-full rounded-md bg-black/90 px-2.5 py-1.5 text-center ring-1 ring-white/25">
+          <p className="truncate text-sm leading-tight font-semibold text-white">{phraseDe(kill!, joueurs)}</p>
+          <p className="text-xs leading-tight text-zinc-300">{heure(kill!.t)}, {zone}</p>
+        </div>
+      </div>
+    </foreignObject>
+  );
+}
+
+/** Chaque point pose une tache ; là où elles s'additionnent, le filtre monte dans la palette. Une zone choisie éteint les autres. */
+function CarteDeChaleur({ points, titre, zone, montre, joueurs, onMontrer }: {
+  points: PointDeChaleur[];
+  titre: string;
+  zone: string | null;
+  montre: PointDeChaleur | null;
+  joueurs: JoueurDeReplay[];
+  onMontrer: (kill: EvenementDeReplay | null) => void;
+}) {
+  const id = useId();
+  // La carte rétrécit sur un téléphone : points et textes grossissent d'autant.
+  const echelle = useLargeur() < 640 ? 1.4 : 0.9;
+  const opacite = useMemo(() => opaciteDesTaches(points), [points]);
+  const allume = (p: PointDeChaleur) => zone === null || p.zone === zone;
+  const viser = (e: PointerEvent<SVGSVGElement>) => {
+    const cadre = e.currentTarget.getBoundingClientRect();
+    const versLaCarte = COTE_CARTE / (cadre.width || COTE_CARTE);
+    const lieu = { x: (e.clientX - cadre.left) * versLaCarte, y: (e.clientY - cadre.top) * versLaCarte };
+    onMontrer(killProche(points.filter(allume), lieu, 24 * versLaCarte)?.kill ?? null);
+  };
+  return (
+    <svg
+      viewBox={`0 0 ${COTE_CARTE} ${COTE_CARTE}`}
+      role="img"
+      aria-label={`${titre}, sur la carte. Le détail est dans la liste des zones.`}
+      onPointerDown={viser}
+      onPointerMove={(e) => e.pointerType === "mouse" && viser(e)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onMontrer(null)}
+      className={cn("scene block aspect-square w-full rounded-xl bg-black", montre && "cursor-pointer")}
+    >
+      <defs>
+        <radialGradient id={`${id}tache`}>
+          <stop offset="0" stopColor="#fff" stopOpacity={opacite} />
+          <stop offset="0.5" stopColor="#fff" stopOpacity={opacite * PART_A_MI_RAYON} />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <filter id={`${id}chaleur`} x="0" y="0" width={COTE_CARTE} height={COTE_CARTE} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feColorMatrix values={EN_ALPHA} />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={PALETTE.rouge} />
+            <feFuncG type="table" tableValues={PALETTE.vert} />
+            <feFuncB type="table" tableValues={PALETTE.bleu} />
+            <feFuncA type="table" tableValues={PALETTE.opacite} />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+      <image href={CARTE_URL} width={COTE_CARTE} height={COTE_CARTE} className="fond-de-carte" />
+      <g filter={`url(#${id}chaleur)`}>
+        {points.filter(allume).map(({ x, y }, i) => <circle key={i} data-tache cx={x} cy={y} r={RAYON_DE_TACHE} fill={`url(#${id}tache)`} />)}
+      </g>
+      {points.map((p, i) => p.kill && p !== montre && (
+        <g key={i} data-kill transform={`translate(${p.x} ${p.y}) scale(${echelle})`} className={cn(!allume(p) && "opacity-30")}>
+          <Marque camp={p.camp} />
+        </g>
+      ))}
+      {montre && (
+        <>
+          <g data-kill transform={`translate(${montre.x} ${montre.y}) scale(${echelle})`}><Marque camp={montre.camp} grande /></g>
+          <Bulle point={montre} joueurs={joueurs} echelle={echelle} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function Legende({ quoi, points }: { quoi: Quoi; points: PointDeChaleur[] }) {
+  const camps = (["blue", "red"] as const).filter((camp) => points.some((p) => p.camp === camp));
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-sm text-doux">
+      <p className="flex items-center gap-2.5">
+        Peu
+        <span aria-hidden="true" className="h-2 w-24 rounded-full bg-linear-to-r from-[#73199e] via-[#f77a2e] to-[#fff7bf]" />
+        Beaucoup
+      </p>
+      {quoi === "presence" ? (
+        <p>Une position par minute, hors fontaine</p>
+      ) : (
+        <ul className="flex gap-4">
+          {camps.map((camp) => (
+            <li key={camp} className="flex items-center gap-1.5">
+              <svg viewBox="-7 -7 14 14" aria-hidden="true" className="size-3.5"><Marque camp={camp} /></svg>
+              {camp === "blue" ? "Bleu tué" : "Rouge tué"}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Le visage du champion se repère plus vite que le prénom ; sur un téléphone, la rangée défile. */
+function ChoixDuJoueur({ joueurs, valeur, onChange }: { joueurs: JoueurDeReplay[]; valeur: number | null; onChange: (joueur: number | null) => void }) {
+  return (
+    <div role="group" aria-label="Joueur" className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+      <button type="button" aria-pressed={valeur === null} onClick={() => onChange(null)} className="seg shrink-0">Tous</button>
+      {joueurs.map((j) => (
+        <button key={j.joueur} type="button" aria-pressed={valeur === j.joueur} onClick={() => onChange(valeur === j.joueur ? null : j.joueur)} className="seg flex shrink-0 items-center gap-2 pl-2">
+          <span aria-hidden="true" className={cn("rounded-full ring-2", j.side === "blue" ? "ring-bleu" : "ring-rouge")}>
+            <AvatarJoueur prenom={j.prenom} avatarUrl={j.championId && carreUrl(j.championId)} className="size-7 text-[11px]" />
+          </span>
+          {j.prenom}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Toutes les zones, à choisir pour les isoler sur la carte et lire leurs kills : la carte entière, en texte. */
+function Zones({ points, joueurs, presence, zone, montre, onZone, onMontrer }: {
+  points: PointDeChaleur[];
+  joueurs: JoueurDeReplay[];
+  presence: boolean;
+  zone: string | null;
+  montre: PointDeChaleur | null;
+  onZone: (zone: string | null) => void;
+  onMontrer: (kill: EvenementDeReplay | null) => void;
+}) {
+  const zones = zonesChaudes(points);
+  return (
+    <section className="min-w-0 rounded-xl bg-plan p-4.5">
+      <h3 className="titre text-3xl">Zones les plus chaudes</h3>
+      {zones.length === 0 ? (
+        <p className="mt-3 text-doux">Rien avec ces filtres. Choisis un autre joueur ou un autre moment.</p>
+      ) : (
+        <ul className="-mx-2 mt-2 flex flex-col">
+          {zones.map(({ zone: nom, nombre }) => {
+            const ouverte = nom === zone;
+            return (
+              <li key={nom}>
+                <button
+                  type="button"
+                  aria-pressed={ouverte}
+                  onClick={() => onZone(ouverte ? null : nom)}
+                  className={cn("grid min-h-11 w-full grid-cols-[6.5rem_minmax(0,1fr)_2.75rem_1rem] items-center gap-3 rounded-lg px-2 text-left hover:bg-plan2", ouverte && "bg-plan2 font-semibold")}
+                >
+                  <span>{nom}</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-trait">
+                    <rect width={(nombre / zones[0]!.nombre) * 100} height="8" fill="#f77a2e" />
+                  </svg>
+                  <span className="text-right tabular-nums">{presence ? `${Math.round((nombre / points.length) * 100)} %` : nombre}</span>
+                  {!presence && <ChevronDownIcon aria-hidden="true" className={cn("size-4 text-doux transition-transform motion-reduce:transition-none", ouverte && "rotate-180")} />}
+                </button>
+                {ouverte && !presence && (
+                  <ul className="py-1">
+                    {points.map((p, i) => p.zone === nom && p.kill && (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          onClick={() => onMontrer(p.kill)}
+                          onFocus={() => onMontrer(p.kill)}
+                          onPointerEnter={() => onMontrer(p.kill)}
+                          className={cn("flex min-h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-[15px] text-zinc-300", p === montre && "bg-plan2 text-white")}
+                        >
+                          <span className="w-11 shrink-0 text-right text-doux tabular-nums">{heure(p.kill.t)}</span>
+                          <span className="min-w-0 truncate">{phraseDe(p.kill, joueurs)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Où l'on meurt, où l'on tue et où l'on passe son temps dans une game. Les filtres sont au-dessus : on voit la carte changer. */
+export default function HeatmapFaille({ replay }: { replay: Replay }) {
+  const [filtres, setFiltres] = useState<Filtres>({ quoi: "morts", cote: "blue", joueur: null, periode: "tout" });
+  const [zoneVoulue, setZone] = useState<string | null>(null);
+  const [kill, setKill] = useState<EvenementDeReplay | null>(null);
+  const { quoi, cote, joueur, periode } = filtres;
+  const { points, sansLieu } = useMemo(() => chaleurDe(replay, filtres), [replay, filtres]);
+  // Un filtre peut faire disparaître la zone ou le kill choisis : ils ne comptent que s'ils sont encore là.
+  const zone = points.some((p) => p.zone === zoneVoulue) ? zoneVoulue : null;
+  const montre = points.find((p) => p.kill && p.kill === kill && (zone === null || p.zone === zone)) ?? null;
+
+  const choisi = replay.joueurs.find((j) => j.joueur === joueur);
+  const titre = `Où ${VERBES[quoi][choisi ? 0 : 1]} ${choisi?.prenom ?? CAMP[cote]}`;
+  const total = points.length + sansLieu;
+  // Une période que la game n'a pas atteinte n'est pas proposée.
+  const periodes = (Object.keys(PERIODES) as Periode[]).filter((p) => PERIODES[p].de < replay.dureeMs || p === "tout");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div aria-live="polite" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 className="titre text-4xl sm:text-5xl">{titre}</h2>
+        <p className="text-doux">
+          {total} {NOMS[quoi]}{total > 1 && "s"}
+          {sansLieu > 0 && `, dont ${sansLieu} sans lieu connu`}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap gap-x-8 gap-y-1">
+          <Seg label="Afficher" options={QUOI} valeur={quoi} onChange={(v) => setFiltres({ ...filtres, quoi: v })} />
+          <Seg label="Équipe" options={COTES} valeur={cote} onChange={(v) => setFiltres({ ...filtres, cote: v, joueur: null })} />
+          {periodes.length > 2 && (
+            <Seg label="Moment de la game" options={periodes.map((p) => [p, PERIODES[p].nom] as const)} valeur={periode} onChange={(v) => setFiltres({ ...filtres, periode: v })} />
+          )}
+        </div>
+        <ChoixDuJoueur joueurs={replay.joueurs.filter((j) => cote === "tous" || j.side === cote)} valeur={joueur} onChange={(v) => setFiltres({ ...filtres, joueur: v })} />
+      </div>
+      <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,max(30rem,100dvh-22rem))_minmax(20rem,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <CarteDeChaleur points={points} titre={titre} zone={zone} montre={montre} joueurs={replay.joueurs} onMontrer={setKill} />
+          <Legende quoi={quoi} points={points} />
+        </div>
+        <Zones points={points} joueurs={replay.joueurs} presence={quoi === "presence"} zone={zone} montre={montre} onZone={setZone} onMontrer={setKill} />
+      </div>
+    </div>
+  );
+}

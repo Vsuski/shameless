@@ -5,6 +5,7 @@ import { VueEnCibles } from "@/components/game-cibles";
 import { OngletCourbes } from "@/components/game-courbes";
 import { OngletDuels } from "@/components/game-duels";
 import { EnteteDeGame } from "@/components/game-entete";
+import { OngletHeatmap } from "@/components/game-heatmap";
 import { OngletReplay } from "@/components/game-replay";
 import { ResumeSansStats, ResumeScoreboard } from "@/components/game-resume";
 import { OngletRunes } from "@/components/game-runes";
@@ -35,9 +36,9 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
     if (valeur === "cibles") choisirVue("cibles");
   };
 
-  // Le replay prend toute la largeur, les votes et les clips passent dessous.
+  // Le replay et la heatmap prennent toute la largeur, les votes et les clips passent dessous.
   const seule = testId != null || lien != null;
-  const enLarge = onglet === "replay" || seule;
+  const enLarge = onglet === "replay" || onglet === "heatmap" || seule;
 
   return (
     <>
@@ -59,6 +60,9 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
           <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
           <TabsContent value="replay">
             <OngletReplay game={game} testId={testId} lien={lien} />
+          </TabsContent>
+          <TabsContent value="heatmap">
+            <OngletHeatmap game={game} testId={testId} lien={lien} />
           </TabsContent>
         </Tabs>
         {!seule && (

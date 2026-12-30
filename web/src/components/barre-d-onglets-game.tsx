@@ -1,4 +1,4 @@
-import { ChartLineIcon, ChartNoAxesColumnIcon, GemIcon, ListOrderedIcon, type LucideIcon, RouteIcon, SwordsIcon, TargetIcon } from "lucide-react";
+import { ChartLineIcon, ChartNoAxesColumnIcon, FlameIcon, GemIcon, ListOrderedIcon, type LucideIcon, RouteIcon, SwordsIcon, TargetIcon } from "lucide-react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ONGLETS: { valeur: string; nom: string; Icone: LucideIcon }[] = [
@@ -9,6 +9,7 @@ const ONGLETS: { valeur: string; nom: string; Icone: LucideIcon }[] = [
   { valeur: "details", nom: "Détails", Icone: ChartNoAxesColumnIcon },
   { valeur: "runes", nom: "Runes", Icone: GemIcon },
   { valeur: "replay", nom: "Replay", Icone: RouteIcon },
+  { valeur: "heatmap", nom: "Heatmap", Icone: FlameIcon },
 ];
 
 /** La barre d'onglets d'une game, collée sous l'en-tête du site quand on descend. À mettre dans un composant Tabs. */
